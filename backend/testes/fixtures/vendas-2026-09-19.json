@@ -1,0 +1,2966 @@
+{
+  "origem": "Planilha de itens de notas fiscais de venda (transcrita de captura de tela)",
+  "geradoEm": "2026-12-01T19:06:43.257Z",
+  "periodo": {
+    "inicio": "2026-09-19",
+    "fim": "2026-09-19"
+  },
+  "totais": {
+    "linhasPlanilha": 239,
+    "produtos": 142,
+    "vendas": 239,
+    "avisos": 8
+  },
+  "avisos": [
+    {
+      "linha": 126,
+      "codigoProduto": "011805",
+      "mensagem": "Dúvida na leitura: 2a linha do nome cortada: BRANQ. pode ser BRANC."
+    },
+    {
+      "linha": 147,
+      "codigoProduto": "005142",
+      "mensagem": "Dúvida na leitura: 2a linha do nome cortada: PERF. (parcial)"
+    },
+    {
+      "linha": 222,
+      "codigoProduto": "002769",
+      "mensagem": "Dúvida na leitura: 2a linha do nome cortada: MACUCO KG parcial"
+    },
+    {
+      "linha": 223,
+      "codigoProduto": "000572",
+      "mensagem": "Dúvida na leitura: 2a linha do nome cortada: ALMOFADA parcial"
+    },
+    {
+      "linha": 225,
+      "codigoProduto": "007413",
+      "mensagem": "Dúvida na leitura: 2a linha do nome cortada: TABLETE parcial"
+    },
+    {
+      "linha": 230,
+      "codigoProduto": "002769",
+      "mensagem": "Dúvida na leitura: 2a linha do nome cortada: MACUCO KG parcial"
+    },
+    {
+      "linha": 231,
+      "codigoProduto": "002769",
+      "mensagem": "Dúvida na leitura: 2a linha do nome cortada: MACUCO KG parcial"
+    },
+    {
+      "linha": 237,
+      "codigoProduto": "002769",
+      "mensagem": "Dúvida na leitura: 2a linha do nome cortada: MACUCO KG parcial"
+    }
+  ],
+  "produtos": [
+    {
+      "codigo": "000455",
+      "ean": "7894321722016",
+      "nome": "BEBIDA LACTEA TODDYNHO 200ML",
+      "unidade": "UN",
+      "ncm": "22029900"
+    },
+    {
+      "codigo": "015602",
+      "ean": null,
+      "nome": "OVOS BRANCOS C/30UN",
+      "unidade": "UN",
+      "ncm": "04072100"
+    },
+    {
+      "codigo": "017574",
+      "ean": "7898957757565",
+      "nome": "SALG. KERUS BACON 80G",
+      "unidade": "UN",
+      "ncm": "19041000"
+    },
+    {
+      "codigo": "022168",
+      "ean": "7896253402486",
+      "nome": "BOLINHO BAUN./MORANGO 35G RANCHEIRO",
+      "unidade": "UN",
+      "ncm": "19052090"
+    },
+    {
+      "codigo": "002107",
+      "ean": "7891515611125",
+      "nome": "PRESUNTO SADIA S/CAPA GORD. KG",
+      "unidade": "KG",
+      "ncm": "16024900"
+    },
+    {
+      "codigo": "005739",
+      "ean": "7894511657739",
+      "nome": "ROSCA ACEBOLADA 150G KI-GOSTOSO",
+      "unidade": "UN",
+      "ncm": "19059090"
+    },
+    {
+      "codigo": "008620",
+      "ean": null,
+      "nome": "COCA COLA PET 200ML",
+      "unidade": "UN",
+      "ncm": "22021000"
+    },
+    {
+      "codigo": "014740",
+      "ean": "7898939423013",
+      "nome": "BISC. DE POLVILHO 65G ZE TACO",
+      "unidade": "UN",
+      "ncm": "19053100"
+    },
+    {
+      "codigo": "005010",
+      "ean": "7896213006488",
+      "nome": "BISC. RECH. TRELOSO VITARELLA 74G CHOCOLATE",
+      "unidade": "UN",
+      "ncm": "19053100"
+    },
+    {
+      "codigo": "000360",
+      "ean": "7894900031515",
+      "nome": "FANTA LARANJA PET 2L",
+      "unidade": "UN",
+      "ncm": "22021000"
+    },
+    {
+      "codigo": "018940",
+      "ean": "7892840822552",
+      "nome": "TORCIDA BACON 60G",
+      "unidade": "UN",
+      "ncm": "19059090"
+    },
+    {
+      "codigo": "002777",
+      "ean": "7898923217031",
+      "nome": "GUARAVITA 290ML",
+      "unidade": "UN",
+      "ncm": "22021000"
+    },
+    {
+      "codigo": "000010",
+      "ean": "7897517209544",
+      "nome": "MILHO VERDE 170G FUGINI SACHET",
+      "unidade": "UN",
+      "ncm": "20058000"
+    },
+    {
+      "codigo": "021932",
+      "ean": "7896581359254",
+      "nome": "COXINHA DA ASA TEMP. PCT 700G PIF PAF",
+      "unidade": "KG",
+      "ncm": "16023290"
+    },
+    {
+      "codigo": "021891",
+      "ean": "7898906997288",
+      "nome": "BATATA PALHA PICLES 100G BONA CHEF",
+      "unidade": "UN",
+      "ncm": "20052000"
+    },
+    {
+      "codigo": "000074",
+      "ean": "7897517206086",
+      "nome": "MOLHO TOMATE FUGINI 300G TRAD. SACHE",
+      "unidade": "UN",
+      "ncm": "21032010"
+    },
+    {
+      "codigo": "001407",
+      "ean": "7894000050034",
+      "nome": "MAIONESE HELLMANNS 500G PET",
+      "unidade": "UN",
+      "ncm": "21039011"
+    },
+    {
+      "codigo": "005737",
+      "ean": "7891032014621",
+      "nome": "MOLHO TOMATE REF. OLE 300G SACHET",
+      "unidade": "UN",
+      "ncm": "21032010"
+    },
+    {
+      "codigo": "017568",
+      "ean": "7896581354945",
+      "nome": "FILE DE PEITO DE FGO DESFIADO 400G PIF PAF",
+      "unidade": "UN",
+      "ncm": "16023220"
+    },
+    {
+      "codigo": "002870",
+      "ean": "7894900701753",
+      "nome": "COCA COLA ZERO PET 1,5L",
+      "unidade": "UN",
+      "ncm": "22021000"
+    },
+    {
+      "codigo": "021159",
+      "ean": "7894900550061",
+      "nome": "SUCO DEL VALLE FRUT 1,5L UVA",
+      "unidade": "UN",
+      "ncm": "22021000"
+    },
+    {
+      "codigo": "013976",
+      "ean": "7896105801092",
+      "nome": "BATATA PALITO EXTRACROCANTE MCCAIN AIRFRYER 600G",
+      "unidade": "UN",
+      "ncm": "20041000"
+    },
+    {
+      "codigo": "018281",
+      "ean": null,
+      "nome": "SUCO DEL VALLE FRUT 200ML UVA PET",
+      "unidade": "UN",
+      "ncm": "22021000"
+    },
+    {
+      "codigo": "015555",
+      "ean": null,
+      "nome": "BISC. RECH. MINI OREO 35G ORIGINAL",
+      "unidade": "UN",
+      "ncm": "19053100"
+    },
+    {
+      "codigo": "012660",
+      "ean": "7896253401540",
+      "nome": "BISC. WAFER RANCHEIRO 78G LIMAO",
+      "unidade": "UN",
+      "ncm": "19053200"
+    },
+    {
+      "codigo": "002085",
+      "ean": "7896292330061",
+      "nome": "GOIABADA PREDILECTA 300G RETANGULAR",
+      "unidade": "UN",
+      "ncm": "20079990"
+    },
+    {
+      "codigo": "012662",
+      "ean": "7896253401571",
+      "nome": "BISC. WAFER RANCHEIRO 78G CHOC./BAUNILHA",
+      "unidade": "UN",
+      "ncm": "19053200"
+    },
+    {
+      "codigo": "019108",
+      "ean": "7891962050072",
+      "nome": "BISC.RECHEADO CHOC. 104G BAUDUCCO",
+      "unidade": "UN",
+      "ncm": "19053100"
+    },
+    {
+      "codigo": "016436",
+      "ean": "7891962051345",
+      "nome": "PAO INTEGRAL 400G VISCONTI",
+      "unidade": "UN",
+      "ncm": "19059010"
+    },
+    {
+      "codigo": "008344",
+      "ean": "7891098041081",
+      "nome": "ICE TEA ZERO LEAO LIMAO 1,5L PET",
+      "unidade": "UN",
+      "ncm": "22021000"
+    },
+    {
+      "codigo": "000564",
+      "ean": "7898957757848",
+      "nome": "ROSCA DOCE KERUS 300G COCO",
+      "unidade": "UN",
+      "ncm": "19053100"
+    },
+    {
+      "codigo": "000622",
+      "ean": "7896002311670",
+      "nome": "BISNAGUINHA ARTESANO 300G PLUS VITA",
+      "unidade": "UN",
+      "ncm": "19059090"
+    },
+    {
+      "codigo": "012161",
+      "ean": "7894900700398",
+      "nome": "COCA COLA ZERO 220ML LATA",
+      "unidade": "UN",
+      "ncm": "22021000"
+    },
+    {
+      "codigo": "002482",
+      "ean": "7894900701517",
+      "nome": "COCA COLA ZERO PET 2L",
+      "unidade": "UN",
+      "ncm": "22021000"
+    },
+    {
+      "codigo": "000362",
+      "ean": "7894900701609",
+      "nome": "REFRI. COCA COLA ZERO 600ML",
+      "unidade": "UN",
+      "ncm": "22021000"
+    },
+    {
+      "codigo": "018225",
+      "ean": "7891010973483",
+      "nome": "ABS. SEMPRE LIVRE ADAPT SUAVE C/AB 8UN",
+      "unidade": "UN",
+      "ncm": "96190000"
+    },
+    {
+      "codigo": "000079",
+      "ean": "7896484410090",
+      "nome": "BEB.LACT. SELITA 200ML VITAMINA",
+      "unidade": "UN",
+      "ncm": "22029900"
+    },
+    {
+      "codigo": "000080",
+      "ean": "7896484410717",
+      "nome": "BEB.LACT. SELITA 200ML MOR.",
+      "unidade": "UN",
+      "ncm": "22029900"
+    },
+    {
+      "codigo": "017931",
+      "ean": "7891203063243",
+      "nome": "BISC.RECH. PANCO CHOCOLATE 140G",
+      "unidade": "UN",
+      "ncm": "19053100"
+    },
+    {
+      "codigo": "008710",
+      "ean": "7898913770386",
+      "nome": "DOCE COPINHO DE BANANA 30G FARDIN",
+      "unidade": "UN",
+      "ncm": "20079990"
+    },
+    {
+      "codigo": "014200",
+      "ean": "7896253402356",
+      "nome": "BISC. COOKIES RANCHEIRO 60G CHOCOLATE/CHOCOLATE",
+      "unidade": "UN",
+      "ncm": "19053100"
+    },
+    {
+      "codigo": "021492",
+      "ean": "7894900523508",
+      "nome": "AGUA CRYSTAL SABORIZADA MARACUJA PET 510ML",
+      "unidade": "CX",
+      "ncm": "22021000"
+    },
+    {
+      "codigo": "013312",
+      "ean": "7898215151807",
+      "nome": "BEB. LACT. PIRAKIDS 200ML CHOC.",
+      "unidade": "UN",
+      "ncm": "22029900"
+    },
+    {
+      "codigo": "005244",
+      "ean": "7897395020217",
+      "nome": "CERV. ITAIPAVA PILSEN 473ML",
+      "unidade": "UN",
+      "ncm": "22030000"
+    },
+    {
+      "codigo": "002737",
+      "ean": "7896579420942",
+      "nome": "MINEIRINHO ZERO PET 2L",
+      "unidade": "UN",
+      "ncm": "22021000"
+    },
+    {
+      "codigo": "012226",
+      "ean": "7891035210006",
+      "nome": "LIMP. MULTIUSO VEJA 500ML GOLD ORIGINAL",
+      "unidade": "UN",
+      "ncm": "34025000"
+    },
+    {
+      "codigo": "008380",
+      "ean": "7891203057525",
+      "nome": "LAMEN TRAD. GALINHA CAIPIRA 85G PANCO",
+      "unidade": "UN",
+      "ncm": "19023000"
+    },
+    {
+      "codigo": "001760",
+      "ean": "7896052601523",
+      "nome": "SKINKA FRUTAS VERMELHAS 450ML",
+      "unidade": "UN",
+      "ncm": "22021000"
+    },
+    {
+      "codigo": "015713",
+      "ean": "7898957757558",
+      "nome": "SALG. KERUS PRESUNTO 80G",
+      "unidade": "UN",
+      "ncm": "19041000"
+    },
+    {
+      "codigo": "000238",
+      "ean": "7892840808020",
+      "nome": "GATORADE LARANJA PET 500ML",
+      "unidade": "UN",
+      "ncm": "22029900"
+    },
+    {
+      "codigo": "001982",
+      "ean": "7896024760289",
+      "nome": "BISC. PIRAQUE LEITE MALTADO C/ COB. CHOC. 80G",
+      "unidade": "UN",
+      "ncm": "19053100"
+    },
+    {
+      "codigo": "001669",
+      "ean": "7891098000026",
+      "nome": "CHA MATTE LEAO 100G",
+      "unidade": "UN",
+      "ncm": "09030090"
+    },
+    {
+      "codigo": "006403",
+      "ean": "7861002900452",
+      "nome": "KINDER OVO C/ SURPRESA 20G JOY",
+      "unidade": "UN",
+      "ncm": "18069000"
+    },
+    {
+      "codigo": "003970",
+      "ean": "7896524726518",
+      "nome": "AGUA SANITARIA 2L SUPREMA",
+      "unidade": "UN",
+      "ncm": "28289011"
+    },
+    {
+      "codigo": "010702",
+      "ean": "7896315120006",
+      "nome": "REF. COROA GUARANA 2L",
+      "unidade": "UN",
+      "ncm": "22021000"
+    },
+    {
+      "codigo": "022108",
+      "ean": "7898957757947",
+      "nome": "SALG. KERUS QUEIJO 150G",
+      "unidade": "FD",
+      "ncm": "19059090"
+    },
+    {
+      "codigo": "013567",
+      "ean": "7892840822309",
+      "nome": "CHEETOS ONDA REQ. 40G ELMA CHIPS",
+      "unidade": "UN",
+      "ncm": "19041000"
+    },
+    {
+      "codigo": "020877",
+      "ean": "7622210575975",
+      "nome": "BISC. WAFER ORIGINAL 100G BIS LACTA",
+      "unidade": "UN",
+      "ncm": "19053200"
+    },
+    {
+      "codigo": "014908",
+      "ean": "7891203069719",
+      "nome": "PAO BISNAGUINHAS INT. 300G PANCO",
+      "unidade": "UN",
+      "ncm": "19059090"
+    },
+    {
+      "codigo": "018651",
+      "ean": "7896056405615",
+      "nome": "LAVA ROUPAS URCA 3L AZUL",
+      "unidade": "UN",
+      "ncm": "34025000"
+    },
+    {
+      "codigo": "000493",
+      "ean": "7896253401397",
+      "nome": "BISC. RECH. RANCHEIRO 90G CHOC.",
+      "unidade": "UN",
+      "ncm": "19053100"
+    },
+    {
+      "codigo": "021870",
+      "ean": "7891203063182",
+      "nome": "SALGADINHO PANCO BISNACK 80G BACON",
+      "unidade": "UN",
+      "ncm": "19059090"
+    },
+    {
+      "codigo": "011747",
+      "ean": "7896253401366",
+      "nome": "BISC. RECH. RANCHEIRO 90G CHOC/BAUNILHA",
+      "unidade": "UN",
+      "ncm": "19053100"
+    },
+    {
+      "codigo": "010192",
+      "ean": "7898957757749",
+      "nome": "SALG. KERUS QUEIJO BOLA 43G",
+      "unidade": "UN",
+      "ncm": "19041000"
+    },
+    {
+      "codigo": "002236",
+      "ean": "7894528658811",
+      "nome": "ROSCA AMANTEIGADA 150G KI-GOSTOSO",
+      "unidade": "UN",
+      "ncm": "19059090"
+    },
+    {
+      "codigo": "020263",
+      "ean": "7891150054561",
+      "nome": "AMAC. REFIL CONC. COMFORT 900ML HIPOAL. P.CUIDADO",
+      "unidade": "UN",
+      "ncm": "38099190"
+    },
+    {
+      "codigo": "011409",
+      "ean": "7891150039001",
+      "nome": "AMAC. CONC. COMFORT 500ML PURO CUIDADO",
+      "unidade": "UN",
+      "ncm": "38099190"
+    },
+    {
+      "codigo": "000603",
+      "ean": "7896083800018",
+      "nome": "AGUA SANITARIA QBOA 1L",
+      "unidade": "UN",
+      "ncm": "28289011"
+    },
+    {
+      "codigo": "006351",
+      "ean": "7908867800043",
+      "nome": "PAO FRANCES COMUM KG",
+      "unidade": "KG",
+      "ncm": "19059090"
+    },
+    {
+      "codigo": "010356",
+      "ean": "7896612400801",
+      "nome": "SAL REFINADO 1KG ROSA",
+      "unidade": "UN",
+      "ncm": "25010020"
+    },
+    {
+      "codigo": "011528",
+      "ean": "7896336005917",
+      "nome": "PACOQUITA ROLHA 15G SANTA HELENA",
+      "unidade": "UN",
+      "ncm": "17049090"
+    },
+    {
+      "codigo": "002668",
+      "ean": null,
+      "nome": "REFRESCO EM PO FRESH 15G MARACUJA",
+      "unidade": "UN",
+      "ncm": "21069010"
+    },
+    {
+      "codigo": "002382",
+      "ean": "7894904005550",
+      "nome": "MORTADELA DEFUMADA SEARA KG",
+      "unidade": "KG",
+      "ncm": "16010000"
+    },
+    {
+      "codigo": "006352",
+      "ean": null,
+      "nome": "PAO DOCE KG",
+      "unidade": "KG",
+      "ncm": "19059090"
+    },
+    {
+      "codigo": "019010",
+      "ean": "7891024034781",
+      "nome": "SAB. PALMOLIVE 85G KARITE",
+      "unidade": "UN",
+      "ncm": "34011190"
+    },
+    {
+      "codigo": "000498",
+      "ean": "7898906987043",
+      "nome": "IOG. MOR. CHUPETINHA 120G BELLA VITA",
+      "unidade": "UN",
+      "ncm": "04032000"
+    },
+    {
+      "codigo": "014417",
+      "ean": "7894900531008",
+      "nome": "AGUA MINERAL C/ GAS 500ML CRYSTAL",
+      "unidade": "UN",
+      "ncm": "22011000"
+    },
+    {
+      "codigo": "011805",
+      "ean": "7896089201185",
+      "nome": "SABAO GLIC. BIOBRILHO 180G PODER BRANQ. FRESH",
+      "unidade": "UN",
+      "ncm": "34011900"
+    },
+    {
+      "codigo": "009232",
+      "ean": "7898938191197",
+      "nome": "AGUA MINERAL HIDROVITA 1,5L",
+      "unidade": "UN",
+      "ncm": "22011000"
+    },
+    {
+      "codigo": "015292",
+      "ean": "7891528029498",
+      "nome": "CR. DENTAL SORRISO 70G TRIPLA LIMPEZA",
+      "unidade": "UN",
+      "ncm": "33061000"
+    },
+    {
+      "codigo": "002380",
+      "ean": "7894904009640",
+      "nome": "MORTADELA BOLOGNELLA KG",
+      "unidade": "KG",
+      "ncm": "16010000"
+    },
+    {
+      "codigo": "003810",
+      "ean": "7897434400864",
+      "nome": "PEDRA SANITARIA 40GR Q-ODOR LAVANDA",
+      "unidade": "UN",
+      "ncm": "38089419"
+    },
+    {
+      "codigo": "010338",
+      "ean": "7898215151784",
+      "nome": "CREME DE LEITE 200G PIRACANJUBA",
+      "unidade": "UN",
+      "ncm": "04015021"
+    },
+    {
+      "codigo": "002460",
+      "ean": "7895144603063",
+      "nome": "MENTOS FRUTAS VERMELHAS 37,5G",
+      "unidade": "UN",
+      "ncm": "17049020"
+    },
+    {
+      "codigo": "001600",
+      "ean": "7896090400027",
+      "nome": "SAB. FRANCIS CLASSICO 90G ROSA",
+      "unidade": "UN",
+      "ncm": "34011190"
+    },
+    {
+      "codigo": "013602",
+      "ean": "7898084091778",
+      "nome": "CANJIQUINHA 1KG PEREIRA",
+      "unidade": "UN",
+      "ncm": "11031300"
+    },
+    {
+      "codigo": "005142",
+      "ean": "7896098906019",
+      "nome": "SABAO EM BARRA YPE 160G ALOE VERA PERF.",
+      "unidade": "UN",
+      "ncm": "34011900"
+    },
+    {
+      "codigo": "003990",
+      "ean": "7896122300059",
+      "nome": "QUEIJO MUSSARELA KG",
+      "unidade": "KG",
+      "ncm": "04061010"
+    },
+    {
+      "codigo": "002116",
+      "ean": "7898934500528",
+      "nome": "Q. PARMESAO KG",
+      "unidade": "KG",
+      "ncm": "04069010"
+    },
+    {
+      "codigo": "011393",
+      "ean": "7896002312585",
+      "nome": "PAO ARTESANO TIPO BRIOCHE 500G PLUSVITA",
+      "unidade": "UN",
+      "ncm": "19059010"
+    },
+    {
+      "codigo": "007106",
+      "ean": "7896209401174",
+      "nome": "PAO INT. 14 GRAOS 450G NUTRELLA",
+      "unidade": "UN",
+      "ncm": "19059010"
+    },
+    {
+      "codigo": "002806",
+      "ean": null,
+      "nome": "UVAS PASSAS KG",
+      "unidade": "KG",
+      "ncm": "08062000"
+    },
+    {
+      "codigo": "000024",
+      "ean": "7891910000197",
+      "nome": "ACUCAR UNIAO REFINADO 1KG",
+      "unidade": "UN",
+      "ncm": "17019900"
+    },
+    {
+      "codigo": "006367",
+      "ean": null,
+      "nome": "PAO BRIOCHE KG",
+      "unidade": "KG",
+      "ncm": "19059090"
+    },
+    {
+      "codigo": "021117",
+      "ean": "7899530800784",
+      "nome": "VELA ESTRELINHA 4UNID. TOP",
+      "unidade": "UN",
+      "ncm": "36041000"
+    },
+    {
+      "codigo": "005410",
+      "ean": null,
+      "nome": "BISCOITO DE POLVILHO DA CASA KG",
+      "unidade": "KG",
+      "ncm": "19059090"
+    },
+    {
+      "codigo": "009095",
+      "ean": null,
+      "nome": "PEDACO DE MUSSARELA KG",
+      "unidade": "KG",
+      "ncm": "04061010"
+    },
+    {
+      "codigo": "003514",
+      "ean": "7895800304228",
+      "nome": "CHICLETE TRIDENT MENTA 8G",
+      "unidade": "UN",
+      "ncm": "21069050"
+    },
+    {
+      "codigo": "005409",
+      "ean": null,
+      "nome": "CASADINHO DA CASA KG",
+      "unidade": "KG",
+      "ncm": "19059090"
+    },
+    {
+      "codigo": "009495",
+      "ean": "7896253401892",
+      "nome": "BISC. RANCHEIRO 300G MAIZENA",
+      "unidade": "UN",
+      "ncm": "19053100"
+    },
+    {
+      "codigo": "011856",
+      "ean": "7898215152811",
+      "nome": "LEITE ZERO LACTOSE 1L PIRACANJUBA",
+      "unidade": "UN",
+      "ncm": "04011010"
+    },
+    {
+      "codigo": "017539",
+      "ean": "7898996103323",
+      "nome": "ACUCAR CRISTAL 2KG ALCON",
+      "unidade": "UN",
+      "ncm": "17019900"
+    },
+    {
+      "codigo": "020440",
+      "ean": "7898962164433",
+      "nome": "PAO DE QUEIJO FORNO BOM 300G",
+      "unidade": "UN",
+      "ncm": "19012090"
+    },
+    {
+      "codigo": "001070",
+      "ean": "7898015940045",
+      "nome": "VELA LUMINAR N.4 C/8UN",
+      "unidade": "UN",
+      "ncm": "34060000"
+    },
+    {
+      "codigo": "006368",
+      "ean": null,
+      "nome": "LING. PAIO SADIA/PERDIGAO KG",
+      "unidade": "KG",
+      "ncm": "16010000"
+    },
+    {
+      "codigo": "001382",
+      "ean": "7896213006426",
+      "nome": "BISC. VITARELLA 350G MAIZENA LEITE",
+      "unidade": "UN",
+      "ncm": "19053100"
+    },
+    {
+      "codigo": "001378",
+      "ean": "7896213006242",
+      "nome": "BISC. VITARELLA 350G AGUA E SAL",
+      "unidade": "UN",
+      "ncm": "19053100"
+    },
+    {
+      "codigo": "004883",
+      "ean": null,
+      "nome": "BISC. DE FUBA DA CASA KG",
+      "unidade": "KG",
+      "ncm": "19059090"
+    },
+    {
+      "codigo": "012527",
+      "ean": "7897975014643",
+      "nome": "TAPIOCA DO ESTREITO 200G",
+      "unidade": "UN",
+      "ncm": "19030000"
+    },
+    {
+      "codigo": "000111",
+      "ean": "7891203010056",
+      "nome": "PAO DE FORMA PREMIUM 500G PANCO",
+      "unidade": "UN",
+      "ncm": "19059010"
+    },
+    {
+      "codigo": "006369",
+      "ean": "7891515518424",
+      "nome": "LING. CALABRESA GROSSA SADIA KG",
+      "unidade": "KG",
+      "ncm": "16010000"
+    },
+    {
+      "codigo": "022030",
+      "ean": "7896022200138",
+      "nome": "MAC. GRAVATA C/OVOS 500G RENATA",
+      "unidade": "UN",
+      "ncm": "19021100"
+    },
+    {
+      "codigo": "016952",
+      "ean": "7898080640635",
+      "nome": "LEITE DESNATADO C/TPA 1L ITALAC",
+      "unidade": "UN",
+      "ncm": "04011010"
+    },
+    {
+      "codigo": "020943",
+      "ean": "7896484411509",
+      "nome": "LEITE UHT SELITA 1L INTEGRAL",
+      "unidade": "UN",
+      "ncm": "04012010"
+    },
+    {
+      "codigo": "002783",
+      "ean": "7898906987401",
+      "nome": "REQ. CREMOSO BELLA VITA 200G",
+      "unidade": "UN",
+      "ncm": "04061090"
+    },
+    {
+      "codigo": "006501",
+      "ean": "7898279794859",
+      "nome": "BALA/CHICLE FINI 80G OVOS DE DINOSSAURO",
+      "unidade": "UN",
+      "ncm": "17041000"
+    },
+    {
+      "codigo": "010688",
+      "ean": "7898994081623",
+      "nome": "GOMA DE TAPIOCA 500G DA TERRINHA",
+      "unidade": "UN",
+      "ncm": "19030000"
+    },
+    {
+      "codigo": "019618",
+      "ean": "7896339812031",
+      "nome": "PAPEL HIG. CARINHO OLE 20MT F. DUPLA C/12UN NEUTRO",
+      "unidade": "UN",
+      "ncm": "48181000"
+    },
+    {
+      "codigo": "019101",
+      "ean": "7891097105869",
+      "nome": "QUEIJO PARMESAO RAL. 50G GALBANI",
+      "unidade": "UN",
+      "ncm": "04062000"
+    },
+    {
+      "codigo": "007110",
+      "ean": "7896627300752",
+      "nome": "REQ. CREM. 200G CURRAL DE MINAS",
+      "unidade": "UN",
+      "ncm": "04061090"
+    },
+    {
+      "codigo": "009403",
+      "ean": "7898923655055",
+      "nome": "SACO ALVEJADO 50X70 ALFA CRISTAL",
+      "unidade": "UN",
+      "ncm": "63071000"
+    },
+    {
+      "codigo": "008028",
+      "ean": "7896051126027",
+      "nome": "LEITE FERMENTADO ITAMBE 450G",
+      "unidade": "UN",
+      "ncm": "04039000"
+    },
+    {
+      "codigo": "013071",
+      "ean": "7898288820877",
+      "nome": "ALCOOL 70 1L FLOPS",
+      "unidade": "UN",
+      "ncm": "38089419"
+    },
+    {
+      "codigo": "002981",
+      "ean": "7896484400336",
+      "nome": "Q. PRATO KG",
+      "unidade": "KG",
+      "ncm": "04069020"
+    },
+    {
+      "codigo": "001177",
+      "ean": "7893000394209",
+      "nome": "MARGARINA C/ SAL QUALY 500G",
+      "unidade": "UN",
+      "ncm": "15171000"
+    },
+    {
+      "codigo": "015067",
+      "ean": "7898904869815",
+      "nome": "COLA INST. MULTIUSO 20G TEK BOND 793",
+      "unidade": "UN",
+      "ncm": "35061010"
+    },
+    {
+      "codigo": "013462",
+      "ean": "7896002310253",
+      "nome": "PAO CAST. PARA/QUINOA 350G NUTRELLA",
+      "unidade": "UN",
+      "ncm": "19059010"
+    },
+    {
+      "codigo": "000464",
+      "ean": "7898715870079",
+      "nome": "SEMENTE DE GIRASSOL NUTRIMAIS 150G",
+      "unidade": "UN",
+      "ncm": "12060090"
+    },
+    {
+      "codigo": "003734",
+      "ean": "7896327510246",
+      "nome": "CHOCOLATE EM PO 200G APTI",
+      "unidade": "UN",
+      "ncm": "18061000"
+    },
+    {
+      "codigo": "003496",
+      "ean": "7896080900957",
+      "nome": "PAPEL ALUMINIO 30CMX7,5M PARANA",
+      "unidade": "UN",
+      "ncm": "76071190"
+    },
+    {
+      "codigo": "002808",
+      "ean": null,
+      "nome": "RETALHO DE EMBUTIDOS FRIOS",
+      "unidade": "KG",
+      "ncm": "04061010"
+    },
+    {
+      "codigo": "002769",
+      "ean": "7896122300103",
+      "nome": "QUEIJO FRESCAL DAFLON / ANTONIO / MACUCO KG",
+      "unidade": "KG",
+      "ncm": "04061090"
+    },
+    {
+      "codigo": "000572",
+      "ean": "7896089011982",
+      "nome": "CAFE PILAO TRADICIONAL 250G ALMOFADA",
+      "unidade": "UN",
+      "ncm": "09012100"
+    },
+    {
+      "codigo": "017538",
+      "ean": "7898996103330",
+      "nome": "ACUCAR CRISTAL 5KG ALCON",
+      "unidade": "UN",
+      "ncm": "17019900"
+    },
+    {
+      "codigo": "007413",
+      "ean": null,
+      "nome": "MANTEIGA C/ SAL PRESIDENT 200G TABLETE",
+      "unidade": "UN",
+      "ncm": "04051000"
+    },
+    {
+      "codigo": "004729",
+      "ean": "7896627300462",
+      "nome": "MANTEIGA C/ SAL 200G CURRAL DE MINAS",
+      "unidade": "UN",
+      "ncm": "04051000"
+    },
+    {
+      "codigo": "020972",
+      "ean": null,
+      "nome": "BOLO DA MAMA 1UNID. SABORES",
+      "unidade": "UN",
+      "ncm": "19059090"
+    },
+    {
+      "codigo": "002675",
+      "ean": "7898215152002",
+      "nome": "LEITE CONDENSADO 395G PIRACANJUBA",
+      "unidade": "UN",
+      "ncm": "04029900"
+    },
+    {
+      "codigo": "007829",
+      "ean": "7896223709423",
+      "nome": "OLEO DE SOJA 900ML VILA VELHA",
+      "unidade": "UN",
+      "ncm": "15079011"
+    },
+    {
+      "codigo": "008390",
+      "ean": "7896627300820",
+      "nome": "REQ. CREM. 400G CURRAL DE MINAS",
+      "unidade": "UN",
+      "ncm": "04061090"
+    },
+    {
+      "codigo": "001079",
+      "ean": "7891109486214",
+      "nome": "HAVAIANAS TOP PRETA 37/8",
+      "unidade": "UN",
+      "ncm": "64022000"
+    },
+    {
+      "codigo": "008038",
+      "ean": "7896020696261",
+      "nome": "GARRAFA TERM. 1L MOR BEGE",
+      "unidade": "UN",
+      "ncm": "96170010"
+    }
+  ],
+  "vendas": [
+    {
+      "codigoProduto": "000455",
+      "numeroNota": 6260,
+      "data": "2026-09-19T07:21:51-03:00",
+      "quantidade": 4,
+      "precoUnitario": "2.99",
+      "valorTotal": "11.96"
+    },
+    {
+      "codigoProduto": "015602",
+      "numeroNota": 6261,
+      "data": "2026-09-19T07:23:41-03:00",
+      "quantidade": 1,
+      "precoUnitario": "19.99",
+      "valorTotal": "19.99"
+    },
+    {
+      "codigoProduto": "017574",
+      "numeroNota": 6262,
+      "data": "2026-09-19T07:25:29-03:00",
+      "quantidade": 1,
+      "precoUnitario": "2.89",
+      "valorTotal": "2.89"
+    },
+    {
+      "codigoProduto": "022168",
+      "numeroNota": 6262,
+      "data": "2026-09-19T07:25:29-03:00",
+      "quantidade": 1,
+      "precoUnitario": "1.99",
+      "valorTotal": "1.99"
+    },
+    {
+      "codigoProduto": "002107",
+      "numeroNota": 6263,
+      "data": "2026-09-19T07:26:38-03:00",
+      "quantidade": 0.112,
+      "precoUnitario": "38.48",
+      "valorTotal": "4.31"
+    },
+    {
+      "codigoProduto": "005739",
+      "numeroNota": 6264,
+      "data": "2026-09-19T07:31:09-03:00",
+      "quantidade": 1,
+      "precoUnitario": "5.69",
+      "valorTotal": "5.69"
+    },
+    {
+      "codigoProduto": "002107",
+      "numeroNota": 6264,
+      "data": "2026-09-19T07:31:09-03:00",
+      "quantidade": 0.164,
+      "precoUnitario": "38.48",
+      "valorTotal": "6.31"
+    },
+    {
+      "codigoProduto": "008620",
+      "numeroNota": 6268,
+      "data": "2026-09-19T08:07:18-03:00",
+      "quantidade": 1,
+      "precoUnitario": "2.59",
+      "valorTotal": "2.59"
+    },
+    {
+      "codigoProduto": "002107",
+      "numeroNota": 6268,
+      "data": "2026-09-19T08:07:18-03:00",
+      "quantidade": 0.12,
+      "precoUnitario": "38.50",
+      "valorTotal": "4.62"
+    },
+    {
+      "codigoProduto": "014740",
+      "numeroNota": 6269,
+      "data": "2026-09-19T08:15:33-03:00",
+      "quantidade": 1,
+      "precoUnitario": "5.99",
+      "valorTotal": "5.99"
+    },
+    {
+      "codigoProduto": "005010",
+      "numeroNota": 6270,
+      "data": "2026-09-19T08:16:58-03:00",
+      "quantidade": 3,
+      "precoUnitario": "2.69",
+      "valorTotal": "8.07"
+    },
+    {
+      "codigoProduto": "000360",
+      "numeroNota": 6272,
+      "data": "2026-09-19T08:26:24-03:00",
+      "quantidade": 1,
+      "precoUnitario": "9.50",
+      "valorTotal": "9.50"
+    },
+    {
+      "codigoProduto": "002107",
+      "numeroNota": 6272,
+      "data": "2026-09-19T08:26:24-03:00",
+      "quantidade": 0.196,
+      "precoUnitario": "38.47",
+      "valorTotal": "7.54"
+    },
+    {
+      "codigoProduto": "018940",
+      "numeroNota": 6278,
+      "data": "2026-09-19T08:40:04-03:00",
+      "quantidade": 1,
+      "precoUnitario": "2.49",
+      "valorTotal": "2.49"
+    },
+    {
+      "codigoProduto": "002777",
+      "numeroNota": 6278,
+      "data": "2026-09-19T08:40:04-03:00",
+      "quantidade": 1,
+      "precoUnitario": "1.50",
+      "valorTotal": "1.50"
+    },
+    {
+      "codigoProduto": "000010",
+      "numeroNota": 6280,
+      "data": "2026-09-19T08:48:22-03:00",
+      "quantidade": 1,
+      "precoUnitario": "3.89",
+      "valorTotal": "3.89"
+    },
+    {
+      "codigoProduto": "021932",
+      "numeroNota": 6280,
+      "data": "2026-09-19T08:48:22-03:00",
+      "quantidade": 1,
+      "precoUnitario": "17.99",
+      "valorTotal": "17.99"
+    },
+    {
+      "codigoProduto": "002107",
+      "numeroNota": 6280,
+      "data": "2026-09-19T08:48:22-03:00",
+      "quantidade": 0.216,
+      "precoUnitario": "38.47",
+      "valorTotal": "8.31"
+    },
+    {
+      "codigoProduto": "021891",
+      "numeroNota": 6280,
+      "data": "2026-09-19T08:48:22-03:00",
+      "quantidade": 1,
+      "precoUnitario": "7.50",
+      "valorTotal": "7.50"
+    },
+    {
+      "codigoProduto": "000074",
+      "numeroNota": 6280,
+      "data": "2026-09-19T08:48:22-03:00",
+      "quantidade": 1,
+      "precoUnitario": "1.99",
+      "valorTotal": "1.99"
+    },
+    {
+      "codigoProduto": "001407",
+      "numeroNota": 6280,
+      "data": "2026-09-19T08:48:22-03:00",
+      "quantidade": 1,
+      "precoUnitario": "12.79",
+      "valorTotal": "12.79"
+    },
+    {
+      "codigoProduto": "005737",
+      "numeroNota": 6280,
+      "data": "2026-09-19T08:48:22-03:00",
+      "quantidade": 1,
+      "precoUnitario": "2.79",
+      "valorTotal": "2.79"
+    },
+    {
+      "codigoProduto": "017568",
+      "numeroNota": 6280,
+      "data": "2026-09-19T08:48:22-03:00",
+      "quantidade": 2,
+      "precoUnitario": "18.99",
+      "valorTotal": "37.98"
+    },
+    {
+      "codigoProduto": "002870",
+      "numeroNota": 6281,
+      "data": "2026-09-19T08:49:50-03:00",
+      "quantidade": 1,
+      "precoUnitario": "9.99",
+      "valorTotal": "9.99"
+    },
+    {
+      "codigoProduto": "021159",
+      "numeroNota": 6283,
+      "data": "2026-09-19T08:52:46-03:00",
+      "quantidade": 1,
+      "precoUnitario": "6.79",
+      "valorTotal": "6.79"
+    },
+    {
+      "codigoProduto": "013976",
+      "numeroNota": 6284,
+      "data": "2026-09-19T08:55:44-03:00",
+      "quantidade": 1,
+      "precoUnitario": "20.49",
+      "valorTotal": "20.49"
+    },
+    {
+      "codigoProduto": "018281",
+      "numeroNota": 6287,
+      "data": "2026-09-19T09:26:51-03:00",
+      "quantidade": 2,
+      "precoUnitario": "1.99",
+      "valorTotal": "3.98"
+    },
+    {
+      "codigoProduto": "015555",
+      "numeroNota": 6287,
+      "data": "2026-09-19T09:26:51-03:00",
+      "quantidade": 1,
+      "precoUnitario": "3.79",
+      "valorTotal": "3.79"
+    },
+    {
+      "codigoProduto": "000455",
+      "numeroNota": 6289,
+      "data": "2026-09-19T09:28:47-03:00",
+      "quantidade": 3,
+      "precoUnitario": "2.99",
+      "valorTotal": "8.97"
+    },
+    {
+      "codigoProduto": "012660",
+      "numeroNota": 6289,
+      "data": "2026-09-19T09:28:47-03:00",
+      "quantidade": 1,
+      "precoUnitario": "2.29",
+      "valorTotal": "2.29"
+    },
+    {
+      "codigoProduto": "002085",
+      "numeroNota": 6289,
+      "data": "2026-09-19T09:28:47-03:00",
+      "quantidade": 1,
+      "precoUnitario": "5.29",
+      "valorTotal": "5.29"
+    },
+    {
+      "codigoProduto": "012662",
+      "numeroNota": 6289,
+      "data": "2026-09-19T09:28:47-03:00",
+      "quantidade": 1,
+      "precoUnitario": "2.29",
+      "valorTotal": "2.29"
+    },
+    {
+      "codigoProduto": "019108",
+      "numeroNota": 6292,
+      "data": "2026-09-19T09:31:21-03:00",
+      "quantidade": 1,
+      "precoUnitario": "5.29",
+      "valorTotal": "5.29"
+    },
+    {
+      "codigoProduto": "016436",
+      "numeroNota": 6293,
+      "data": "2026-09-19T09:35:50-03:00",
+      "quantidade": 1,
+      "precoUnitario": "4.99",
+      "valorTotal": "4.99"
+    },
+    {
+      "codigoProduto": "008344",
+      "numeroNota": 6293,
+      "data": "2026-09-19T09:35:50-03:00",
+      "quantidade": 1,
+      "precoUnitario": "9.29",
+      "valorTotal": "9.29"
+    },
+    {
+      "codigoProduto": "000564",
+      "numeroNota": 6294,
+      "data": "2026-09-19T09:37:47-03:00",
+      "quantidade": 1,
+      "precoUnitario": "3.99",
+      "valorTotal": "3.99"
+    },
+    {
+      "codigoProduto": "000622",
+      "numeroNota": 6295,
+      "data": "2026-09-19T09:38:48-03:00",
+      "quantidade": 1,
+      "precoUnitario": "4.99",
+      "valorTotal": "4.99"
+    },
+    {
+      "codigoProduto": "012161",
+      "numeroNota": 6299,
+      "data": "2026-09-19T10:04:54-03:00",
+      "quantidade": 12,
+      "precoUnitario": "4.79",
+      "valorTotal": "57.48"
+    },
+    {
+      "codigoProduto": "002482",
+      "numeroNota": 6300,
+      "data": "2026-09-19T10:16:13-03:00",
+      "quantidade": 1,
+      "precoUnitario": "11.99",
+      "valorTotal": "11.99"
+    },
+    {
+      "codigoProduto": "002777",
+      "numeroNota": 6301,
+      "data": "2026-09-19T10:17:45-03:00",
+      "quantidade": 1,
+      "precoUnitario": "1.50",
+      "valorTotal": "1.50"
+    },
+    {
+      "codigoProduto": "002107",
+      "numeroNota": 7840,
+      "data": "2026-09-19T07:12:33-03:00",
+      "quantidade": 0.116,
+      "precoUnitario": "38.45",
+      "valorTotal": "4.46"
+    },
+    {
+      "codigoProduto": "002777",
+      "numeroNota": 7841,
+      "data": "2026-09-19T07:16:14-03:00",
+      "quantidade": 1,
+      "precoUnitario": "1.50",
+      "valorTotal": "1.50"
+    },
+    {
+      "codigoProduto": "000362",
+      "numeroNota": 7843,
+      "data": "2026-09-19T07:22:04-03:00",
+      "quantidade": 1,
+      "precoUnitario": "6.79",
+      "valorTotal": "6.79"
+    },
+    {
+      "codigoProduto": "002107",
+      "numeroNota": 7844,
+      "data": "2026-09-19T07:27:13-03:00",
+      "quantidade": 0.21,
+      "precoUnitario": "38.48",
+      "valorTotal": "8.08"
+    },
+    {
+      "codigoProduto": "018225",
+      "numeroNota": 7845,
+      "data": "2026-09-19T07:43:45-03:00",
+      "quantidade": 1,
+      "precoUnitario": "4.29",
+      "valorTotal": "4.29"
+    },
+    {
+      "codigoProduto": "000079",
+      "numeroNota": 7845,
+      "data": "2026-09-19T07:43:45-03:00",
+      "quantidade": 1,
+      "precoUnitario": "1.49",
+      "valorTotal": "1.49"
+    },
+    {
+      "codigoProduto": "000080",
+      "numeroNota": 7845,
+      "data": "2026-09-19T07:43:45-03:00",
+      "quantidade": 1,
+      "precoUnitario": "1.49",
+      "valorTotal": "1.49"
+    },
+    {
+      "codigoProduto": "017931",
+      "numeroNota": 7849,
+      "data": "2026-09-19T07:58:42-03:00",
+      "quantidade": 1,
+      "precoUnitario": "1.99",
+      "valorTotal": "1.99"
+    },
+    {
+      "codigoProduto": "008710",
+      "numeroNota": 7849,
+      "data": "2026-09-19T07:58:42-03:00",
+      "quantidade": 2,
+      "precoUnitario": "1.50",
+      "valorTotal": "3.00"
+    },
+    {
+      "codigoProduto": "014200",
+      "numeroNota": 7849,
+      "data": "2026-09-19T07:58:42-03:00",
+      "quantidade": 1,
+      "precoUnitario": "2.29",
+      "valorTotal": "2.29"
+    },
+    {
+      "codigoProduto": "021492",
+      "numeroNota": 7849,
+      "data": "2026-09-19T07:58:42-03:00",
+      "quantidade": 1,
+      "precoUnitario": "4.99",
+      "valorTotal": "4.99"
+    },
+    {
+      "codigoProduto": "013312",
+      "numeroNota": 7849,
+      "data": "2026-09-19T07:58:42-03:00",
+      "quantidade": 1,
+      "precoUnitario": "1.69",
+      "valorTotal": "1.69"
+    },
+    {
+      "codigoProduto": "005244",
+      "numeroNota": 7851,
+      "data": "2026-09-19T08:22:36-03:00",
+      "quantidade": 12,
+      "precoUnitario": "3.69",
+      "valorTotal": "44.28"
+    },
+    {
+      "codigoProduto": "002482",
+      "numeroNota": 7851,
+      "data": "2026-09-19T08:22:36-03:00",
+      "quantidade": 1,
+      "precoUnitario": "11.99",
+      "valorTotal": "11.99"
+    },
+    {
+      "codigoProduto": "002737",
+      "numeroNota": 7851,
+      "data": "2026-09-19T08:22:36-03:00",
+      "quantidade": 1,
+      "precoUnitario": "9.99",
+      "valorTotal": "9.99"
+    },
+    {
+      "codigoProduto": "012226",
+      "numeroNota": 7852,
+      "data": "2026-09-19T08:35:47-03:00",
+      "quantidade": 1,
+      "precoUnitario": "5.49",
+      "valorTotal": "5.49"
+    },
+    {
+      "codigoProduto": "008380",
+      "numeroNota": 7853,
+      "data": "2026-09-19T08:38:31-03:00",
+      "quantidade": 1,
+      "precoUnitario": "1.79",
+      "valorTotal": "1.79"
+    },
+    {
+      "codigoProduto": "001760",
+      "numeroNota": 7855,
+      "data": "2026-09-19T08:42:49-03:00",
+      "quantidade": 1,
+      "precoUnitario": "3.79",
+      "valorTotal": "3.79"
+    },
+    {
+      "codigoProduto": "015713",
+      "numeroNota": 7855,
+      "data": "2026-09-19T08:42:49-03:00",
+      "quantidade": 1,
+      "precoUnitario": "2.89",
+      "valorTotal": "2.89"
+    },
+    {
+      "codigoProduto": "002482",
+      "numeroNota": 7858,
+      "data": "2026-09-19T08:55:00-03:00",
+      "quantidade": 1,
+      "precoUnitario": "11.99",
+      "valorTotal": "11.99"
+    },
+    {
+      "codigoProduto": "000238",
+      "numeroNota": 7859,
+      "data": "2026-09-19T09:00:31-03:00",
+      "quantidade": 1,
+      "precoUnitario": "6.49",
+      "valorTotal": "6.49"
+    },
+    {
+      "codigoProduto": "001982",
+      "numeroNota": 7859,
+      "data": "2026-09-19T09:00:31-03:00",
+      "quantidade": 1,
+      "precoUnitario": "5.29",
+      "valorTotal": "5.29"
+    },
+    {
+      "codigoProduto": "001669",
+      "numeroNota": 7860,
+      "data": "2026-09-19T09:01:59-03:00",
+      "quantidade": 1,
+      "precoUnitario": "7.49",
+      "valorTotal": "7.49"
+    },
+    {
+      "codigoProduto": "006403",
+      "numeroNota": 7861,
+      "data": "2026-09-19T09:15:03-03:00",
+      "quantidade": 1,
+      "precoUnitario": "11.99",
+      "valorTotal": "11.99"
+    },
+    {
+      "codigoProduto": "003970",
+      "numeroNota": 7862,
+      "data": "2026-09-19T09:16:33-03:00",
+      "quantidade": 1,
+      "precoUnitario": "5.99",
+      "valorTotal": "5.99"
+    },
+    {
+      "codigoProduto": "000622",
+      "numeroNota": 7862,
+      "data": "2026-09-19T09:16:33-03:00",
+      "quantidade": 1,
+      "precoUnitario": "4.99",
+      "valorTotal": "4.99"
+    },
+    {
+      "codigoProduto": "002107",
+      "numeroNota": 7865,
+      "data": "2026-09-19T09:35:03-03:00",
+      "quantidade": 0.128,
+      "precoUnitario": "38.52",
+      "valorTotal": "4.93"
+    },
+    {
+      "codigoProduto": "010702",
+      "numeroNota": 7865,
+      "data": "2026-09-19T09:35:03-03:00",
+      "quantidade": 1,
+      "precoUnitario": "5.99",
+      "valorTotal": "5.99"
+    },
+    {
+      "codigoProduto": "022108",
+      "numeroNota": 7868,
+      "data": "2026-09-19T09:37:34-03:00",
+      "quantidade": 1,
+      "precoUnitario": "4.99",
+      "valorTotal": "4.99"
+    },
+    {
+      "codigoProduto": "013567",
+      "numeroNota": 7869,
+      "data": "2026-09-19T09:56:59-03:00",
+      "quantidade": 1,
+      "precoUnitario": "4.49",
+      "valorTotal": "4.49"
+    },
+    {
+      "codigoProduto": "020877",
+      "numeroNota": 7870,
+      "data": "2026-09-19T09:57:46-03:00",
+      "quantidade": 2,
+      "precoUnitario": "8.99",
+      "valorTotal": "17.98"
+    },
+    {
+      "codigoProduto": "014908",
+      "numeroNota": 7870,
+      "data": "2026-09-19T09:57:46-03:00",
+      "quantidade": 1,
+      "precoUnitario": "11.49",
+      "valorTotal": "11.49"
+    },
+    {
+      "codigoProduto": "018651",
+      "numeroNota": 7871,
+      "data": "2026-09-19T09:58:28-03:00",
+      "quantidade": 1,
+      "precoUnitario": "24.49",
+      "valorTotal": "24.49"
+    },
+    {
+      "codigoProduto": "000493",
+      "numeroNota": 7872,
+      "data": "2026-09-19T10:04:50-03:00",
+      "quantidade": 2,
+      "precoUnitario": "2.29",
+      "valorTotal": "4.58"
+    },
+    {
+      "codigoProduto": "021870",
+      "numeroNota": 7872,
+      "data": "2026-09-19T10:04:50-03:00",
+      "quantidade": 3,
+      "precoUnitario": "1.99",
+      "valorTotal": "5.97"
+    },
+    {
+      "codigoProduto": "012662",
+      "numeroNota": 7872,
+      "data": "2026-09-19T10:04:50-03:00",
+      "quantidade": 3,
+      "precoUnitario": "2.29",
+      "valorTotal": "6.87"
+    },
+    {
+      "codigoProduto": "011747",
+      "numeroNota": 7872,
+      "data": "2026-09-19T10:04:50-03:00",
+      "quantidade": 2,
+      "precoUnitario": "2.29",
+      "valorTotal": "4.58"
+    },
+    {
+      "codigoProduto": "010192",
+      "numeroNota": 7872,
+      "data": "2026-09-19T10:04:50-03:00",
+      "quantidade": 3,
+      "precoUnitario": "1.59",
+      "valorTotal": "4.77"
+    },
+    {
+      "codigoProduto": "005739",
+      "numeroNota": 7872,
+      "data": "2026-09-19T10:04:50-03:00",
+      "quantidade": 1,
+      "precoUnitario": "5.69",
+      "valorTotal": "5.69"
+    },
+    {
+      "codigoProduto": "002236",
+      "numeroNota": 7872,
+      "data": "2026-09-19T10:04:50-03:00",
+      "quantidade": 1,
+      "precoUnitario": "5.69",
+      "valorTotal": "5.69"
+    },
+    {
+      "codigoProduto": "014740",
+      "numeroNota": 7872,
+      "data": "2026-09-19T10:04:50-03:00",
+      "quantidade": 3,
+      "precoUnitario": "5.99",
+      "valorTotal": "17.97"
+    },
+    {
+      "codigoProduto": "020263",
+      "numeroNota": 7873,
+      "data": "2026-09-19T10:11:07-03:00",
+      "quantidade": 1,
+      "precoUnitario": "19.79",
+      "valorTotal": "19.79"
+    },
+    {
+      "codigoProduto": "011409",
+      "numeroNota": 7873,
+      "data": "2026-09-19T10:11:07-03:00",
+      "quantidade": 1,
+      "precoUnitario": "14.49",
+      "valorTotal": "14.49"
+    },
+    {
+      "codigoProduto": "000603",
+      "numeroNota": 7873,
+      "data": "2026-09-19T10:11:07-03:00",
+      "quantidade": 1,
+      "precoUnitario": "6.99",
+      "valorTotal": "6.99"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 7853,
+      "data": "2026-09-19T08:38:31-03:00",
+      "quantidade": 0.06,
+      "precoUnitario": "16.50",
+      "valorTotal": "0.99"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 7841,
+      "data": "2026-09-19T07:16:14-03:00",
+      "quantidade": 0.065,
+      "precoUnitario": "16.46",
+      "valorTotal": "1.07"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 6293,
+      "data": "2026-09-19T09:35:50-03:00",
+      "quantidade": 0.1,
+      "precoUnitario": "16.50",
+      "valorTotal": "1.65"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 7840,
+      "data": "2026-09-19T07:12:33-03:00",
+      "quantidade": 0.115,
+      "precoUnitario": "16.52",
+      "valorTotal": "1.90"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 7843,
+      "data": "2026-09-19T07:22:04-03:00",
+      "quantidade": 0.115,
+      "precoUnitario": "16.52",
+      "valorTotal": "1.90"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 6298,
+      "data": "2026-09-19T10:02:57-03:00",
+      "quantidade": 0.12,
+      "precoUnitario": "16.50",
+      "valorTotal": "1.98"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 7849,
+      "data": "2026-09-19T07:58:42-03:00",
+      "quantidade": 0.12,
+      "precoUnitario": "16.50",
+      "valorTotal": "1.98"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 6263,
+      "data": "2026-09-19T07:26:38-03:00",
+      "quantidade": 0.125,
+      "precoUnitario": "16.48",
+      "valorTotal": "2.06"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 7848,
+      "data": "2026-09-19T07:57:01-03:00",
+      "quantidade": 0.125,
+      "precoUnitario": "16.48",
+      "valorTotal": "2.06"
+    },
+    {
+      "codigoProduto": "010356",
+      "numeroNota": 6259,
+      "data": "2026-09-19T07:14:22-03:00",
+      "quantidade": 1,
+      "precoUnitario": "2.40",
+      "valorTotal": "2.40"
+    },
+    {
+      "codigoProduto": "010356",
+      "numeroNota": 7869,
+      "data": "2026-09-19T09:56:59-03:00",
+      "quantidade": 1,
+      "precoUnitario": "2.40",
+      "valorTotal": "2.40"
+    },
+    {
+      "codigoProduto": "011528",
+      "numeroNota": 6278,
+      "data": "2026-09-19T08:40:04-03:00",
+      "quantidade": 2,
+      "precoUnitario": "0.70",
+      "valorTotal": "1.40"
+    },
+    {
+      "codigoProduto": "002668",
+      "numeroNota": 6295,
+      "data": "2026-09-19T09:38:48-03:00",
+      "quantidade": 1,
+      "precoUnitario": "1.39",
+      "valorTotal": "1.39"
+    },
+    {
+      "codigoProduto": "002382",
+      "numeroNota": 7841,
+      "data": "2026-09-19T07:16:14-03:00",
+      "quantidade": 0.054,
+      "precoUnitario": "25.93",
+      "valorTotal": "1.40"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 19,
+      "data": "2026-09-19T09:36:37-03:00",
+      "quantidade": 0.165,
+      "precoUnitario": "16.48",
+      "valorTotal": "2.72"
+    },
+    {
+      "codigoProduto": "006352",
+      "numeroNota": 7865,
+      "data": "2026-09-19T09:35:03-03:00",
+      "quantidade": 0.104,
+      "precoUnitario": "22.98",
+      "valorTotal": "2.39"
+    },
+    {
+      "codigoProduto": "019010",
+      "numeroNota": 7845,
+      "data": "2026-09-19T07:43:45-03:00",
+      "quantidade": 1,
+      "precoUnitario": "1.69",
+      "valorTotal": "1.69"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 6279,
+      "data": "2026-09-19T08:41:35-03:00",
+      "quantidade": 0.175,
+      "precoUnitario": "16.51",
+      "valorTotal": "2.89"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 6268,
+      "data": "2026-09-19T08:07:18-03:00",
+      "quantidade": 0.18,
+      "precoUnitario": "16.50",
+      "valorTotal": "2.97"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 6296,
+      "data": "2026-09-19T09:39:29-03:00",
+      "quantidade": 0.18,
+      "precoUnitario": "16.50",
+      "valorTotal": "2.97"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 6257,
+      "data": "2026-09-19T07:09:22-03:00",
+      "quantidade": 0.185,
+      "precoUnitario": "16.49",
+      "valorTotal": "3.05"
+    },
+    {
+      "codigoProduto": "006352",
+      "numeroNota": 7865,
+      "data": "2026-09-19T09:35:03-03:00",
+      "quantidade": 0.114,
+      "precoUnitario": "22.98",
+      "valorTotal": "2.62"
+    },
+    {
+      "codigoProduto": "006352",
+      "numeroNota": 7855,
+      "data": "2026-09-19T08:42:49-03:00",
+      "quantidade": 0.118,
+      "precoUnitario": "22.97",
+      "valorTotal": "2.71"
+    },
+    {
+      "codigoProduto": "006352",
+      "numeroNota": 6265,
+      "data": "2026-09-19T07:41:40-03:00",
+      "quantidade": 0.124,
+      "precoUnitario": "22.98",
+      "valorTotal": "2.85"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 7864,
+      "data": "2026-09-19T09:21:47-03:00",
+      "quantidade": 0.235,
+      "precoUnitario": "16.51",
+      "valorTotal": "3.88"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 6285,
+      "data": "2026-09-19T09:00:07-03:00",
+      "quantidade": 0.24,
+      "precoUnitario": "16.50",
+      "valorTotal": "3.96"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 7865,
+      "data": "2026-09-19T09:35:03-03:00",
+      "quantidade": 0.24,
+      "precoUnitario": "16.50",
+      "valorTotal": "3.96"
+    },
+    {
+      "codigoProduto": "000498",
+      "numeroNota": 19,
+      "data": "2026-09-19T09:36:37-03:00",
+      "quantidade": 1,
+      "precoUnitario": "2.49",
+      "valorTotal": "2.49"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 6269,
+      "data": "2026-09-19T08:15:33-03:00",
+      "quantidade": 0.28,
+      "precoUnitario": "16.50",
+      "valorTotal": "4.62"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 6265,
+      "data": "2026-09-19T07:41:40-03:00",
+      "quantidade": 0.285,
+      "precoUnitario": "16.49",
+      "valorTotal": "4.70"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 6286,
+      "data": "2026-09-19T09:01:13-03:00",
+      "quantidade": 0.29,
+      "precoUnitario": "16.48",
+      "valorTotal": "4.78"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 6287,
+      "data": "2026-09-19T09:26:51-03:00",
+      "quantidade": 0.29,
+      "precoUnitario": "16.48",
+      "valorTotal": "4.78"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 7844,
+      "data": "2026-09-19T07:27:13-03:00",
+      "quantidade": 0.29,
+      "precoUnitario": "16.48",
+      "valorTotal": "4.78"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 6266,
+      "data": "2026-09-19T07:46:02-03:00",
+      "quantidade": 0.295,
+      "precoUnitario": "16.47",
+      "valorTotal": "4.86"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 6275,
+      "data": "2026-09-19T08:31:59-03:00",
+      "quantidade": 0.295,
+      "precoUnitario": "16.47",
+      "valorTotal": "4.86"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 7843,
+      "data": "2026-09-19T07:22:04-03:00",
+      "quantidade": 0.295,
+      "precoUnitario": "16.47",
+      "valorTotal": "4.86"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 7863,
+      "data": "2026-09-19T09:17:29-03:00",
+      "quantidade": 0.295,
+      "precoUnitario": "16.47",
+      "valorTotal": "4.86"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 7868,
+      "data": "2026-09-19T09:37:34-03:00",
+      "quantidade": 0.3,
+      "precoUnitario": "16.50",
+      "valorTotal": "4.95"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 6256,
+      "data": "2026-09-19T07:08:29-03:00",
+      "quantidade": 0.305,
+      "precoUnitario": "16.49",
+      "valorTotal": "5.03"
+    },
+    {
+      "codigoProduto": "014417",
+      "numeroNota": 6282,
+      "data": "2026-09-19T08:50:42-03:00",
+      "quantidade": 1,
+      "precoUnitario": "2.75",
+      "valorTotal": "2.75"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 6258,
+      "data": "2026-09-19T07:10:04-03:00",
+      "quantidade": 0.315,
+      "precoUnitario": "16.48",
+      "valorTotal": "5.19"
+    },
+    {
+      "codigoProduto": "011805",
+      "numeroNota": 6266,
+      "data": "2026-09-19T07:46:02-03:00",
+      "quantidade": 1,
+      "precoUnitario": "2.99",
+      "valorTotal": "2.99"
+    },
+    {
+      "codigoProduto": "009232",
+      "numeroNota": 6278,
+      "data": "2026-09-19T08:40:04-03:00",
+      "quantidade": 1,
+      "precoUnitario": "2.99",
+      "valorTotal": "2.99"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 6272,
+      "data": "2026-09-19T08:26:24-03:00",
+      "quantidade": 0.345,
+      "precoUnitario": "16.49",
+      "valorTotal": "5.69"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 7866,
+      "data": "2026-09-19T09:35:42-03:00",
+      "quantidade": 0.345,
+      "precoUnitario": "16.49",
+      "valorTotal": "5.69"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 6297,
+      "data": "2026-09-19T09:48:59-03:00",
+      "quantidade": 0.35,
+      "precoUnitario": "16.49",
+      "valorTotal": "5.77"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 7846,
+      "data": "2026-09-19T07:45:09-03:00",
+      "quantidade": 0.35,
+      "precoUnitario": "16.49",
+      "valorTotal": "5.77"
+    },
+    {
+      "codigoProduto": "015292",
+      "numeroNota": 6289,
+      "data": "2026-09-19T09:28:47-03:00",
+      "quantidade": 1,
+      "precoUnitario": "3.49",
+      "valorTotal": "3.49"
+    },
+    {
+      "codigoProduto": "002380",
+      "numeroNota": 6269,
+      "data": "2026-09-19T08:15:33-03:00",
+      "quantidade": 0.186,
+      "precoUnitario": "18.98",
+      "valorTotal": "3.53"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 7847,
+      "data": "2026-09-19T07:53:00-03:00",
+      "quantidade": 0.36,
+      "precoUnitario": "16.50",
+      "valorTotal": "5.94"
+    },
+    {
+      "codigoProduto": "002382",
+      "numeroNota": 7847,
+      "data": "2026-09-19T07:53:00-03:00",
+      "quantidade": 0.132,
+      "precoUnitario": "25.98",
+      "valorTotal": "3.43"
+    },
+    {
+      "codigoProduto": "003810",
+      "numeroNota": 6290,
+      "data": "2026-09-19T09:29:43-03:00",
+      "quantidade": 1,
+      "precoUnitario": "3.49",
+      "valorTotal": "3.49"
+    },
+    {
+      "codigoProduto": "010338",
+      "numeroNota": 7856,
+      "data": "2026-09-19T08:49:47-03:00",
+      "quantidade": 1,
+      "precoUnitario": "3.49",
+      "valorTotal": "3.49"
+    },
+    {
+      "codigoProduto": "002460",
+      "numeroNota": 7873,
+      "data": "2026-09-19T10:11:07-03:00",
+      "quantidade": 1,
+      "precoUnitario": "3.49",
+      "valorTotal": "3.49"
+    },
+    {
+      "codigoProduto": "002380",
+      "numeroNota": 6267,
+      "data": "2026-09-19T08:02:43-03:00",
+      "quantidade": 0.208,
+      "precoUnitario": "18.99",
+      "valorTotal": "3.95"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 6271,
+      "data": "2026-09-19T08:18:32-03:00",
+      "quantidade": 0.4,
+      "precoUnitario": "16.50",
+      "valorTotal": "6.60"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 7861,
+      "data": "2026-09-19T09:15:03-03:00",
+      "quantidade": 0.4,
+      "precoUnitario": "16.50",
+      "valorTotal": "6.60"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 6260,
+      "data": "2026-09-19T07:21:51-03:00",
+      "quantidade": 0.405,
+      "precoUnitario": "16.49",
+      "valorTotal": "6.68"
+    },
+    {
+      "codigoProduto": "001600",
+      "numeroNota": 6290,
+      "data": "2026-09-19T09:29:43-03:00",
+      "quantidade": 1,
+      "precoUnitario": "3.99",
+      "valorTotal": "3.99"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 7854,
+      "data": "2026-09-19T08:39:58-03:00",
+      "quantidade": 0.41,
+      "precoUnitario": "16.49",
+      "valorTotal": "6.76"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 7845,
+      "data": "2026-09-19T07:43:45-03:00",
+      "quantidade": 0.415,
+      "precoUnitario": "16.48",
+      "valorTotal": "6.84"
+    },
+    {
+      "codigoProduto": "013602",
+      "numeroNota": 6281,
+      "data": "2026-09-19T08:49:50-03:00",
+      "quantidade": 1,
+      "precoUnitario": "3.99",
+      "valorTotal": "3.99"
+    },
+    {
+      "codigoProduto": "005142",
+      "numeroNota": 7873,
+      "data": "2026-09-19T10:11:07-03:00",
+      "quantidade": 1,
+      "precoUnitario": "3.99",
+      "valorTotal": "3.99"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 6267,
+      "data": "2026-09-19T08:02:43-03:00",
+      "quantidade": 0.465,
+      "precoUnitario": "16.49",
+      "valorTotal": "7.67"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 7842,
+      "data": "2026-09-19T07:20:00-03:00",
+      "quantidade": 0.475,
+      "precoUnitario": "16.48",
+      "valorTotal": "7.83"
+    },
+    {
+      "codigoProduto": "003990",
+      "numeroNota": 7863,
+      "data": "2026-09-19T09:17:29-03:00",
+      "quantidade": 0.076,
+      "precoUnitario": "56.97",
+      "valorTotal": "4.33"
+    },
+    {
+      "codigoProduto": "002116",
+      "numeroNota": 6260,
+      "data": "2026-09-19T07:21:51-03:00",
+      "quantidade": 0.06,
+      "precoUnitario": "76.00",
+      "valorTotal": "4.56"
+    },
+    {
+      "codigoProduto": "011393",
+      "numeroNota": 6267,
+      "data": "2026-09-19T08:02:43-03:00",
+      "quantidade": 1,
+      "precoUnitario": "4.99",
+      "valorTotal": "4.99"
+    },
+    {
+      "codigoProduto": "007106",
+      "numeroNota": 6276,
+      "data": "2026-09-19T08:34:48-03:00",
+      "quantidade": 1,
+      "precoUnitario": "4.99",
+      "valorTotal": "4.99"
+    },
+    {
+      "codigoProduto": "007106",
+      "numeroNota": 6295,
+      "data": "2026-09-19T09:38:48-03:00",
+      "quantidade": 1,
+      "precoUnitario": "4.99",
+      "valorTotal": "4.99"
+    },
+    {
+      "codigoProduto": "011393",
+      "numeroNota": 6295,
+      "data": "2026-09-19T09:38:48-03:00",
+      "quantidade": 1,
+      "precoUnitario": "4.99",
+      "valorTotal": "4.99"
+    },
+    {
+      "codigoProduto": "011393",
+      "numeroNota": 7850,
+      "data": "2026-09-19T08:07:19-03:00",
+      "quantidade": 1,
+      "precoUnitario": "4.99",
+      "valorTotal": "4.99"
+    },
+    {
+      "codigoProduto": "007106",
+      "numeroNota": 7850,
+      "data": "2026-09-19T08:07:19-03:00",
+      "quantidade": 1,
+      "precoUnitario": "4.99",
+      "valorTotal": "4.99"
+    },
+    {
+      "codigoProduto": "011393",
+      "numeroNota": 7853,
+      "data": "2026-09-19T08:38:31-03:00",
+      "quantidade": 1,
+      "precoUnitario": "4.99",
+      "valorTotal": "4.99"
+    },
+    {
+      "codigoProduto": "002806",
+      "numeroNota": 6280,
+      "data": "2026-09-19T08:48:22-03:00",
+      "quantidade": 0.12,
+      "precoUnitario": "39.00",
+      "valorTotal": "4.68"
+    },
+    {
+      "codigoProduto": "000024",
+      "numeroNota": 6291,
+      "data": "2026-09-19T09:30:17-03:00",
+      "quantidade": 1,
+      "precoUnitario": "5.39",
+      "valorTotal": "5.39"
+    },
+    {
+      "codigoProduto": "006367",
+      "numeroNota": 6301,
+      "data": "2026-09-19T10:17:45-03:00",
+      "quantidade": 0.192,
+      "precoUnitario": "40.00",
+      "valorTotal": "7.68"
+    },
+    {
+      "codigoProduto": "021117",
+      "numeroNota": 7856,
+      "data": "2026-09-19T08:49:47-03:00",
+      "quantidade": 1,
+      "precoUnitario": "4.99",
+      "valorTotal": "4.99"
+    },
+    {
+      "codigoProduto": "003990",
+      "numeroNota": 7849,
+      "data": "2026-09-19T07:58:42-03:00",
+      "quantidade": 0.09,
+      "precoUnitario": "57.00",
+      "valorTotal": "5.13"
+    },
+    {
+      "codigoProduto": "005410",
+      "numeroNota": 7845,
+      "data": "2026-09-19T07:43:45-03:00",
+      "quantidade": 0.14,
+      "precoUnitario": "37.00",
+      "valorTotal": "5.18"
+    },
+    {
+      "codigoProduto": "009095",
+      "numeroNota": 7869,
+      "data": "2026-09-19T09:56:59-03:00",
+      "quantidade": 0.115,
+      "precoUnitario": "46.00",
+      "valorTotal": "5.29"
+    },
+    {
+      "codigoProduto": "006351",
+      "numeroNota": 7852,
+      "data": "2026-09-19T08:35:47-03:00",
+      "quantidade": 0.595,
+      "precoUnitario": "16.49",
+      "valorTotal": "9.81"
+    },
+    {
+      "codigoProduto": "003514",
+      "numeroNota": 7845,
+      "data": "2026-09-19T07:43:45-03:00",
+      "quantidade": 2,
+      "precoUnitario": "2.75",
+      "valorTotal": "5.50"
+    },
+    {
+      "codigoProduto": "003990",
+      "numeroNota": 7864,
+      "data": "2026-09-19T09:21:47-03:00",
+      "quantidade": 0.098,
+      "precoUnitario": "57.04",
+      "valorTotal": "5.59"
+    },
+    {
+      "codigoProduto": "005410",
+      "numeroNota": 7845,
+      "data": "2026-09-19T07:43:45-03:00",
+      "quantidade": 0.152,
+      "precoUnitario": "36.97",
+      "valorTotal": "5.62"
+    },
+    {
+      "codigoProduto": "003990",
+      "numeroNota": 7865,
+      "data": "2026-09-19T09:35:03-03:00",
+      "quantidade": 0.104,
+      "precoUnitario": "57.02",
+      "valorTotal": "5.93"
+    },
+    {
+      "codigoProduto": "009095",
+      "numeroNota": 7869,
+      "data": "2026-09-19T09:56:59-03:00",
+      "quantidade": 0.129,
+      "precoUnitario": "45.97",
+      "valorTotal": "5.93"
+    },
+    {
+      "codigoProduto": "005409",
+      "numeroNota": 7845,
+      "data": "2026-09-19T07:43:45-03:00",
+      "quantidade": 0.162,
+      "precoUnitario": "36.98",
+      "valorTotal": "5.99"
+    },
+    {
+      "codigoProduto": "002382",
+      "numeroNota": 7861,
+      "data": "2026-09-19T09:15:03-03:00",
+      "quantidade": 0.23,
+      "precoUnitario": "26.00",
+      "valorTotal": "5.98"
+    },
+    {
+      "codigoProduto": "009495",
+      "numeroNota": 7869,
+      "data": "2026-09-19T09:56:59-03:00",
+      "quantidade": 1,
+      "precoUnitario": "5.99",
+      "valorTotal": "5.99"
+    },
+    {
+      "codigoProduto": "011856",
+      "numeroNota": 6264,
+      "data": "2026-09-19T07:31:09-03:00",
+      "quantidade": 1,
+      "precoUnitario": "6.29",
+      "valorTotal": "6.29"
+    },
+    {
+      "codigoProduto": "003990",
+      "numeroNota": 6263,
+      "data": "2026-09-19T07:26:38-03:00",
+      "quantidade": 0.112,
+      "precoUnitario": "56.96",
+      "valorTotal": "6.38"
+    },
+    {
+      "codigoProduto": "017539",
+      "numeroNota": 6274,
+      "data": "2026-09-19T08:28:47-03:00",
+      "quantidade": 1,
+      "precoUnitario": "6.99",
+      "valorTotal": "6.99"
+    },
+    {
+      "codigoProduto": "020440",
+      "numeroNota": 6262,
+      "data": "2026-09-19T07:25:29-03:00",
+      "quantidade": 1,
+      "precoUnitario": "6.49",
+      "valorTotal": "6.49"
+    },
+    {
+      "codigoProduto": "020440",
+      "numeroNota": 6284,
+      "data": "2026-09-19T08:55:44-03:00",
+      "quantidade": 1,
+      "precoUnitario": "6.49",
+      "valorTotal": "6.49"
+    },
+    {
+      "codigoProduto": "001070",
+      "numeroNota": 7860,
+      "data": "2026-09-19T09:01:59-03:00",
+      "quantidade": 1,
+      "precoUnitario": "6.49",
+      "valorTotal": "6.49"
+    },
+    {
+      "codigoProduto": "003990",
+      "numeroNota": 7840,
+      "data": "2026-09-19T07:12:33-03:00",
+      "quantidade": 0.116,
+      "precoUnitario": "56.98",
+      "valorTotal": "6.61"
+    },
+    {
+      "codigoProduto": "006368",
+      "numeroNota": 7857,
+      "data": "2026-09-19T08:52:39-03:00",
+      "quantidade": 0.242,
+      "precoUnitario": "30.00",
+      "valorTotal": "7.26"
+    },
+    {
+      "codigoProduto": "001382",
+      "numeroNota": 6280,
+      "data": "2026-09-19T08:48:22-03:00",
+      "quantidade": 1,
+      "precoUnitario": "6.69",
+      "valorTotal": "6.69"
+    },
+    {
+      "codigoProduto": "001378",
+      "numeroNota": 7868,
+      "data": "2026-09-19T09:37:34-03:00",
+      "quantidade": 1,
+      "precoUnitario": "6.99",
+      "valorTotal": "6.99"
+    },
+    {
+      "codigoProduto": "004883",
+      "numeroNota": 7845,
+      "data": "2026-09-19T07:43:45-03:00",
+      "quantidade": 0.19,
+      "precoUnitario": "37.00",
+      "valorTotal": "7.03"
+    },
+    {
+      "codigoProduto": "002380",
+      "numeroNota": 6284,
+      "data": "2026-09-19T08:55:44-03:00",
+      "quantidade": 0.416,
+      "precoUnitario": "18.99",
+      "valorTotal": "7.90"
+    },
+    {
+      "codigoProduto": "012527",
+      "numeroNota": 6257,
+      "data": "2026-09-19T07:09:22-03:00",
+      "quantidade": 1,
+      "precoUnitario": "7.29",
+      "valorTotal": "7.29"
+    },
+    {
+      "codigoProduto": "000111",
+      "numeroNota": 7856,
+      "data": "2026-09-19T08:49:47-03:00",
+      "quantidade": 1,
+      "precoUnitario": "7.99",
+      "valorTotal": "7.99"
+    },
+    {
+      "codigoProduto": "002116",
+      "numeroNota": 6260,
+      "data": "2026-09-19T07:21:51-03:00",
+      "quantidade": 0.096,
+      "precoUnitario": "76.04",
+      "valorTotal": "7.30"
+    },
+    {
+      "codigoProduto": "006369",
+      "numeroNota": 7857,
+      "data": "2026-09-19T08:52:39-03:00",
+      "quantidade": 0.254,
+      "precoUnitario": "32.01",
+      "valorTotal": "8.13"
+    },
+    {
+      "codigoProduto": "022030",
+      "numeroNota": 7869,
+      "data": "2026-09-19T09:56:59-03:00",
+      "quantidade": 1,
+      "precoUnitario": "7.39",
+      "valorTotal": "7.39"
+    },
+    {
+      "codigoProduto": "016952",
+      "numeroNota": 6267,
+      "data": "2026-09-19T08:02:43-03:00",
+      "quantidade": 1,
+      "precoUnitario": "7.69",
+      "valorTotal": "7.69"
+    },
+    {
+      "codigoProduto": "003990",
+      "numeroNota": 6275,
+      "data": "2026-09-19T08:31:59-03:00",
+      "quantidade": 0.138,
+      "precoUnitario": "56.96",
+      "valorTotal": "7.86"
+    },
+    {
+      "codigoProduto": "005409",
+      "numeroNota": 7852,
+      "data": "2026-09-19T08:35:47-03:00",
+      "quantidade": 0.214,
+      "precoUnitario": "37.01",
+      "valorTotal": "7.92"
+    },
+    {
+      "codigoProduto": "020943",
+      "numeroNota": 6269,
+      "data": "2026-09-19T08:15:33-03:00",
+      "quantidade": 1,
+      "precoUnitario": "7.99",
+      "valorTotal": "7.99"
+    },
+    {
+      "codigoProduto": "002783",
+      "numeroNota": 6280,
+      "data": "2026-09-19T08:48:22-03:00",
+      "quantidade": 1,
+      "precoUnitario": "7.99",
+      "valorTotal": "7.99"
+    },
+    {
+      "codigoProduto": "006501",
+      "numeroNota": 6288,
+      "data": "2026-09-19T09:27:34-03:00",
+      "quantidade": 1,
+      "precoUnitario": "7.99",
+      "valorTotal": "7.99"
+    },
+    {
+      "codigoProduto": "010688",
+      "numeroNota": 6290,
+      "data": "2026-09-19T09:29:43-03:00",
+      "quantidade": 1,
+      "precoUnitario": "7.99",
+      "valorTotal": "7.99"
+    },
+    {
+      "codigoProduto": "019618",
+      "numeroNota": 7856,
+      "data": "2026-09-19T08:49:47-03:00",
+      "quantidade": 1,
+      "precoUnitario": "8.99",
+      "valorTotal": "8.99"
+    },
+    {
+      "codigoProduto": "009095",
+      "numeroNota": 7843,
+      "data": "2026-09-19T07:22:04-03:00",
+      "quantidade": 0.179,
+      "precoUnitario": "45.98",
+      "valorTotal": "8.23"
+    },
+    {
+      "codigoProduto": "019101",
+      "numeroNota": 6290,
+      "data": "2026-09-19T09:29:43-03:00",
+      "quantidade": 1,
+      "precoUnitario": "8.49",
+      "valorTotal": "8.49"
+    },
+    {
+      "codigoProduto": "003990",
+      "numeroNota": 6264,
+      "data": "2026-09-19T07:31:09-03:00",
+      "quantidade": 0.158,
+      "precoUnitario": "56.96",
+      "valorTotal": "9.00"
+    },
+    {
+      "codigoProduto": "011393",
+      "numeroNota": 6276,
+      "data": "2026-09-19T08:34:48-03:00",
+      "quantidade": 2,
+      "precoUnitario": "4.99",
+      "valorTotal": "9.98"
+    },
+    {
+      "codigoProduto": "007110",
+      "numeroNota": 6260,
+      "data": "2026-09-19T07:21:51-03:00",
+      "quantidade": 1,
+      "precoUnitario": "9.99",
+      "valorTotal": "9.99"
+    },
+    {
+      "codigoProduto": "009403",
+      "numeroNota": 6277,
+      "data": "2026-09-19T08:38:29-03:00",
+      "quantidade": 1,
+      "precoUnitario": "9.99",
+      "valorTotal": "9.99"
+    },
+    {
+      "codigoProduto": "008028",
+      "numeroNota": 6289,
+      "data": "2026-09-19T09:28:47-03:00",
+      "quantidade": 1,
+      "precoUnitario": "9.99",
+      "valorTotal": "9.99"
+    },
+    {
+      "codigoProduto": "013071",
+      "numeroNota": 7852,
+      "data": "2026-09-19T08:35:47-03:00",
+      "quantidade": 1,
+      "precoUnitario": "9.99",
+      "valorTotal": "9.99"
+    },
+    {
+      "codigoProduto": "002981",
+      "numeroNota": 7868,
+      "data": "2026-09-19T09:37:34-03:00",
+      "quantidade": 0.17,
+      "precoUnitario": "60.00",
+      "valorTotal": "10.20"
+    },
+    {
+      "codigoProduto": "001177",
+      "numeroNota": 6286,
+      "data": "2026-09-19T09:01:13-03:00",
+      "quantidade": 1,
+      "precoUnitario": "11.49",
+      "valorTotal": "11.49"
+    },
+    {
+      "codigoProduto": "009095",
+      "numeroNota": 7856,
+      "data": "2026-09-19T08:49:47-03:00",
+      "quantidade": 0.23,
+      "precoUnitario": "46.00",
+      "valorTotal": "10.58"
+    },
+    {
+      "codigoProduto": "015067",
+      "numeroNota": 6273,
+      "data": "2026-09-19T08:27:04-03:00",
+      "quantidade": 1,
+      "precoUnitario": "10.99",
+      "valorTotal": "10.99"
+    },
+    {
+      "codigoProduto": "013462",
+      "numeroNota": 6274,
+      "data": "2026-09-19T08:28:47-03:00",
+      "quantidade": 1,
+      "precoUnitario": "12.49",
+      "valorTotal": "12.49"
+    },
+    {
+      "codigoProduto": "013462",
+      "numeroNota": 6290,
+      "data": "2026-09-19T09:29:43-03:00",
+      "quantidade": 1,
+      "precoUnitario": "12.49",
+      "valorTotal": "12.49"
+    },
+    {
+      "codigoProduto": "003990",
+      "numeroNota": 6272,
+      "data": "2026-09-19T08:26:24-03:00",
+      "quantidade": 0.202,
+      "precoUnitario": "56.98",
+      "valorTotal": "11.51"
+    },
+    {
+      "codigoProduto": "000464",
+      "numeroNota": 6294,
+      "data": "2026-09-19T09:37:47-03:00",
+      "quantidade": 1,
+      "precoUnitario": "11.49",
+      "valorTotal": "11.49"
+    },
+    {
+      "codigoProduto": "003990",
+      "numeroNota": 7844,
+      "data": "2026-09-19T07:27:13-03:00",
+      "quantidade": 0.202,
+      "precoUnitario": "56.98",
+      "valorTotal": "11.51"
+    },
+    {
+      "codigoProduto": "003990",
+      "numeroNota": 6293,
+      "data": "2026-09-19T09:35:50-03:00",
+      "quantidade": 0.21,
+      "precoUnitario": "57.00",
+      "valorTotal": "11.97"
+    },
+    {
+      "codigoProduto": "003734",
+      "numeroNota": 7874,
+      "data": "2026-09-19T10:12:06-03:00",
+      "quantidade": 1,
+      "precoUnitario": "11.99",
+      "valorTotal": "11.99"
+    },
+    {
+      "codigoProduto": "003990",
+      "numeroNota": 7852,
+      "data": "2026-09-19T08:35:47-03:00",
+      "quantidade": 0.212,
+      "precoUnitario": "56.98",
+      "valorTotal": "12.08"
+    },
+    {
+      "codigoProduto": "003496",
+      "numeroNota": 7851,
+      "data": "2026-09-19T08:22:36-03:00",
+      "quantidade": 2,
+      "precoUnitario": "6.49",
+      "valorTotal": "12.98"
+    },
+    {
+      "codigoProduto": "002808",
+      "numeroNota": 7856,
+      "data": "2026-09-19T08:49:47-03:00",
+      "quantidade": 0.326,
+      "precoUnitario": "40.00",
+      "valorTotal": "13.04"
+    },
+    {
+      "codigoProduto": "002769",
+      "numeroNota": 6286,
+      "data": "2026-09-19T09:01:13-03:00",
+      "quantidade": 0.274,
+      "precoUnitario": "50.00",
+      "valorTotal": "13.70"
+    },
+    {
+      "codigoProduto": "000572",
+      "numeroNota": 6259,
+      "data": "2026-09-19T07:14:22-03:00",
+      "quantidade": 1,
+      "precoUnitario": "15.79",
+      "valorTotal": "15.79"
+    },
+    {
+      "codigoProduto": "017538",
+      "numeroNota": 6259,
+      "data": "2026-09-19T07:14:22-03:00",
+      "quantidade": 1,
+      "precoUnitario": "15.99",
+      "valorTotal": "15.99"
+    },
+    {
+      "codigoProduto": "007413",
+      "numeroNota": 6260,
+      "data": "2026-09-19T07:21:51-03:00",
+      "quantidade": 1,
+      "precoUnitario": "14.99",
+      "valorTotal": "14.99"
+    },
+    {
+      "codigoProduto": "004729",
+      "numeroNota": 6267,
+      "data": "2026-09-19T08:02:43-03:00",
+      "quantidade": 1,
+      "precoUnitario": "14.99",
+      "valorTotal": "14.99"
+    },
+    {
+      "codigoProduto": "020972",
+      "numeroNota": 6269,
+      "data": "2026-09-19T08:15:33-03:00",
+      "quantidade": 1,
+      "precoUnitario": "14.99",
+      "valorTotal": "14.99"
+    },
+    {
+      "codigoProduto": "002675",
+      "numeroNota": 6280,
+      "data": "2026-09-19T08:48:22-03:00",
+      "quantidade": 2,
+      "precoUnitario": "7.49",
+      "valorTotal": "14.98"
+    },
+    {
+      "codigoProduto": "004729",
+      "numeroNota": 7854,
+      "data": "2026-09-19T08:39:58-03:00",
+      "quantidade": 1,
+      "precoUnitario": "14.99",
+      "valorTotal": "14.99"
+    },
+    {
+      "codigoProduto": "002769",
+      "numeroNota": 6257,
+      "data": "2026-09-19T07:09:22-03:00",
+      "quantidade": 0.304,
+      "precoUnitario": "50.00",
+      "valorTotal": "15.20"
+    },
+    {
+      "codigoProduto": "002769",
+      "numeroNota": 7867,
+      "data": "2026-09-19T09:36:25-03:00",
+      "quantidade": 0.31,
+      "precoUnitario": "50.00",
+      "valorTotal": "15.50"
+    },
+    {
+      "codigoProduto": "010338",
+      "numeroNota": 6280,
+      "data": "2026-09-19T08:48:22-03:00",
+      "quantidade": 5,
+      "precoUnitario": "3.49",
+      "valorTotal": "17.45"
+    },
+    {
+      "codigoProduto": "003990",
+      "numeroNota": 6280,
+      "data": "2026-09-19T08:48:22-03:00",
+      "quantidade": 0.31,
+      "precoUnitario": "57.00",
+      "valorTotal": "17.67"
+    },
+    {
+      "codigoProduto": "003990",
+      "numeroNota": 6286,
+      "data": "2026-09-19T09:01:13-03:00",
+      "quantidade": 0.318,
+      "precoUnitario": "56.98",
+      "valorTotal": "18.12"
+    },
+    {
+      "codigoProduto": "007829",
+      "numeroNota": 6284,
+      "data": "2026-09-19T08:55:44-03:00",
+      "quantidade": 2,
+      "precoUnitario": "9.99",
+      "valorTotal": "19.98"
+    },
+    {
+      "codigoProduto": "008390",
+      "numeroNota": 7855,
+      "data": "2026-09-19T08:42:49-03:00",
+      "quantidade": 1,
+      "precoUnitario": "18.99",
+      "valorTotal": "18.99"
+    },
+    {
+      "codigoProduto": "002769",
+      "numeroNota": 6260,
+      "data": "2026-09-19T07:21:51-03:00",
+      "quantidade": 0.384,
+      "precoUnitario": "50.00",
+      "valorTotal": "19.20"
+    },
+    {
+      "codigoProduto": "001079",
+      "numeroNota": 7873,
+      "data": "2026-09-19T10:11:07-03:00",
+      "quantidade": 1,
+      "precoUnitario": "29.99",
+      "valorTotal": "29.99"
+    },
+    {
+      "codigoProduto": "008038",
+      "numeroNota": 7872,
+      "data": "2026-09-19T10:04:50-03:00",
+      "quantidade": 1,
+      "precoUnitario": "34.99",
+      "valorTotal": "34.99"
+    }
+  ]
+}
