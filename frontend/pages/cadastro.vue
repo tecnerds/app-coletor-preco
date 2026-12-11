@@ -2,6 +2,7 @@
 import type { SubmitEventPromise } from 'vuetify'
 import { mdiEye, mdiEyeOff } from '@mdi/js'
 import { traduzirErroApi } from '~/utils/erros'
+import { PAGINA_INICIAL } from '~/utils/navegacao'
 
 definePageMeta({ layout: 'autenticacao' })
 
@@ -26,7 +27,7 @@ async function enviar(evento: SubmitEventPromise) {
   carregando.value = true
   try {
     await cadastrar({ nome: nome.value.trim(), email: email.value.trim(), senha: senha.value })
-    await navigateTo('/coletar')
+    await navigateTo(PAGINA_INICIAL)
   } catch (e) {
     const traduzido = traduzirErroApi(e)
     if (traduzido.status === 409) {

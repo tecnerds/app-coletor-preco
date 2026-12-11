@@ -131,3 +131,16 @@ export const esquemaArquivoImportacao = z.object({
   totais: z.record(z.string(), z.number()).optional(),
   geradoEm: z.string().optional(),
 });
+
+export const esquemaConsultaIdentificacao = z.object({
+  produtoId: z.coerce.number().int().positive().optional(),
+});
+
+export const esquemaPedidoCadastro = z.object({
+  produtoId: z.number().int().positive(),
+  ean: z.string().trim().min(1).max(20),
+});
+
+export const esquemaConfirmacaoCadastro = esquemaPedidoCadastro.extend({
+  recusados: z.array(z.enum(['marca', 'categoria', 'subcategoria'])).max(3).optional(),
+});

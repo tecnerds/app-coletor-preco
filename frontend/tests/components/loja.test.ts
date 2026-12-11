@@ -51,12 +51,12 @@ describe('página /loja', () => {
     expect(wrapper.text()).toContain('Nenhuma loja encontrada')
   })
 
-  it('clicar numa loja define a loja atual e volta para /coletar', async () => {
+  it('clicar numa loja define a loja atual e volta para a página inicial', async () => {
     const wrapper = await montar()
     const item = wrapper.findAll('.v-list-item').find((i) => i.text().includes('Atacadão'))!
     await item.trigger('click')
     expect(useLojaAtual().loja.value).toEqual({ id: 2, nome: 'Atacadão', rede: null, propria: false })
-    expect(navegarPara).toHaveBeenCalledWith('/coletar')
+    expect(navegarPara).toHaveBeenCalledWith('/consultar')
   })
 
   it('loja-propria: mostra o chip Própria só nas lojas próprias', async () => {
@@ -113,11 +113,11 @@ describe('página /loja', () => {
       expect(wrapper.findComponent({ name: 'VBottomSheet' }).exists()).toBe(true)
     })
 
-    it('ao salvar cria, define como atual e vai para /coletar', async () => {
+    it('ao salvar cria, define como atual e vai para a página inicial', async () => {
       vi.mocked(servico.criarLoja).mockResolvedValue({ ...lojaB, id: 9, nome: 'Nova', rede: null })
       const wrapper = await abrirFormulario(false)
       wrapper.findComponent(FormularioLoja).vm.$emit('salvar', { nome: 'Nova', rede: null, cidade: null, endereco: null })
-      await vi.waitFor(() => expect(navegarPara).toHaveBeenCalledWith('/coletar'))
+      await vi.waitFor(() => expect(navegarPara).toHaveBeenCalledWith('/consultar'))
       expect(servico.criarLoja).toHaveBeenCalledWith(expect.anything(), { nome: 'Nova', rede: null, cidade: null, endereco: null })
       expect(useLojaAtual().loja.value).toEqual({ id: 9, nome: 'Nova', rede: null, propria: false })
     })

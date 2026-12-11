@@ -21,11 +21,11 @@ describe('página de login', () => {
     navegarPara.mockReset()
   })
 
-  it('envia e-mail e senha para entrar e vai para /coletar', async () => {
+  it('envia e-mail e senha para entrar e vai para a página inicial', async () => {
     const wrapper = await mountSuspended(LoginPagina, { route: '/login' })
     await preencherEEnviar(wrapper)
     expect(entrar).toHaveBeenCalledWith('ana@x.com', 'senha1234')
-    expect(navegarPara).toHaveBeenCalledWith('/coletar')
+    expect(navegarPara).toHaveBeenCalledWith('/consultar')
   })
 
   it('volta para o caminho interno de redirecionar', async () => {
@@ -37,7 +37,7 @@ describe('página de login', () => {
   it('ignora redirecionar externo', async () => {
     const wrapper = await mountSuspended(LoginPagina, { route: '/login?redirecionar=//evil.com' })
     await preencherEEnviar(wrapper)
-    expect(navegarPara).toHaveBeenCalledWith('/coletar')
+    expect(navegarPara).toHaveBeenCalledWith('/consultar')
   })
 
   it('mostra alerta com 401', async () => {

@@ -1,13 +1,19 @@
 import { formatarCentavos } from '../service/dinheiro.js';
 import { formatarMilesimos } from '../service/quantidade.js';
 import type {
+  AlteracaoPlanejada,
   ColetaDetalhada,
   ColetaPreco,
   ConsultaPreco,
+  ImagemProduto,
   Importacao,
   ItemExtrato,
   MovimentoEstoque,
+  PrecoNaLoja,
+  PreviaCadastro,
+  ResultadoIdentificacao,
   SaldoProduto,
+  SituacaoCadastro,
   UltimoPrecoPorLoja,
 } from '../service/tipos.js';
 
@@ -41,6 +47,59 @@ export function formatarUltimoPreco(ultimo: UltimoPrecoPorLoja) {
 
 export function formatarConsultaPreco(consulta: ConsultaPreco) {
   return { produto: consulta.produto, precos: consulta.precos.map(formatarUltimoPreco) };
+}
+
+export function formatarPrecoNaLoja(item: PrecoNaLoja) {
+  return {
+    produto: item.produto,
+    codigo: item.codigo,
+    preco: item.precoCentavos === null ? null : formatarCentavos(item.precoCentavos),
+    emPromocao: item.emPromocao,
+    coletadoEm: item.coletadoEm,
+    imagem: item.imagem === null ? null : enderecoImagem(item.imagem),
+  };
+}
+
+/** Endereço público do arquivo da foto (GET /imagens/:arquivo). */
+export function enderecoImagem(arquivo: string): string {
+  return `/imagens/${arquivo}`;
+}
+
+export function formatarIdentificacao(resultado: ResultadoIdentificacao) {
+  return {
+    id: resultado.identificacao.id,
+    resultado: resultado.resultado,
+    por: resultado.por,
+    produtos: resultado.produtos.map(formatarPrecoNaLoja),
+    leitura: resultado.identificacao.leitura,
+    aviso: resultado.aviso,
+  };
+}
+
+/** No campo imagem os valores são nomes de arquivo: viram o endereço público. */
+export function formatarAlteracao(alteracao: AlteracaoPlanejada) {
+  const valor = (texto: string | null) => (alteracao.campo === 'imagem' && texto !== null ? enderecoImagem(texto) : texto);
+  return {
+    campo: alteracao.campo,
+    valorAnterior: valor(alteracao.valorAnterior),
+    valorNovo: valor(alteracao.valorNovo),
+    origem: alteracao.origem,
+  };
+}
+
+export function formatarPreviaCadastro(previa: PreviaCadastro) {
+  return { ...previa, alteracoes: previa.alteracoes.map(formatarAlteracao) };
+}
+
+export function formatarSituacaoCadastro(situacao: SituacaoCadastro) {
+  return {
+    ...situacao,
+    imagemEcommerce: situacao.imagemEcommerce === null ? null : enderecoImagem(situacao.imagemEcommerce),
+  };
+}
+
+export function formatarImagemProduto(imagem: ImagemProduto) {
+  return { url: enderecoImagem(imagem.arquivo), origem: imagem.origem };
 }
 
 export function formatarMovimento(movimento: MovimentoEstoque) {

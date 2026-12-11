@@ -1,65 +1,164 @@
+import * as precos from '~/servicos/precos'
 import * as produtos from '~/servicos/produtos'
-import type { Produto, UltimoPreco } from '~/types/api'
+import type { PrecoNaLoja, Produto, UltimoPreco } from '~/types/api'
+import type { ClienteApi } from '~/utils/cliente-api'
 import { eanValido } from '~/utils/ean'
 import { traduzirErroApi } from '~/utils/erros'
 
-export type EtapaConsulta = 'inicial' | 'buscando' | 'encontrado' | 'nao_cadastrado'
+const ATRASO_BUSCA_MS = 300
 
-/** Consulta de preço ao bipar: inicial → buscando → encontrado | nao_cadastrado. Não registra coleta. */
+export type EtapaConsulta = 'lista' | 'abrindo' | 'produto' | 'nao_encontrado'
+
+/**
+ * Consulta de preço na loja atual, para o repositor responder ao cliente:
+ * lista por nome, código da loja ou EAN (já com o preço da loja) → produto com o preço da loja em destaque
+ * e o das outras lojas. Não registra coleta.
+ */
 export function useConsultaPreco() {
-  const etapa = ref<EtapaConsulta>('inicial')
-  const ean = ref('')
+  const { loja } = useLojaAtual()
+  const etapa = ref<EtapaConsulta>('lista')
+  const resultados = ref<PrecoNaLoja[]>([])
+  const buscando = ref(false)
+  const erroBusca = ref('')
   const produto = ref<Produto | null>(null)
-  const precos = ref<UltimoPreco[]>([])
-  const erroEan = ref('')
+  const codigoLoja = ref<string | null>(null)
+  const precosProduto = ref<UltimoPreco[]>([])
+  const carregandoPrecos = ref(false)
+  const codigoNaoEncontrado = ref('')
   const mensagemErro = ref('')
-  // Leitor USB pode bipar vários códigos em sequência: só a resposta da última consulta é aplicada.
+  let temporizador: ReturnType<typeof setTimeout> | undefined
+  // Só a resposta da última busca ou consulta vale (digitação rápida, leitor USB bipando em sequência).
+  let ultimaBusca = 0
   let ultimaConsulta = 0
 
-  function limparResultado() {
-    produto.value = null
-    precos.value = []
+  const precoDaLoja = computed(() => precosProduto.value.find((p) => p.lojaId === loja.value?.id) ?? null)
+  const outrasLojas = computed(() => precosProduto.value.filter((p) => p.lojaId !== loja.value?.id))
+  /** Menor preço entre as lojas; null quando não há o que comparar. */
+  const menorPreco = computed(() => {
+    if (precosProduto.value.length < 2) return null
+    return precosProduto.value.reduce((menor, p) => (Number(p.preco) < Number(menor.preco) ? p : menor)).preco
+  })
+
+  async function executarBusca(api: ClienteApi, lojaId: number, texto: string, numero: number) {
+    try {
+      const encontrados = await precos.pesquisarPrecosDaLoja(api, lojaId, texto)
+      if (numero === ultimaBusca) resultados.value = encontrados
+    } catch (e) {
+      if (numero === ultimaBusca) erroBusca.value = traduzirErroApi(e).mensagem
+    } finally {
+      if (numero === ultimaBusca) buscando.value = false
+    }
   }
 
-  async function consultar(texto: string) {
-    const numero = ++ultimaConsulta
-    erroEan.value = ''
-    mensagemErro.value = ''
-    limparResultado()
-    const codigo = texto.trim()
-    if (!eanValido(codigo)) {
-      etapa.value = 'inicial'
-      erroEan.value = 'Código de barras inválido'
+  /** Busca com espera de 300 ms; só a última digitação chega à API. Digitar algo volta para a lista. */
+  function pesquisar(texto: string) {
+    clearTimeout(temporizador)
+    const numero = ++ultimaBusca
+    erroBusca.value = ''
+    const termo = texto.trim()
+    if (!termo || !loja.value) {
+      resultados.value = []
+      buscando.value = false
       return
     }
-    ean.value = codigo
-    etapa.value = 'buscando'
+    voltar()
+    buscando.value = true
+    // O $api é capturado agora porque o timer roda fora do contexto do Nuxt.
+    const api = useNuxtApp().$api
+    const lojaId = loja.value.id
+    temporizador = setTimeout(() => void executarBusca(api, lojaId, termo, numero), ATRASO_BUSCA_MS)
+  }
+
+  function iniciarConsulta() {
+    mensagemErro.value = ''
+    codigoNaoEncontrado.value = ''
+    produto.value = null
+    codigoLoja.value = null
+    precosProduto.value = []
+    carregandoPrecos.value = false
+    return ++ultimaConsulta
+  }
+
+  /** Código de barras escaneado ou digitado (Enter): abre o produto direto. */
+  async function consultarCodigo(texto: string) {
+    const numero = iniciarConsulta()
+    const codigo = texto.trim()
+    if (!eanValido(codigo)) {
+      etapa.value = 'lista'
+      mensagemErro.value = 'Código de barras inválido'
+      return
+    }
+    etapa.value = 'abrindo'
     try {
       const consulta = await produtos.consultarPrecoPorEan(useNuxtApp().$api, codigo)
       if (numero !== ultimaConsulta) return
       produto.value = consulta.produto
-      precos.value = consulta.precos
-      etapa.value = 'encontrado'
+      precosProduto.value = consulta.precos
+      etapa.value = 'produto'
     } catch (e) {
       if (numero !== ultimaConsulta) return
       const traduzido = traduzirErroApi(e)
       if (traduzido.status === 404) {
-        etapa.value = 'nao_cadastrado'
+        codigoNaoEncontrado.value = codigo
+        etapa.value = 'nao_encontrado'
       } else {
         mensagemErro.value = traduzido.mensagem
-        etapa.value = 'inicial'
+        etapa.value = 'lista'
       }
     }
   }
 
-  function reiniciar() {
-    ++ultimaConsulta
-    etapa.value = 'inicial'
-    ean.value = ''
-    erroEan.value = ''
-    mensagemErro.value = ''
-    limparResultado()
+  /** Item tocado na lista: mostra na hora o preço da loja e depois carrega o das outras lojas. */
+  async function abrir(item: PrecoNaLoja) {
+    const numero = iniciarConsulta()
+    produto.value = item.produto
+    codigoLoja.value = item.codigo
+    if (item.preco !== null && item.coletadoEm !== null && loja.value) {
+      precosProduto.value = [
+        {
+          lojaId: loja.value.id,
+          lojaNome: loja.value.nome,
+          lojaRede: loja.value.rede,
+          preco: item.preco,
+          emPromocao: item.emPromocao,
+          coletadoEm: item.coletadoEm,
+        },
+      ]
+    }
+    etapa.value = 'produto'
+    carregandoPrecos.value = true
+    try {
+      const todos = await produtos.listarUltimosPrecos(useNuxtApp().$api, item.produto.id)
+      if (numero === ultimaConsulta) precosProduto.value = todos
+    } catch (e) {
+      if (numero === ultimaConsulta) mensagemErro.value = traduzirErroApi(e).mensagem
+    } finally {
+      if (numero === ultimaConsulta) carregandoPrecos.value = false
+    }
   }
 
-  return { etapa, ean, produto, precos, erroEan, mensagemErro, consultar, reiniciar }
+  /** Volta para a lista, mantendo a busca, e descarta consultas pendentes. */
+  function voltar() {
+    iniciarConsulta()
+    etapa.value = 'lista'
+  }
+
+  return {
+    etapa,
+    resultados,
+    buscando,
+    erroBusca,
+    produto,
+    codigoLoja,
+    precoDaLoja,
+    outrasLojas,
+    menorPreco,
+    carregandoPrecos,
+    codigoNaoEncontrado,
+    mensagemErro,
+    pesquisar,
+    consultarCodigo,
+    abrir,
+    voltar,
+  }
 }

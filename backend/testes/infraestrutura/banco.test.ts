@@ -33,15 +33,33 @@ describe('abrirBanco', () => {
       .map((linha) => linha.name);
 
     expect(tabelas).toEqual([
+      'alteracoes_produto',
+      'buscas_imagem',
       'codigos_produto_loja',
       'coletas_preco',
+      'identificacoes',
+      'imagens_produto',
       'importacoes',
       'lojas',
       'movimentos_estoque',
       'produtos',
       'usuarios',
     ]);
-    expect(banco.prepare('PRAGMA user_version').get()).toEqual({ user_version: 2 });
+    expect(banco.prepare('PRAGMA user_version').get()).toEqual({ user_version: 4 });
+  });
+
+  it('guarda no produto os dados do cadastro do ERP e marca a foto pronta para e-commerce', () => {
+    const banco = abrirBanco(':memory:');
+    const colunas = (tabela: string) =>
+      banco
+        .prepare('SELECT name FROM pragma_table_info(?)')
+        .all(tabela)
+        .map((linha) => linha.name);
+
+    expect(colunas('produtos')).toEqual(
+      expect.arrayContaining(['marca', 'categoria', 'subcategoria', 'codigo_barras_erp']),
+    );
+    expect(colunas('imagens_produto')).toEqual(expect.arrayContaining(['ecommerce', 'arquivo_original']));
   });
 
   it('aplica as migrações pendentes de um banco existente, preservando os dados', () => {
@@ -51,7 +69,7 @@ describe('abrirBanco', () => {
 
     const banco = abrirBanco(caminho);
 
-    expect(banco.prepare('PRAGMA user_version').get()).toEqual({ user_version: 2 });
+    expect(banco.prepare('PRAGMA user_version').get()).toEqual({ user_version: 4 });
     expect(banco.prepare('SELECT email FROM usuarios').all()).toEqual([{ email: 'ana@x.com' }]);
     banco.close();
   });

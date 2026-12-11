@@ -15,9 +15,12 @@ import { paraMilesimos } from './quantidade.js';
 import { textoOpcional } from './texto.js';
 import type {
   ArquivoImportacao,
+  CamposCadastro,
   ConflitoImportacao,
+  DadosProdutoErp,
   Importacao,
   PreviaImportacao,
+  ResultadoCompletarErp,
   ResultadoImportacao,
 } from './tipos.js';
 import type { ExecutorTransacao } from './transacao.js';
@@ -94,6 +97,45 @@ export class ServicoImportacao {
     }
 
     return this.transacao.executar(() => this.gravar(lojaId, arquivo, analise, hash, usuarioId));
+  }
+
+  /**
+   * Completa os produtos já importados com os dados do cadastro do ERP (categoria, subcategoria e
+   * o código de barras como o ERP gravou). Só preenche o que está vazio. Com `gravar` falso é só
+   * uma prévia: conta o que seria preenchido e não grava nada.
+   */
+  completarComErp(lojaId: number, dados: DadosProdutoErp[], gravar: boolean): ResultadoCompletarErp {
+    this.exigirLojaPropria(lojaId);
+    const resultado: ResultadoCompletarErp = {
+      linhas: dados.length,
+      naoEncontrados: 0,
+      preenchidos: { categoria: 0, subcategoria: 0, codigoBarrasErp: 0 },
+    };
+
+    const planejados: [number, CamposCadastro][] = [];
+    for (const linha of dados) {
+      const produtoId = this.repositorioCodigo.buscar(lojaId, linha.codigo);
+      const cadastro = produtoId === undefined ? undefined : this.repositorioProduto.buscarCadastro(produtoId);
+      if (!cadastro) {
+        resultado.naoEncontrados++;
+        continue;
+      }
+      const campos: CamposCadastro = {};
+      for (const campo of ['categoria', 'subcategoria', 'codigoBarrasErp'] as const) {
+        const valor = textoOpcional(linha[campo]);
+        if (valor === null || cadastro[campo] !== null) continue;
+        campos[campo] = valor;
+        resultado.preenchidos[campo]++;
+      }
+      if (Object.keys(campos).length > 0) planejados.push([cadastro.id, campos]);
+    }
+
+    if (gravar) {
+      this.transacao.executar(() => {
+        for (const [produtoId, campos] of planejados) this.repositorioProduto.atualizarCadastro(produtoId, campos);
+      });
+    }
+    return resultado;
   }
 
   listar(lojaId: number): Importacao[] {

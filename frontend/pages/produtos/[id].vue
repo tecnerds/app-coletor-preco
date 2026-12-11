@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { mdiArrowLeft, mdiBarcodeScan } from '@mdi/js'
+import { PAGINA_INICIAL } from '~/utils/navegacao'
 
 const route = useRoute()
 const { produto, precos, carregando, naoEncontrado, erro, carregar } = useDetalheProduto()
@@ -9,7 +10,7 @@ onMounted(() => carregar(Number(route.params.id)))
 
 <template>
   <div>
-    <v-btn variant="text" to="/produtos" :prepend-icon="mdiArrowLeft" class="mb-2">Voltar</v-btn>
+    <v-btn variant="text" :to="PAGINA_INICIAL" :prepend-icon="mdiArrowLeft" class="mb-2">Voltar</v-btn>
 
     <v-progress-linear v-if="carregando" indeterminate class="mb-4" />
 

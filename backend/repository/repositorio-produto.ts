@@ -2,7 +2,7 @@ import type { StatementSync } from 'node:sqlite';
 import type { Banco } from '../infraestrutura/banco.js';
 import { ErroConflito } from '../service/erros.js';
 import type { RepositorioProdutoPorta } from '../service/portas/repositorios.js';
-import type { NovoProduto, Produto } from '../service/tipos.js';
+import type { CadastroProduto, CamposCadastro, NovoProduto, ParCategoria, Produto } from '../service/tipos.js';
 import { ehViolacaoUnica } from './sqlite.js';
 
 const LIMITE_PESQUISA = 100;
@@ -15,6 +15,9 @@ interface LinhaProduto {
   unidade: string | null;
   ncm: string | null;
   criado_em: string;
+  categoria: string | null;
+  subcategoria: string | null;
+  codigo_barras_erp: string | null;
 }
 
 export class RepositorioProduto implements RepositorioProdutoPorta {
@@ -22,6 +25,8 @@ export class RepositorioProduto implements RepositorioProdutoPorta {
   private readonly sqlBuscarPorId: StatementSync;
   private readonly sqlBuscarPorEan: StatementSync;
   private readonly sqlPesquisarPorNome: StatementSync;
+  private readonly sqlAtualizarCadastro: StatementSync;
+  private readonly sqlListarCategorias: StatementSync;
 
   constructor(banco: Banco) {
     this.sqlInserir = banco.prepare(
@@ -35,6 +40,21 @@ export class RepositorioProduto implements RepositorioProdutoPorta {
       `SELECT * FROM produtos
        WHERE instr(lower(nome), lower(:termo)) > 0 OR ean = :termo
        ORDER BY nome, id LIMIT :limite`,
+    );
+    // SQL fixo: cada coluna só muda quando o seu indicador vem ligado.
+    this.sqlAtualizarCadastro = banco.prepare(
+      `UPDATE produtos SET
+         ean = CASE WHEN :mudaEan THEN :ean ELSE ean END,
+         marca = CASE WHEN :mudaMarca THEN :marca ELSE marca END,
+         categoria = CASE WHEN :mudaCategoria THEN :categoria ELSE categoria END,
+         subcategoria = CASE WHEN :mudaSubcategoria THEN :subcategoria ELSE subcategoria END,
+         codigo_barras_erp = CASE WHEN :mudaCodigoBarrasErp THEN :codigoBarrasErp ELSE codigo_barras_erp END
+       WHERE id = :id`,
+    );
+    this.sqlListarCategorias = banco.prepare(
+      `SELECT DISTINCT categoria, subcategoria FROM produtos
+       WHERE categoria IS NOT NULL AND subcategoria IS NOT NULL
+       ORDER BY categoria, subcategoria`,
     );
   }
 
@@ -60,6 +80,44 @@ export class RepositorioProduto implements RepositorioProdutoPorta {
   pesquisarPorNome(termo: string): Produto[] {
     const linhas = this.sqlPesquisarPorNome.all({ termo, limite: LIMITE_PESQUISA }) as unknown as LinhaProduto[];
     return linhas.map(paraProduto);
+  }
+
+  buscarCadastro(id: number): CadastroProduto | undefined {
+    const linha = this.sqlBuscarPorId.get(id) as unknown as LinhaProduto | undefined;
+    return (
+      linha && {
+        ...paraProduto(linha),
+        categoria: linha.categoria,
+        subcategoria: linha.subcategoria,
+        codigoBarrasErp: linha.codigo_barras_erp,
+      }
+    );
+  }
+
+  atualizarCadastro(id: number, campos: CamposCadastro): void {
+    const muda = (campo: keyof CamposCadastro) => (campo in campos ? 1 : 0);
+    try {
+      this.sqlAtualizarCadastro.run({
+        id,
+        mudaEan: muda('ean'),
+        ean: campos.ean ?? null,
+        mudaMarca: muda('marca'),
+        marca: campos.marca ?? null,
+        mudaCategoria: muda('categoria'),
+        categoria: campos.categoria ?? null,
+        mudaSubcategoria: muda('subcategoria'),
+        subcategoria: campos.subcategoria ?? null,
+        mudaCodigoBarrasErp: muda('codigoBarrasErp'),
+        codigoBarrasErp: campos.codigoBarrasErp ?? null,
+      });
+    } catch (erro) {
+      if (ehViolacaoUnica(erro)) throw new ErroConflito('Já existe um produto com este EAN');
+      throw erro;
+    }
+  }
+
+  listarCategorias(): ParCategoria[] {
+    return this.sqlListarCategorias.all() as unknown as ParCategoria[];
   }
 }
 

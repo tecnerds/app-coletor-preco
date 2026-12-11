@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lerCadastroCsv } from '../../infraestrutura/cadastro-csv.js';
+import { lerCadastroCsv, lerDadosErpCsv } from '../../infraestrutura/cadastro-csv.js';
 import { ErroValidacao } from '../../service/erros.js';
 import { criarContextoDeTeste } from '../auxiliares.js';
 
@@ -8,9 +8,17 @@ const CABECALHO =
   'dt_ultima_alteracao;vlr_produto;vlr_promocao;qtd_estoque_atual;qtd_estoque_minimo;descricao;ativo;plu;' +
   'vlr_compra;validade_proxima';
 
-function linha(campos: { plu: string; nome: string; ativo: string; codigoBarra?: string; unidade?: string }) {
-  const { plu, nome, ativo, codigoBarra = '', unidade = 'UN' } = campos;
-  return `1;LOJA;CATEGORIA;SUB;;${unidade};1;${codigoBarra};${nome};09/04/2026 15:28;;1449;;10;;${nome};${ativo};${plu};10479;`;
+function linha(campos: {
+  plu: string;
+  nome: string;
+  ativo: string;
+  codigoBarra?: string;
+  unidade?: string;
+  categoria?: string;
+  subcategoria?: string;
+}) {
+  const { plu, nome, ativo, codigoBarra = '', unidade = 'UN', categoria = 'CATEGORIA', subcategoria = 'SUB' } = campos;
+  return `1;LOJA;${categoria};${subcategoria};;${unidade};1;${codigoBarra};${nome};09/04/2026 15:28;;1449;;10;;${nome};${ativo};${plu};10479;`;
 }
 
 // O ERP exporta em Windows-1252, com quebras de linha CRLF.
@@ -94,5 +102,28 @@ describe('lerCadastroCsv', () => {
     expect(banco.prepare('SELECT loja_id AS lojaId, codigo FROM codigos_produto_loja').all()).toEqual([
       { lojaId: loja.id, codigo: '000010' },
     ]);
+  });
+});
+
+describe('lerDadosErpCsv', () => {
+  it('lê categoria, subcategoria e o código de barras como o ERP gravou, só dos ativos', () => {
+    const dados = lerDadosErpCsv(
+      csv(
+        linha({ plu: '10', nome: 'CAFE', ativo: 'S', categoria: 'MERCEARIA', subcategoria: 'CAFE', codigoBarra: '7,89608E+12' }),
+        linha({ plu: '11', nome: 'INATIVO', ativo: 'N', categoria: 'MERCEARIA', subcategoria: 'CAFE' }),
+        linha({ plu: '12', nome: 'SEM DADOS', ativo: 'S', categoria: '', subcategoria: '', codigoBarra: '' }),
+      ),
+    );
+
+    expect(dados).toEqual([
+      { codigo: '000010', categoria: 'MERCEARIA', subcategoria: 'CAFE', codigoBarrasErp: '7,89608E+12' },
+      { codigo: '000012', categoria: null, subcategoria: null, codigoBarrasErp: null },
+    ]);
+  });
+
+  it('falha quando falta a coluna de categoria', () => {
+    const semCategoria = Buffer.from('plu;nome;ativo;unidade;codigo_barra;subcategoria\r\n1;A;S;UN;;X\r\n', 'latin1');
+
+    expect(() => lerDadosErpCsv(semCategoria)).toThrow(/categoria/);
   });
 });

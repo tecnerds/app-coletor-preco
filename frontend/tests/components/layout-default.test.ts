@@ -88,11 +88,12 @@ describe('layout default', () => {
     })
 
     it('o menu lateral tem todos os itens e o ativo segue a rota', async () => {
-      const wrapper = await montar(false, '/produtos')
+      useLojaAtual().definir({ id: 3, nome: 'Mercado Central', rede: null }) // /consultar exige loja escolhida
+      const wrapper = await montar(false, '/consultar')
       const itens = wrapper.findComponent({ name: 'VNavigationDrawer' }).findAll('.v-list-item')
       expect(itens.map((i) => i.text())).toEqual(itensNavegacao.map((i) => i.titulo))
       const ativos = itens.filter((i) => i.classes().includes('v-list-item--active'))
-      expect(ativos.map((i) => i.text())).toEqual(['Produtos'])
+      expect(ativos.map((i) => i.text())).toEqual(['Preço'])
     })
 
     it('mostra o nome do usuário e a loja atual no rodapé do menu', async () => {

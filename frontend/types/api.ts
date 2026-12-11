@@ -75,6 +75,25 @@ export interface UltimoPreco {
   coletadoEm: string
 }
 
+/** Item de GET /lojas/:id/precos: produto achado e o último preço nesta loja (null se não houver). */
+export interface PrecoNaLoja {
+  produto: Produto
+  /** Código interno do produto nesta loja (o da etiqueta). */
+  codigo: string | null
+  preco: string | null
+  emPromocao: boolean
+  coletadoEm: string | null
+  /** Endereço da foto do produto (GET /imagens/...), quando houver. */
+  imagem: string | null
+}
+
+/** Foto do produto: baixada do Open Food Facts ou tirada pelo app. */
+export interface ImagemProduto {
+  /** Endereço na API, sem o prefixo /api (use enderecoImagem). */
+  url: string
+  origem: 'openfoodfacts' | 'foto'
+}
+
 /** Resposta de GET /produtos/ean/:ean/precos: preços do mais barato ao mais caro. */
 export interface ConsultaPreco {
   produto: Produto
@@ -97,4 +116,77 @@ export interface DadosCadastro {
   nome: string
   email: string
   senha: string
+}
+
+// Identificação do produto pela foto e cadastro completado pela IA.
+
+/** Produto com os dados do cadastro no padrão do ERP. */
+export interface CadastroProduto extends Produto {
+  categoria: string | null
+  subcategoria: string | null
+  /** Código de barras como o ERP gravou (às vezes em notação científica, 7,89608E+12). */
+  codigoBarrasErp: string | null
+}
+
+/** O que a IA leu na foto da frente da embalagem, no padrão do ERP. */
+export interface LeituraEmbalagem {
+  ehProduto: boolean
+  nome: string | null
+  marca: string | null
+  tamanho: string | null
+  codigoBarrasImpresso: string | null
+  codigoEtiqueta: string | null
+  categoria: string | null
+  subcategoria: string | null
+  termosBusca: string[]
+  confianca: 'alta' | 'media' | 'baixa'
+  mesmoProduto: boolean | null
+}
+
+/** Resposta de POST /lojas/:id/identificacoes. */
+export interface Identificacao {
+  id: number
+  /** encontrado: um produto certo; candidatos: o repositor escolhe. */
+  resultado: 'encontrado' | 'candidatos' | 'nao_encontrado'
+  por: 'ean' | 'codigo' | 'nome' | 'escolhido' | null
+  produtos: PrecoNaLoja[]
+  leitura: LeituraEmbalagem | null
+  aviso: string | null
+}
+
+/** Checagens do código de barras lido, antes de confirmar. */
+export interface ChecagensEan {
+  digitoVerificador: boolean
+  erp: 'confere' | 'nao_confere' | 'sem_referencia'
+  outroProduto: { id: number; nome: string } | null
+  cadastrado: 'vazio' | 'igual' | 'diferente'
+  impresso: 'confere' | 'nao_confere' | 'nao_lido'
+}
+
+export type CampoCadastro = 'ean' | 'marca' | 'categoria' | 'subcategoria' | 'imagem'
+/** Campos sugeridos pela IA, que o repositor pode recusar. */
+export type CampoDaIa = 'marca' | 'categoria' | 'subcategoria'
+
+export interface AlteracaoCadastro {
+  campo: CampoCadastro
+  valorAnterior: string | null
+  /** No campo imagem, o endereço da foto (GET /imagens/...). */
+  valorNovo: string | null
+  origem: 'leitor' | 'ia' | 'repositor'
+}
+
+/** Resposta de POST /identificacoes/:id/previa. */
+export interface PreviaCadastro {
+  produto: CadastroProduto
+  checagens: ChecagensEan
+  alteracoes: AlteracaoCadastro[]
+  /** Por que não dá para salvar; null quando dá. */
+  bloqueio: string | null
+}
+
+/** Resposta de GET /produtos/:id/cadastro. */
+export interface SituacaoCadastro {
+  produto: CadastroProduto
+  imagemEcommerce: string | null
+  pendencias: CampoCadastro[]
 }

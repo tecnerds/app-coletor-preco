@@ -6,8 +6,11 @@ import type {
   ColetaPreco,
   FiltroColetas,
   NovaColetaPreco,
+  PrecoNaLoja,
   UltimoPrecoPorLoja,
 } from '../service/tipos.js';
+
+const LIMITE_PESQUISA_PRECOS = 50;
 
 interface LinhaColeta {
   id: number;
@@ -34,10 +37,26 @@ interface LinhaUltimoPreco {
   coletado_em: string;
 }
 
+interface LinhaPrecoNaLoja {
+  id: number;
+  ean: string | null;
+  nome: string;
+  marca: string | null;
+  unidade: string | null;
+  ncm: string | null;
+  criado_em: string;
+  codigo: string | null;
+  preco_centavos: number | null;
+  em_promocao: number | null;
+  coletado_em: string | null;
+  imagem: string | null;
+}
+
 export class RepositorioColeta implements RepositorioColetaPorta {
   private readonly sqlInserir: StatementSync;
   private readonly sqlListar: StatementSync;
   private readonly sqlUltimosPorLoja: StatementSync;
+  private readonly sqlPesquisarPrecosDaLoja: StatementSync;
 
   constructor(banco: Banco) {
     this.sqlInserir = banco.prepare(`
@@ -69,6 +88,51 @@ export class RepositorioColeta implements RepositorioColetaPorta {
       )
       WHERE posicao = 1
       ORDER BY preco_centavos, loja_nome`);
+
+    // SQL fixo: os termos chegam como array JSON (json_each), e :codigo NULL desliga a busca por código/EAN.
+    // Ordem: código da loja ou EAN exato, depois nomes que começam pelo primeiro termo, depois alfabética.
+    this.sqlPesquisarPrecosDaLoja = banco.prepare(`
+      WITH ultima AS (
+        SELECT produto_id, preco_centavos, em_promocao, coletado_em
+        FROM (
+          SELECT produto_id, preco_centavos, em_promocao, coletado_em,
+                 ROW_NUMBER() OVER (PARTITION BY produto_id ORDER BY coletado_em DESC, id DESC) AS posicao
+          FROM coletas_preco
+          WHERE loja_id = :lojaId
+        )
+        WHERE posicao = 1
+      ),
+      codigos AS (
+        SELECT produto_id, min(codigo) AS codigo
+        FROM codigos_produto_loja
+        WHERE loja_id = :lojaId
+        GROUP BY produto_id
+      ),
+      exatos AS (
+        SELECT produto_id FROM codigos_produto_loja
+        WHERE :codigo IS NOT NULL AND loja_id = :lojaId AND ltrim(codigo, '0') = ltrim(:codigo, '0')
+        UNION
+        SELECT id FROM produtos WHERE :codigo IS NOT NULL AND ean = :codigo
+        UNION
+        SELECT id FROM produtos WHERE id = :produtoId
+      ),
+      candidatos AS (
+        SELECT p.*, c.codigo,
+               normalizar_busca(p.nome) AS nome_busca,
+               p.id IN (SELECT produto_id FROM exatos) AS exato
+        FROM produtos p
+        LEFT JOIN codigos c ON c.produto_id = p.id
+      )
+      SELECT k.id, k.ean, k.nome, k.marca, k.unidade, k.ncm, k.criado_em, k.codigo,
+             u.preco_centavos, u.em_promocao, u.coletado_em, i.arquivo AS imagem
+      FROM candidatos k
+      LEFT JOIN ultima u ON u.produto_id = k.id
+      LEFT JOIN imagens_produto i ON i.produto_id = k.id
+      WHERE k.exato
+         OR (NOT :somenteExatos
+             AND NOT EXISTS (SELECT 1 FROM json_each(:termos) t WHERE instr(k.nome_busca, t.value) = 0))
+      ORDER BY k.exato DESC, instr(k.nome_busca, :primeiro) = 1 DESC, k.nome, k.id
+      LIMIT :limite`);
   }
 
   inserir(nova: NovaColetaPreco): ColetaPreco {
@@ -95,6 +159,45 @@ export class RepositorioColeta implements RepositorioColetaPorta {
       precoCentavos: linha.preco_centavos,
       emPromocao: linha.em_promocao === 1,
       coletadoEm: linha.coletado_em,
+    }));
+  }
+
+  pesquisarPrecosDaLoja(lojaId: number, termos: string[], codigo: string | null): PrecoNaLoja[] {
+    return this.precosDaLoja({ lojaId, codigo, produtoId: null, termos, somenteExatos: 0 });
+  }
+
+  precosExatosNaLoja(lojaId: number, chave: { codigo: string | null; produtoId: number | null }): PrecoNaLoja[] {
+    return this.precosDaLoja({ lojaId, ...chave, termos: [], somenteExatos: 1 });
+  }
+
+  private precosDaLoja(parametros: {
+    lojaId: number;
+    codigo: string | null;
+    produtoId: number | null;
+    termos: string[];
+    somenteExatos: number;
+  }): PrecoNaLoja[] {
+    const linhas = this.sqlPesquisarPrecosDaLoja.all({
+      ...parametros,
+      termos: JSON.stringify(parametros.termos),
+      primeiro: parametros.termos[0] ?? '',
+      limite: LIMITE_PESQUISA_PRECOS,
+    }) as unknown as LinhaPrecoNaLoja[];
+    return linhas.map((linha) => ({
+      produto: {
+        id: linha.id,
+        ean: linha.ean,
+        nome: linha.nome,
+        marca: linha.marca,
+        unidade: linha.unidade,
+        ncm: linha.ncm,
+        criadoEm: linha.criado_em,
+      },
+      codigo: linha.codigo,
+      precoCentavos: linha.preco_centavos,
+      emPromocao: linha.em_promocao === 1,
+      coletadoEm: linha.coletado_em,
+      imagem: linha.imagem,
     }));
   }
 }

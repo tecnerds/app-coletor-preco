@@ -23,11 +23,11 @@ describe('página de cadastro', () => {
     navegarPara.mockReset()
   })
 
-  it('cadastra e vai para /coletar', async () => {
+  it('cadastra e vai para a página inicial', async () => {
     const wrapper = await mountSuspended(CadastroPagina, { route: '/cadastro' })
     await preencherEEnviar(wrapper)
     expect(cadastrar).toHaveBeenCalledWith({ nome: 'Ana', email: 'ana@x.com', senha: 'senha1234' })
-    expect(navegarPara).toHaveBeenCalledWith('/coletar')
+    expect(navegarPara).toHaveBeenCalledWith('/consultar')
   })
 
   it('valida localmente a senha com menos de 8 caracteres', async () => {

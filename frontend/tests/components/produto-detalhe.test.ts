@@ -82,11 +82,11 @@ describe('página /produtos/:id', () => {
     expect(botao.text()).toContain('Coletar preço deste produto')
   })
 
-  it('404 mostra Produto não encontrado e um botão de voltar para /produtos', async () => {
+  it('404 mostra Produto não encontrado e um botão de voltar para a consulta de preço', async () => {
     vi.mocked(servico.obterProduto).mockRejectedValue({ status: 404, data: { erro: 'x' } })
     const wrapper = await montar(99)
     expect(wrapper.find('.v-alert').text()).toContain('Produto não encontrado')
-    expect(botaoComLink(wrapper, '/produtos')!.text()).toContain('Voltar')
+    expect(botaoComLink(wrapper, '/consultar')!.text()).toContain('Voltar')
     expect(wrapper.findAllComponents(CartaoUltimoPreco)).toHaveLength(0)
   })
 

@@ -7,14 +7,31 @@ import { tratarErros, tratarRotaNaoEncontrada } from './api/middlewares/tratar-e
 import { criarRotasAutenticacao } from './api/rotas/rotas-autenticacao.js';
 import { criarRotasColetas } from './api/rotas/rotas-coletas.js';
 import { criarRotasEstoque } from './api/rotas/rotas-estoque.js';
+import {
+  criarRotasCadastroProduto,
+  criarRotasIdentificacoes,
+  criarRotasIdentificacoesDaLoja,
+} from './api/rotas/rotas-identificacoes.js';
+import { criarRotasArquivosImagem, criarRotasImagemProduto } from './api/rotas/rotas-imagens.js';
+import { criarRotasPrecos } from './api/rotas/rotas-precos.js';
 import { criarRotasImportacoes } from './api/rotas/rotas-importacoes.js';
 import { criarRotasLojas } from './api/rotas/rotas-lojas.js';
 import { criarRotasProdutos } from './api/rotas/rotas-produtos.js';
+import { ArmazenamentoImagensDisco } from './infraestrutura/armazenamento-imagens.js';
 import type { Banco } from './infraestrutura/banco.js';
+import {
+  LIMITE_DIARIO_IMAGENS_PADRAO,
+  PASTA_FOTOS_IDENTIFICACAO_PADRAO,
+  PASTA_IMAGENS_PADRAO,
+} from './infraestrutura/configuracao.js';
+import { CatalogoOpenFoodFacts } from './infraestrutura/open-food-facts.js';
 import { GerenciadorToken } from './infraestrutura/token.js';
 import { TransacaoSqlite } from './infraestrutura/transacao-sqlite.js';
+import { RepositorioAlteracaoProduto } from './repository/repositorio-alteracao-produto.js';
 import { RepositorioCodigoProdutoLoja } from './repository/repositorio-codigo-produto-loja.js';
 import { RepositorioColeta } from './repository/repositorio-coleta.js';
+import { RepositorioIdentificacao } from './repository/repositorio-identificacao.js';
+import { RepositorioImagemProduto } from './repository/repositorio-imagem-produto.js';
 import { RepositorioImportacao } from './repository/repositorio-importacao.js';
 import { RepositorioLoja } from './repository/repositorio-loja.js';
 import { RepositorioMovimento } from './repository/repositorio-movimento.js';
@@ -22,7 +39,15 @@ import { RepositorioProduto } from './repository/repositorio-produto.js';
 import { RepositorioUsuario } from './repository/repositorio-usuario.js';
 import { ServicoAutenticacao } from './service/servico-autenticacao.js';
 import { ServicoColeta } from './service/servico-coleta.js';
+import type {
+  CompositorEcommercePorta,
+  LeitorEmbalagemPorta,
+  RecortadorFundoPorta,
+} from './service/portas/identificacao.js';
+import type { ArmazenamentoImagensPorta, CatalogoImagensPorta } from './service/portas/imagens.js';
 import { ServicoEstoque } from './service/servico-estoque.js';
+import { ServicoIdentificacao } from './service/servico-identificacao.js';
+import { ServicoImagemProduto } from './service/servico-imagem-produto.js';
 import { ServicoImportacao } from './service/servico-importacao.js';
 import { ServicoLoja } from './service/servico-loja.js';
 import { ServicoProduto } from './service/servico-produto.js';
@@ -34,18 +59,52 @@ export interface Servicos {
   coletas: ServicoColeta;
   estoque: ServicoEstoque;
   importacoes: ServicoImportacao;
+  imagens: ServicoImagemProduto;
+  identificacoes: ServicoIdentificacao;
+}
+
+/** Fotos dos produtos: onde guardar, onde buscar e quantas buscas por dia. */
+export interface OpcoesImagens {
+  catalogo: CatalogoImagensPorta;
+  armazenamento: ArmazenamentoImagensPorta;
+  limiteDiario: number;
+  agora?: () => Date;
+}
+
+/** Identificação pela foto: a IA, o recorte de fundo e onde ficam as fotos originais (privadas). */
+export interface OpcoesIdentificacao {
+  leitor: LeitorEmbalagemPorta | null;
+  recortador: RecortadorFundoPorta | null;
+  compositor: CompositorEcommercePorta | null;
+  fotos: ArmazenamentoImagensPorta;
+  limiteDiarioIa: number;
 }
 
 /** Raiz de composição: liga os repositórios SQLite aos serviços. */
 export function criarServicos(
   banco: Banco,
   token: { segredoJwt: string; expiracaoToken: string },
+  imagens: OpcoesImagens = {
+    catalogo: new CatalogoOpenFoodFacts(),
+    armazenamento: new ArmazenamentoImagensDisco(PASTA_IMAGENS_PADRAO),
+    limiteDiario: LIMITE_DIARIO_IMAGENS_PADRAO,
+  },
+  // Sem IA nem recorte por padrão (scripts de linha de comando); o servidor passa os de verdade.
+  identificacao: OpcoesIdentificacao = {
+    leitor: null,
+    recortador: null,
+    compositor: null,
+    fotos: new ArmazenamentoImagensDisco(PASTA_FOTOS_IDENTIFICACAO_PADRAO),
+    limiteDiarioIa: 0,
+  },
 ): Servicos {
   const repositorioUsuario = new RepositorioUsuario(banco);
   const repositorioLoja = new RepositorioLoja(banco);
   const repositorioProduto = new RepositorioProduto(banco);
   const repositorioColeta = new RepositorioColeta(banco);
   const repositorioMovimento = new RepositorioMovimento(banco);
+  const repositorioImagem = new RepositorioImagemProduto(banco);
+  const transacao = new TransacaoSqlite(banco);
 
   return {
     autenticacao: new ServicoAutenticacao(
@@ -63,8 +122,28 @@ export function criarServicos(
       new RepositorioImportacao(banco),
       repositorioMovimento,
       repositorioColeta,
-      new TransacaoSqlite(banco),
+      transacao,
     ),
+    imagens: new ServicoImagemProduto(
+      repositorioProduto,
+      repositorioImagem,
+      imagens.catalogo,
+      imagens.armazenamento,
+      imagens.limiteDiario,
+      imagens.agora,
+    ),
+    identificacoes: new ServicoIdentificacao({
+      repositorioLoja,
+      repositorioProduto,
+      repositorioColeta,
+      repositorioImagem,
+      repositorioIdentificacao: new RepositorioIdentificacao(banco),
+      repositorioAlteracao: new RepositorioAlteracaoProduto(banco),
+      transacao,
+      ...identificacao,
+      imagens: imagens.armazenamento,
+      agora: imagens.agora,
+    }),
   };
 }
 
@@ -90,9 +169,15 @@ export function criarApp(servicos: Servicos): Express {
   app.use('/auth', criarRotasAutenticacao(servicos.autenticacao));
   app.use('/lojas/:id/estoque', autenticar, criarRotasEstoque(servicos.estoque));
   app.use('/lojas/:id/importacoes', autenticar, criarRotasImportacoes(servicos.importacoes));
+  app.use('/lojas/:id/precos', autenticar, criarRotasPrecos(servicos.coletas));
+  app.use('/lojas/:id/identificacoes', autenticar, criarRotasIdentificacoesDaLoja(servicos.identificacoes));
   app.use('/lojas', autenticar, criarRotasLojas(servicos.lojas));
+  app.use('/produtos/:id/imagem', autenticar, criarRotasImagemProduto(servicos.imagens));
+  app.use('/produtos/:id/cadastro', autenticar, criarRotasCadastroProduto(servicos.identificacoes));
   app.use('/produtos', autenticar, criarRotasProdutos(servicos.produtos, servicos.coletas));
+  app.use('/imagens', criarRotasArquivosImagem(servicos.imagens));
   app.use('/coletas', autenticar, criarRotasColetas(servicos.coletas));
+  app.use('/identificacoes', autenticar, criarRotasIdentificacoes(servicos.identificacoes));
 
   app.use(tratarRotaNaoEncontrada);
   app.use(tratarErros);

@@ -25,8 +25,22 @@ Na primeira execução, o banco é criado em `dados/coletor.db`. Ao abrir o banc
 | `SEGREDO_JWT`     | só em produção    | segredo de desenvolvimento    | Chave usada para assinar os tokens |
 | `EXPIRACAO_TOKEN` | não               | `8h`                          | Validade do token de acesso       |
 | `CAMINHO_BANCO`   | não               | `dados/coletor.db`            | Arquivo do banco SQLite           |
+| `PASTA_IMAGENS`   | não               | `dados/imagens`               | Pasta das fotos dos produtos      |
+| `IMAGENS_LIMITE_DIARIO` | não         | `30`                          | Buscas de foto no Open Food Facts a cada 24 h (`0` desliga) |
+| `ANTHROPIC_API_KEY` | não (ver abaixo) | —                             | Chave da API da Anthropic, para a IA ler a foto da embalagem |
+| `MODELO_IA`       | não               | `claude-opus-5-5`             | Modelo do Claude que lê a foto    |
+| `IA_LIMITE_DIARIO` | não              | `300`                         | Identificações pela IA a cada 24 h (`0` desliga a IA) |
+| `PHOTOROOM_API_KEY` | não             | —                             | Chave do Photoroom, que recorta o fundo da foto de e-commerce |
+| `PASTA_FOTOS_IDENTIFICACAO` | não     | `dados/fotos-identificacao`   | Fotos originais tiradas pelo app (privadas, não são servidas) |
 
 O `.env` é opcional: sem ele, a API usa as variáveis do ambiente.
+
+### Credenciais da IA e do recorte
+
+- **IA (Claude):** no seu computador, o jeito mais simples é entrar com `ant auth login` (abre o navegador; usa uma conta do Claude Console, que é separada do Claude.ai), sem criar chave. Em servidor, ou se preferir, crie uma chave no Console e coloque em `ANTHROPIC_API_KEY`.
+  - Se o Claude Code avisar que o `/login` dele está expirando ou expirou, rode `/login` antes. Senão ele pode passar a usar esse login do Console sem perguntar, e o uso vai para a conta do Console.
+- **Recorte de fundo (Photoroom):** coloque a chave em `PHOTOROOM_API_KEY`. Uma chave que começa com `sandbox_` é gratuita, mas põe marca-d'água: use-a só para testar.
+- **Sem as chaves, o app continua funcionando:** a identificação fica só pelo código de barras e pela busca, e o cadastro pode ser completado só com o EAN, sem a foto de e-commerce.
 
 ## Scripts
 
@@ -37,7 +51,7 @@ O `.env` é opcional: sem ele, a API usa as variáveis do ambiente.
 | `npm run typecheck` | Checa os tipos de todo o projeto                     |
 | `npm run build`     | Compila para `dist/` e copia as migrações            |
 | `npm start`         | Sobe a versão compilada (`dist/server.js`)           |
-| `npm run importar:cadastro` | Importa os produtos ativos de um CSV do ERP (ver abaixo) |
+| `npm run importar:cadastro` | Importa os produtos ativos de um CSV do ERP, ou completa os que já existem (ver abaixo) |
 
 ### Importar o cadastro de produtos (CSV do ERP)
 
@@ -56,6 +70,16 @@ npm run importar:cadastro -- dados/cadastroLimpo.csv --loja 1 --usuario 1 --conf
   - o mesmo arquivo não é importado duas vezes.
 - A loja precisa ser própria. O banco é o mesmo da API (`CAMINHO_BANCO`).
 
+**Completar os produtos já importados** com a categoria, a subcategoria e o código de barras do ERP:
+
+```bash
+npm run importar:cadastro -- dados/cadastroLimpo.csv --loja 1 --usuario 1 --completar             # só a prévia
+npm run importar:cadastro -- dados/cadastroLimpo.csv --loja 1 --usuario 1 --completar --confirmar # grava
+```
+
+- Acha cada produto pelo `plu` na loja e preenche **só os campos vazios**: `categoria`, `subcategoria` e `codigo_barras_erp`.
+- `codigo_barras_erp` guarda o texto do CSV como está (por exemplo `7,89608E+12`). Ele não é um EAN, mas os primeiros dígitos servem para conferir o código de barras lido pelo app.
+
 ## Docker
 
 Na raiz do repositório:
@@ -72,18 +96,18 @@ Para usar outras variáveis, passe `-e SEGREDO_JWT=...` ou `--env-file backend/.
 ```
 index.ts         criarApp (rotas e middlewares) e criarServicos (liga repositórios e serviços)
 server.ts        ponto de entrada: lê a configuração, abre o banco e sobe o HTTP
-importar-cadastro.ts  linha de comando: importa o CSV de cadastro do ERP (npm run importar:cadastro)
+importar-cadastro.ts  linha de comando: importa ou completa o cadastro pelo CSV do ERP (npm run importar:cadastro)
 api/             rotas Express, esquemas Zod, middlewares e OpenAPI
 service/         regras de negócio e portas (interfaces dos repositórios)
 repository/      implementação SQLite das portas
-infraestrutura/  banco, migrações, configuração, log, senha, token e leitura do CSV de cadastro
+infraestrutura/  banco, migrações, configuração, log, senha, token, CSV de cadastro, IA (Claude), recorte (Photoroom) e foto de e-commerce (sharp)
 migracoes/       arquivos NNN-*.sql aplicados em ordem
 testes/          testes de API e de infraestrutura
 ```
 
 ## Rotas
 
-A documentação interativa fica em `/docs` (Swagger) e o JSON em `/openapi.json`. Todas as rotas exigem `Authorization: Bearer <token>`, exceto `/health` e `/auth/cadastro` e `/auth/login`.
+A documentação interativa fica em `/docs` (Swagger) e o JSON em `/openapi.json`. Todas as rotas exigem `Authorization: Bearer <token>`, exceto `/health`, `/auth/cadastro`, `/auth/login` e `/imagens/:arquivo` (a tag `<img>` não envia o token; os nomes dos arquivos são aleatórios).
 
 | Método | Rota                                         | Descrição                               |
 | ------ | -------------------------------------------- | --------------------------------------- |
@@ -101,8 +125,17 @@ A documentação interativa fica em `/docs` (Swagger) e o JSON em `/openapi.json
 | GET    | `/produtos/ean/:ean/precos`                  | Produto e último preço em cada loja     |
 | GET    | `/produtos/:id`                              | Busca um produto                        |
 | GET    | `/produtos/:id/ultimos-precos`               | Último preço do produto em cada loja    |
+| GET    | `/produtos/:id/imagem`                       | Foto do produto; se não houver, busca no Open Food Facts (ver abaixo) |
+| GET    | `/produtos/:id/cadastro`                     | Categoria, subcategoria, código do ERP e o que falta no cadastro |
+| POST   | `/lojas/:id/identificacoes?produtoId=`       | Foto da frente da embalagem (corpo = JPEG, PNG ou WebP, até 4 MB): acha o produto |
+| POST   | `/identificacoes/:id/imagem`                 | Prepara a foto de e-commerce (recorte + 1200×1200, fundo branco) |
+| POST   | `/identificacoes/:id/previa`                 | Confere o EAN lido e mostra o que será preenchido |
+| POST   | `/identificacoes/:id/confirmar`              | Grava o cadastro (só campos vazios)     |
+| POST   | `/identificacoes/:id/desfazer`               | Desfaz o que a confirmação gravou       |
+| GET    | `/imagens/:arquivo`                          | Arquivo da foto (público, com cache longo) |
 | POST   | `/coletas`                                   | Registra uma coleta de preço            |
 | GET    | `/coletas`                                   | Lista as coletas (com filtros)          |
+| GET    | `/lojas/:id/precos?busca=`                   | Consulta de preço na loja: nome, código da loja ou EAN, com o último preço nela |
 | GET    | `/lojas/:id/estoque`                         | Saldos da loja                          |
 | POST   | `/lojas/:id/estoque/entradas`                | Entrada de mercadoria                   |
 | POST   | `/lojas/:id/estoque/inventario`              | Contagem de inventário                  |
@@ -112,3 +145,51 @@ A documentação interativa fica em `/docs` (Swagger) e o JSON em `/openapi.json
 | POST   | `/lojas/:id/importacoes/previa`              | Prévia de um arquivo de vendas          |
 | POST   | `/lojas/:id/importacoes`                     | Importa um arquivo de vendas            |
 | GET    | `/lojas/:id/importacoes`                     | Lista as importações da loja            |
+
+### Foto do produto
+
+- **Open Food Facts, aos poucos.** Quando um produto com EAN é consultado e ainda não tem foto, `GET /produtos/:id/imagem` busca a foto da frente no Open Food Facts e guarda uma cópia em `PASTA_IMAGENS`.
+  - No máximo `IMAGENS_LIMITE_DIARIO` buscas a cada 24 horas.
+  - Não achou: tenta de novo só depois de 30 dias. Base fora do ar ou limite atingido (429): tenta de novo depois de 1 hora.
+  - As fotos do Open Food Facts têm licença CC BY-SA, e o app mostra o crédito.
+- **Foto própria:** vem só do cadastro completado pela câmera (ver abaixo), já pronta para e-commerce, e substitui a do Open Food Facts. O antigo `PUT /produtos/:id/imagem` foi removido.
+- **Tabelas:** `imagens_produto` (arquivo, origem e quem enviou) e `buscas_imagem` (última busca de cada produto), criadas pela migração `003-imagens.sql`. A migração `004-cadastro-ia.sql` acrescenta as colunas `ecommerce` e `arquivo_original`.
+
+### Identificar pela foto e completar o cadastro
+
+**Identificar** (`POST /lojas/:id/identificacoes`):
+- O app envia a foto da frente da embalagem.
+- A IA lê o que está impresso: nome no padrão do ERP, marca, código de barras, código da etiqueta e categoria.
+- A busca no cadastro segue esta ordem:
+  1. o EAN impresso na embalagem;
+  2. o código da etiqueta da gôndola;
+  3. o nome lido (até 5 candidatos).
+- A resposta é `encontrado`, `candidatos` ou `nao_encontrado`.
+- Com `?produtoId=`, a IA confere se a foto é daquele produto e avisa se não parecer.
+- Sem IA (sem credencial, fora do ar ou com `IA_LIMITE_DIARIO` atingido), a resposta traz um `aviso`. Nesse caso o repositor procura pelo código de barras ou pelo nome.
+
+**Completar o cadastro** (dupla confirmação do repositor):
+1. **Foto:** `POST /identificacoes/:id/imagem` prepara a foto de e-commerce:
+   - o Photoroom recorta o fundo;
+   - a imagem é centralizada num quadrado branco de 1200×1200 (o produto ocupa 85%);
+   - sai em JPEG sRGB, sem metadados.
+   O repositor confirma que é o produto.
+2. **Código de barras:** o EAN lido pelo leitor vai para `POST /identificacoes/:id/previa`, que confere:
+   - o dígito verificador;
+   - se o código bate com o `codigo_barras_erp`;
+   - se não está em outro produto;
+   - se bate com o EAN que a IA leu na foto.
+   Código inválido, diferente do ERP, diferente do EAN já cadastrado ou de outro produto **bloqueia** a gravação.
+3. **Revisão e gravação:** `POST /identificacoes/:id/confirmar` preenche **só os campos vazios**:
+   - o EAN, que vem do leitor, nunca da IA;
+   - a marca, a categoria e a subcategoria, sugeridas pela IA no padrão do ERP: maiúsculas, sem acento, até 60 caracteres, categorias só das listas do ERP. O repositor pode recusar cada uma (`recusados`);
+   - a foto de e-commerce.
+   O nome do produto nunca muda. Tudo é gravado numa transação.
+
+**Desfazer:** cada campo gravado fica em `alteracoes_produto`. `POST /identificacoes/:id/desfazer` volta só os campos que ainda estão com o valor gravado pela confirmação; a foto anterior volta junto.
+
+**Fotos e custo:**
+- A foto original fica em `PASTA_FOTOS_IDENTIFICACAO` e não é servida; só a de e-commerce vai para `/imagens`.
+- Cada identificação faz uma chamada à IA, com saída estruturada, esforço `medium`, prompt de sistema em cache e fallback do servidor em caso de recusa.
+- O recorte (cerca de US$ 0,02) só é cobrado quando o repositor vai completar o cadastro.
+- As tabelas `identificacoes` e `alteracoes_produto` vêm da migração `004-cadastro-ia.sql`.

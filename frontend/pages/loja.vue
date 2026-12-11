@@ -4,6 +4,7 @@ import type { LojaAtual } from '~/composables/useSessao'
 import type { NovaLoja } from '~/types/api'
 import { traduzirErroApi } from '~/utils/erros'
 import { filtrarLojas } from '~/utils/lojas'
+import { PAGINA_INICIAL } from '~/utils/navegacao'
 
 const { mobile } = useDisplay()
 const { lojas, carregando, erro, carregar, criar } = useLojas()
@@ -21,7 +22,7 @@ onMounted(carregar)
 
 async function escolher(loja: LojaAtual) {
   definir(loja)
-  await navigateTo('/coletar')
+  await navigateTo(PAGINA_INICIAL)
 }
 
 function abrirFormulario() {

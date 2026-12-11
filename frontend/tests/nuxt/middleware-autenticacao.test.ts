@@ -26,10 +26,10 @@ describe('middleware de autenticação', () => {
     expect(navegarPara).not.toHaveBeenCalled()
   })
 
-  it.each(['/login', '/cadastro'])('com token em %s vai para /coletar', (caminho) => {
+  it.each(['/login', '/cadastro'])('com token em %s vai para a página inicial', (caminho) => {
     useTokenAcesso().value = 'tok'
     middleware(rota(caminho), rota('/'))
-    expect(navegarPara).toHaveBeenCalledWith('/coletar')
+    expect(navegarPara).toHaveBeenCalledWith('/consultar')
   })
 
   it('com token em rota privada deixa passar', () => {

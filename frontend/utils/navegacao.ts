@@ -1,4 +1,4 @@
-import { mdiBarcodeScan, mdiHistory, mdiAccountCircle, mdiWarehouse, mdiTagMultipleOutline, mdiTagSearchOutline } from '@mdi/js'
+import { mdiBarcodeScan, mdiHistory, mdiAccountCircle, mdiWarehouse, mdiTagSearchOutline } from '@mdi/js'
 
 export interface ItemNavegacao {
   titulo: string
@@ -6,11 +6,13 @@ export interface ItemNavegacao {
   icone: string
 }
 
+/** Onde o app abre: a consulta de preço, que é o uso principal dos repositores. */
+export const PAGINA_INICIAL = '/consultar'
+
 export const itensNavegacao: ItemNavegacao[] = [
+  { titulo: 'Preço', para: PAGINA_INICIAL, icone: mdiTagSearchOutline },
   { titulo: 'Coletar', para: '/coletar', icone: mdiBarcodeScan },
-  { titulo: 'Consultar', para: '/consultar', icone: mdiTagSearchOutline },
   { titulo: 'Estoque', para: '/estoque', icone: mdiWarehouse },
-  { titulo: 'Produtos', para: '/produtos', icone: mdiTagMultipleOutline },
   { titulo: 'Histórico', para: '/historico', icone: mdiHistory },
   { titulo: 'Perfil', para: '/perfil', icone: mdiAccountCircle },
 ]

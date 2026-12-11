@@ -62,7 +62,7 @@ frontend/
 ├── layouts/              default.vue (menu) · autenticacao.vue (login e cadastro)
 ├── pages/                Telas (roteadas pelo nome do arquivo)
 ├── components/           Apresentação: formulários, cartões, leitor de código
-├── composables/          Estado e regras (useColeta, useEstoque, useInventario, useImportacao...)
+├── composables/          Estado e regras (useColeta, useEstoque, useIdentificacao, useCompletarCadastro...)
 ├── servicos/             Chamadas HTTP (recebem o $api); estoque.ts, movimentos.ts e importacao.ts no estoque
 ├── plugins/              01.sessao.ts (cookies ↔ estado) · 02.api.ts ($api)
 ├── middleware/           autenticacao.global.ts · loja-selecionada.ts
@@ -98,9 +98,9 @@ frontend/
 | `/cadastro` | autenticacao | Cria conta e entra logo em seguida |
 | `/loja` | default | Lista as lojas, filtra e escolhe a loja atual. "Nova loja" cria uma |
 | `/coletar` | default | Tela principal da coleta (exige loja escolhida) |
-| `/consultar` | default | Consulta de preço: bipar (câmera, leitor USB ou digitação) mostra o produto e o último preço em cada loja, o menor em destaque e a loja atual marcada. Não registra coleta e não exige loja escolhida |
-| `/produtos` | default | Busca produtos por nome ou marca. "Buscar por código" abre a busca por EAN |
-| `/produtos/[id]` | default | Dados do produto e último preço em cada loja, com o mais barato em destaque |
+| `/consultar` | default | **Preço** (tela inicial): busca por nome, código da loja ou código de barras e mostra o preço da loja atual em destaque, com as outras lojas abaixo. Não registra coleta e exige loja escolhida |
+| `/produtos` | | Redireciona para `/consultar` (a busca de produtos foi unificada com a de preço) |
+| `/produtos/[id]` | default | Dados do produto e último preço em cada loja, com o mais barato em destaque (aberto pela coleta e pelo histórico) |
 | `/historico` | default | Lista paginada das coletas ("Carregar mais"). Switch "Só a loja atual" |
 | `/perfil` | default | Nome, e-mail, loja atual (com "Trocar") e "Sair" |
 | `/estoque` | default | Saldos da loja própria atual, com busca e filtros (negativos, zerados). Botões para Entrada, Inventário e Importar vendas. Se a loja não for própria, oferece marcá-la |
@@ -108,7 +108,7 @@ frontend/
 | `/estoque/entrada` | default | Registra compra: busca o produto por EAN (bipar, digitar ou leitor USB) ou por nome, depois quantidade, custo e documento |
 | `/estoque/inventario` | default | Contagem contínua: bipar, informar a quantidade contada e salvar. Mostra o saldo do sistema e a diferença antes de salvar |
 | `/estoque/importar` | default | Importa o JSON de vendas: prévia com totais e conflitos, confirmação só sem conflitos, e histórico de importações |
-| `/` | | Redireciona para `/coletar` |
+| `/` | | Redireciona para a página inicial, `/consultar` (`PAGINA_INICIAL` em `utils/navegacao.ts`) |
 
 Estoque e importação só funcionam em **loja própria**. A marcação é feita no cadastro da loja (checkbox "Loja própria") ou pela tela `/estoque`, e aparece como chip "Própria" na lista de `/loja`.
 
@@ -124,16 +124,50 @@ bipar ou digitar o EAN → produto encontrado (mostra o cartão e o preço)
 - Depois de salvar, o app mostra "Preço salvo". No notebook o foco volta ao EAN. No celular a câmera só reabre por toque, por causa do iOS.
 - A coleta é enviada sem `coletadoEm`: a data é definida pelo servidor.
 
-### Consulta de preço (`/consultar`)
+### Preço (`/consultar`)
+
+Feita para o repositor responder ao cliente quanto custa um produto na loja.
 
 ```
-bipar ou digitar o EAN → produto e preços por loja (uma chamada: GET /produtos/ean/:ean/precos)
-                       → produto não cadastrado → atalho "Cadastrar na coleta"
+digitar nome, código da etiqueta ou EAN → lista com o preço da loja ao lado (GET /lojas/:id/precos)
+                                        → tocar num produto → preço da loja grande + outras lojas
+escanear, ou digitar o EAN e dar Enter  → direto no produto (GET /produtos/ean/:ean/precos)
+                                        → não encontrado → "Busque pelo nome" + "Fotografar a frente" + "Cadastrar na coleta"
+"Fotografar produto" (foto da frente)   → a IA lê a embalagem (POST /lojas/:id/identificacoes)
+                                        → achou pelo EAN impresso ou pela etiqueta → direto no produto
+                                        → achou pelo nome → "É este produto?" (até 5) / "Nenhum destes" (busca já preenchida)
+produto com cadastro incompleto         → "Cadastro incompleto · Completar agora" → assistente em 3 passos
 ```
 
-- Os controles de leitura continuam na tela: o próximo código substitui o resultado, sem voltar de tela. No notebook o campo de EAN fica em foco para o leitor USB.
-- `useConsultaPreco` descarta respostas atrasadas: ao bipar vários códigos em sequência, só vale o último.
-- "Coletar preço deste produto" leva a `/coletar?ean=` (que exige loja escolhida).
+- **Busca:**
+  - Todas as palavras precisam estar no nome; maiúsculas e acentos não importam ("cafe pilao" acha "CAFÉ PILÃO").
+  - O código da etiqueta vale com ou sem zeros à esquerda (`2482` acha `002482`).
+  - O resultado exato vem primeiro.
+  - A busca espera 300 ms depois da digitação.
+- **Produto:**
+  - O preço da loja aparece grande (`CartaoPrecoLoja`), com os selos Promoção e Menor preço e a data da última coleta.
+  - Sem coleta na loja, mostra "Sem preço registrado nesta loja".
+  - As outras lojas vêm abaixo (`CartaoUltimoPreco`), e "Atualizar preço" leva a `/coletar?ean=`.
+- **Foto do produto** (`ImagemProduto` + `useImagemProduto`, só exibição):
+  - Ao abrir o produto, o app pede a foto (`GET /produtos/:id/imagem`). Se ainda não houver, a API tenta o Open Food Facts nessa hora, com limite diário.
+  - A foto própria vem do cadastro completado pela câmera (ver abaixo) e já está pronta para e-commerce.
+  - Na lista, cada produto com foto mostra a miniatura; sem foto, um ícone de embalagem.
+  - As imagens vêm de `/api/imagens/...`, sem token.
+- **Fotografar produto** (`BotaoFotografarProduto` + `useIdentificacao`, `ListaCandidatos`):
+  - No celular fica logo abaixo de "Escanear código de barras"; no notebook, ao lado de "Usar webcam".
+  - O botão abre a câmera nativa (`capture="environment"`). A foto é reduzida para JPEG de até 1600 px (`reduzirFoto` em `utils/imagem.ts`) antes do envio.
+  - Sem IA, a API avisa, e o repositor segue pelo código de barras ou pela busca.
+  - Digitar uma busca substitui o resultado da foto.
+- **Completar o cadastro** (`CartaoCadastroIncompleto` + `AssistenteCadastro` + `useCompletarCadastro`):
+  - Ao abrir o produto, o app pede `GET /produtos/:id/cadastro`. Se faltar EAN, marca, categoria, subcategoria ou foto, aparece o cartão "Cadastro incompleto".
+  - **Passo 1, foto:** o repositor fotografa a frente da embalagem. Se o produto foi achado pela foto, ela é reaproveitada e a IA não é chamada de novo. O app mostra a foto de e-commerce (1200×1200, fundo branco) e o repositor confirma "é este produto". Sem o recorte configurado, o cadastro segue sem a foto.
+  - **Passo 2, código de barras:** o repositor escaneia com o mesmo leitor ao vivo, ou digita. O app mostra o EAN grande e as checagens da API: dígito verificador, ERP, outro produto e o número impresso na foto. Um bloqueio impede a confirmação e diz o motivo.
+  - **Passo 3, revisão:** lista o que será preenchido, só nos campos vazios. As sugestões da IA (marca, categoria e subcategoria) podem ser desmarcadas. "Salvar" grava tudo junto.
+  - Depois de salvar, o produto aberto já mostra o EAN e a foto novos. "Desfazer" volta o que foi gravado.
+- **Leitura:**
+  - **Celular:** o botão "Escanear código de barras" fica sempre no topo, e o campo não abre o teclado sozinho.
+  - **Notebook:** o campo abre em foco para o leitor USB. Depois do Enter ele é limpo para o próximo código.
+- **Respostas atrasadas:** `useConsultaPreco` as descarta, então ao bipar ou digitar em sequência só vale a última.
 
 ## Layout responsivo
 
@@ -143,7 +177,7 @@ bipar ou digitar o EAN → produto e preços por loja (uma chamada: GET /produto
 | 960px ou mais | menu lateral permanente (`v-navigation-drawer`) e diálogos modais |
 
 - A safe-area do iPhone (notch e indicador de início) é medida por `composables/useAreaSegura.ts`, que lê `env(safe-area-inset-*)` por meio de uma sonda no DOM. O layout `default.vue` usa esses valores na barra superior e na inferior.
-- O menu tem 5 itens: Coletar, Estoque, Produtos, Histórico e Perfil. Eles ficam em `utils/navegacao.ts` e valem para as duas barras.
+- O menu tem 5 itens: Preço, Coletar, Estoque, Histórico e Perfil. Eles ficam em `utils/navegacao.ts` e valem para as duas barras.
 
 ## Leitor de código de barras
 
@@ -210,6 +244,8 @@ npm run dev:https
 - [ ] **Sessão expirada:** volta ao login com o aviso e, depois de entrar, retorna à rota original.
 - [ ] **PWA:** "Adicionar à Tela de Início" abre em modo standalone; é preciso entrar de novo; a câmera funciona nesse modo.
 - [ ] **Fluxo completo:** bipar → produto novo → cadastrar → preço → salvar → próximo item.
+- [ ] **Fotografar produto:** a câmera traseira abre; um produto com EAN impresso abre direto; um produto sem EAN mostra "É este produto?".
+- [ ] **Completar cadastro:** foto → "Confirmo: é este produto" → escanear → "Confirmo o código de barras" → Salvar → o EAN e a foto aparecem → Desfazer.
 
 ### Checklist no notebook (Chrome e Safari do macOS; 1366×768 e 1920×1080)
 

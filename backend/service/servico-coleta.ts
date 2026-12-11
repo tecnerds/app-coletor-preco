@@ -8,7 +8,8 @@ import type {
   RepositorioProdutoPorta,
 } from './portas/repositorios.js';
 import { resolverPaginacao } from './paginacao.js';
-import type { ColetaDetalhada, ColetaPreco, ConsultaPreco, UltimoPrecoPorLoja } from './tipos.js';
+import { termosDeBusca } from './texto.js';
+import type { ColetaDetalhada, ColetaPreco, ConsultaPreco, PrecoNaLoja, UltimoPrecoPorLoja } from './tipos.js';
 
 export class ServicoColeta {
   constructor(
@@ -50,5 +51,17 @@ export class ServicoColeta {
     const produto = this.repositorioProduto.buscarPorEan(validarEan(ean));
     if (!produto) throw new ErroNaoEncontrado('Produto não encontrado');
     return { produto, precos: this.repositorioColeta.ultimosPorLoja(produto.id) };
+  }
+
+  /**
+   * Consulta de preço na loja: acha por nome (todas as palavras, sem acento), código da loja ou EAN,
+   * com o último preço coletado nela. Busca vazia não lista nada.
+   */
+  pesquisarPrecosDaLoja(lojaId: number, busca = ''): PrecoNaLoja[] {
+    if (!this.repositorioLoja.buscarPorId(lojaId)) throw new ErroNaoEncontrado('Loja não encontrada');
+    const termos = termosDeBusca(busca);
+    if (termos.length === 0) return [];
+    const texto = busca.trim();
+    return this.repositorioColeta.pesquisarPrecosDaLoja(lojaId, termos, /^\d+$/.test(texto) ? texto : null);
   }
 }

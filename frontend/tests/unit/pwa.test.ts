@@ -14,7 +14,7 @@ describe('PWA mínima', () => {
     expect(manifesto()).toMatchObject({
       name: 'Coletor de Preço',
       short_name: 'Coletor',
-      start_url: '/coletar',
+      start_url: '/consultar',
       display: 'standalone',
       lang: 'pt-BR',
       theme_color: '#1565C0',

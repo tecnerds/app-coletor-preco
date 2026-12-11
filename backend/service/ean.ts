@@ -15,6 +15,17 @@ export function validarEan(codigo: string): string {
   return ean;
 }
 
+/** EAN válido normalizado, ou null para o que não é EAN (vazio, notação científica, código de balança). */
+export function eanOuNulo(codigo: string | null | undefined): string | null {
+  if (!codigo) return null;
+  try {
+    return validarEan(codigo);
+  } catch (erro) {
+    if (!(erro instanceof ErroValidacao)) throw erro;
+    return null;
+  }
+}
+
 // Regra GS1: da direita para a esquerda, multiplica os dígitos por 3 e 1 alternadamente.
 function calcularDigitoVerificador(semDigito: string): number {
   let soma = 0;

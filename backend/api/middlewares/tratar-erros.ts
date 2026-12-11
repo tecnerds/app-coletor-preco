@@ -1,7 +1,13 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { ZodError } from 'zod';
 import { descreverErro, registrarLog } from '../../infraestrutura/log.js';
-import { ErroConflito, ErroNaoAutorizado, ErroNaoEncontrado, ErroValidacao } from '../../service/erros.js';
+import {
+  ErroConflito,
+  ErroIndisponivel,
+  ErroNaoAutorizado,
+  ErroNaoEncontrado,
+  ErroValidacao,
+} from '../../service/erros.js';
 
 export const tratarRotaNaoEncontrada: RequestHandler = (_req, res) => {
   res.status(404).json({ erro: 'Rota não encontrada' });
@@ -23,6 +29,8 @@ export const tratarErros: ErrorRequestHandler = (erro, req, res, _next) => {
     res.status(409).json({ erro: erro.message });
   } else if (erro instanceof ErroNaoAutorizado) {
     res.status(401).json({ erro: erro.message });
+  } else if (erro instanceof ErroIndisponivel) {
+    res.status(503).json({ erro: erro.message });
   } else if (erro?.type === 'entity.parse.failed') {
     res.status(400).json({ erro: 'JSON inválido' });
   } else if (erro?.type === 'entity.too.large') {

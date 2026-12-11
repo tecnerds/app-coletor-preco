@@ -17,6 +17,10 @@ export function traduzirErroApi(erro: unknown): ErroTraduzido {
   if (status === null) {
     return { status: null, mensagem: 'Sem conexão com o servidor. Tente de novo.', campos: {} }
   }
+  // 503 com motivo vem da própria API: serviço externo (IA, recorte de fundo) fora do ar ou sem crédito.
+  if (status === 503 && e.data?.erro) {
+    return { status, mensagem: e.data.erro, campos: {} }
+  }
   if (status >= 500) {
     return { status, mensagem: 'Erro no servidor. Tente de novo.', campos: {} }
   }

@@ -6,7 +6,7 @@ describe('destinoSeguro', () => {
     expect(destinoSeguro('/produtos?busca=leite')).toBe('/produtos?busca=leite')
   })
   it.each(['//evil.com', 'https://evil.com', 'evil.com', '/\\evil.com', '', undefined, null, ['/a', '/b']])(
-    'usa /coletar para %j',
-    (valor) => expect(destinoSeguro(valor as never)).toBe('/coletar'),
+    'usa a página inicial (/consultar) para %j',
+    (valor) => expect(destinoSeguro(valor as never)).toBe('/consultar'),
   )
 })

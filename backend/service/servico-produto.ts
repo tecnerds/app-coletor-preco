@@ -2,7 +2,7 @@ import { validarEan } from './ean.js';
 import { ErroNaoEncontrado } from './erros.js';
 import type { RepositorioProdutoPorta } from './portas/repositorios.js';
 import { textoObrigatorio, textoOpcional } from './texto.js';
-import type { Produto } from './tipos.js';
+import type { CadastroProduto, Produto } from './tipos.js';
 
 export class ServicoProduto {
   constructor(private readonly repositorioProduto: RepositorioProdutoPorta) {}
@@ -30,5 +30,11 @@ export class ServicoProduto {
     const produto = this.repositorioProduto.buscarPorId(id);
     if (!produto) throw new ErroNaoEncontrado('Produto não encontrado');
     return produto;
+  }
+
+  buscarCadastro(id: number): CadastroProduto {
+    const cadastro = this.repositorioProduto.buscarCadastro(id);
+    if (!cadastro) throw new ErroNaoEncontrado('Produto não encontrado');
+    return cadastro;
   }
 }

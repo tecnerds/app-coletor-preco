@@ -1,7 +1,7 @@
 {
   "name": "Coletor de Preço",
   "short_name": "Coletor",
-  "start_url": "/coletar",
+  "start_url": "/consultar",
   "scope": "/",
   "display": "standalone",
   "lang": "pt-BR",

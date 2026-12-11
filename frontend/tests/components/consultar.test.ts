@@ -3,12 +3,34 @@ import { ref } from 'vue'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import ConsultarPagina from '~/pages/consultar.vue'
+import CartaoPrecoLoja from '~/components/CartaoPrecoLoja.vue'
 import CartaoUltimoPreco from '~/components/CartaoUltimoPreco.vue'
+import AssistenteCadastro from '~/components/AssistenteCadastro.vue'
+import BotaoFotografarProduto from '~/components/BotaoFotografarProduto.vue'
+import CartaoCadastroIncompleto from '~/components/CartaoCadastroIncompleto.vue'
+import ImagemProduto from '~/components/ImagemProduto.vue'
 import LeitorCodigoBarras from '~/components/LeitorCodigoBarras.vue'
+import ListaCandidatos from '~/components/ListaCandidatos.vue'
+import * as identificacoes from '~/servicos/identificacoes'
+import * as imagens from '~/servicos/imagens'
+import * as precos from '~/servicos/precos'
 import * as produtos from '~/servicos/produtos'
+import type { CadastroProduto, Identificacao, PrecoNaLoja, PreviaCadastro, UltimoPreco } from '~/types/api'
+import * as utilImagem from '~/utils/imagem'
 
 const { tela } = vi.hoisted(() => ({ tela: { mobile: false } }))
 mockNuxtImport('useDisplay', () => () => ({ mobile: ref(tela.mobile) }))
+vi.mock('~/servicos/precos', () => ({ pesquisarPrecosDaLoja: vi.fn() }))
+vi.mock('~/servicos/imagens', () => ({ obterImagemProduto: vi.fn() }))
+vi.mock('~/servicos/identificacoes', () => ({
+  identificarPorFoto: vi.fn(),
+  prepararImagemEcommerce: vi.fn(),
+  previaCadastro: vi.fn(),
+  confirmarCadastro: vi.fn(),
+  desfazerCadastro: vi.fn(),
+  obterSituacaoCadastro: vi.fn(),
+}))
+vi.mock('~/utils/imagem', async (original) => ({ ...(await original<typeof utilImagem>()), reduzirFoto: vi.fn() }))
 vi.mock('~/servicos/produtos', () => ({
   buscarProdutos: vi.fn(),
   buscarProdutoPorEan: vi.fn(),
@@ -21,27 +43,69 @@ vi.mock('vue-qrcode-reader', async () => {
   const { defineComponent, h } = await import('vue')
   return {
     QrcodeStream: defineComponent({ name: 'QrcodeStreamFalso', setup: () => () => h('div') }),
+    QrcodeCapture: defineComponent({ name: 'QrcodeCaptureFalso', setup: () => () => h('div') }),
     setZXingModuleOverrides: vi.fn(),
   }
 })
 vi.mock('zxing-wasm/reader/zxing_reader.wasm?url', () => ({ default: '/x.wasm' }))
 
-const EAN = '7891000100103'
-const OUTRO_EAN = '7891000315507'
-const produto = { id: 7, ean: EAN, ncm: null, nome: 'Leite integral', marca: 'Marca X', unidade: 'L', criadoEm: '2026-01-01T00:00:00.000Z' }
-const preco = (lojaId: number, lojaNome: string, valor: string, emPromocao = false) => ({
+const LOJA = { id: 3, nome: 'Supermercado Vanusa', rede: null }
+const EAN = '7894900701517'
+const criadoEm = '2026-01-01T00:00:00.000Z'
+const coca = { id: 7, ean: EAN, ncm: null, nome: 'COCA COLA ZERO PET 2L', marca: null, unidade: 'UN', criadoEm }
+const cafe = { id: 8, ean: null, ncm: null, nome: 'CAFE PIMPINELA 250G GOLDEN', marca: null, unidade: 'UN', criadoEm }
+const itemCoca: PrecoNaLoja = {
+  produto: coca,
+  codigo: '002482',
+  preco: '11.99',
+  emPromocao: false,
+  coletadoEm: '2026-12-01T10:00:00.000Z',
+  imagem: '/imagens/coca.jpg',
+}
+const itemCafe: PrecoNaLoja = { produto: cafe, codigo: '000003', preco: null, emPromocao: false, coletadoEm: null, imagem: null }
+const fotoCoca = { url: '/imagens/coca.jpg', origem: 'openfoodfacts' as const }
+const fotoReduzida = new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg' })
+const preco = (lojaId: number, lojaNome: string, valor: string): UltimoPreco => ({
   lojaId,
   lojaNome,
   lojaRede: null,
   preco: valor,
-  emPromocao,
+  emPromocao: false,
   coletadoEm: '2026-12-01T10:00:00.000Z',
 })
-const consulta = {
-  produto,
-  precos: [preco(5, 'Atacadão', '4.49', true), preco(3, 'Mercado Central', '4.99'), preco(9, 'Carrefour', '5.29')],
-}
+const precosCoca = [preco(5, 'Atacadão', '10.99'), preco(LOJA.id, LOJA.nome, '11.99'), preco(9, 'Carrefour', '12.49')]
 const erroHttp = (status: number) => ({ status, data: { erro: 'x' } })
+const cadastroCafe: CadastroProduto = { ...cafe, categoria: 'MERCEARIA', subcategoria: 'CAFE', codigoBarrasErp: '7,89608E+12' }
+const EAN_CAFE = '7896081234563'
+const leituraCoca = {
+  ehProduto: true,
+  nome: 'REFRIG COCA COLA ZERO 2L',
+  marca: 'COCA-COLA',
+  tamanho: '2L',
+  codigoBarrasImpresso: null,
+  codigoEtiqueta: null,
+  categoria: null,
+  subcategoria: null,
+  termosBusca: ['COCA COLA ZERO'],
+  confianca: 'alta' as const,
+  mesmoProduto: null,
+}
+const identificacao = (parcial: Partial<Identificacao>): Identificacao => ({
+  id: 21,
+  resultado: 'nao_encontrado',
+  por: null,
+  produtos: [],
+  leitura: leituraCoca,
+  aviso: null,
+  ...parcial,
+})
+const previaCafe: PreviaCadastro = {
+  produto: cadastroCafe,
+  checagens: { digitoVerificador: true, erp: 'confere', outroProduto: null, cadastrado: 'vazio', impresso: 'nao_lido' },
+  alteracoes: [{ campo: 'ean', valorAnterior: null, valorNovo: EAN_CAFE, origem: 'leitor' }],
+  bloqueio: null,
+}
+const fotoDoCelular = new File([new Uint8Array([1])], 'foto.jpg', { type: 'image/jpeg' })
 
 type Wrapper = VueWrapper
 
@@ -51,130 +115,183 @@ async function montar(mobile: boolean) {
   await flushPromises()
   return wrapper
 }
-const texto = (w: Wrapper) => w.text().replace(/\s/g, ' ')
+const texto = (w: { text: () => string }) => w.text().replace(/\s/g, ' ')
 const botao = (w: Wrapper, rotulo: string) => w.findAll('button').find((b) => b.text().includes(rotulo))
 const botaoComLink = (w: Wrapper, destino: string) =>
   w.findAllComponents({ name: 'VBtn' }).find((b) => b.props('to') === destino)
-const campoEan = (w: Wrapper) => w.find('input[inputmode="numeric"]')
-const cartoes = (w: Wrapper) => w.findAllComponents(CartaoUltimoPreco)
+// O primeiro input de texto (o botão de foto tem um input de arquivo escondido).
+const campoBusca = (w: Wrapper) => w.find('input:not([type="file"])')
+const itemDaLista = (w: Wrapper, nome: string) => w.findAll('.v-list-item').find((item) => item.text().includes(nome))
 
-async function biparEan(w: Wrapper, ean: string) {
-  await campoEan(w).setValue(ean)
-  await campoEan(w).trigger('keydown.enter')
+async function digitar(w: Wrapper, busca: string) {
+  await campoBusca(w).setValue(busca)
+  await vi.waitFor(() => expect(precos.pesquisarPrecosDaLoja).toHaveBeenCalledWith(expect.anything(), LOJA.id, busca))
   await flushPromises()
 }
 
-describe('página /consultar', () => {
+async function enviarCodigo(w: Wrapper, codigo: string) {
+  await campoBusca(w).setValue(codigo)
+  await campoBusca(w).trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+}
+
+describe('página /consultar (Preço)', () => {
   beforeEach(() => {
     document.body.innerHTML = ''
     useTokenAcesso().value = 'token' // senão o middleware global redireciona para o login
-    vi.mocked(produtos.consultarPrecoPorEan).mockReset().mockResolvedValue(consulta)
-    useLojaAtual().definir({ id: 3, nome: 'Mercado Central', rede: null })
+    useLojaAtual().definir(LOJA)
+    vi.mocked(precos.pesquisarPrecosDaLoja).mockReset().mockResolvedValue([itemCoca, itemCafe])
+    vi.mocked(produtos.consultarPrecoPorEan).mockReset().mockResolvedValue({ produto: coca, precos: precosCoca })
+    vi.mocked(produtos.listarUltimosPrecos).mockReset().mockResolvedValue(precosCoca)
+    vi.mocked(imagens.obterImagemProduto).mockReset().mockResolvedValue({ imagem: null })
+    vi.mocked(utilImagem.reduzirFoto).mockReset().mockResolvedValue(fotoReduzida)
+    vi.mocked(identificacoes.identificarPorFoto).mockReset().mockResolvedValue(identificacao({}))
+    vi.mocked(identificacoes.obterSituacaoCadastro)
+      .mockReset()
+      .mockResolvedValue({ produto: cadastroCafe, imagemEcommerce: null, pendencias: [] })
+    vi.mocked(identificacoes.prepararImagemEcommerce).mockReset().mockResolvedValue({ imagem: '/imagens/cafe-ecommerce.jpg' })
+    vi.mocked(identificacoes.previaCadastro).mockReset().mockResolvedValue(previaCafe)
+    vi.mocked(identificacoes.confirmarCadastro)
+      .mockReset()
+      .mockResolvedValue({ produto: { ...cadastroCafe, ean: EAN_CAFE }, alteracoes: previaCafe.alteracoes })
+    vi.mocked(identificacoes.desfazerCadastro).mockReset().mockResolvedValue({ produto: cadastroCafe, desfeitas: 1 })
   })
 
   describe('notebook', () => {
-    it('mostra o campo de EAN em foco e o botão Usar webcam, sem Escanear código', async () => {
+    it('mostra o título, a loja atual, o campo de busca em foco e a dica, sem buscar nada', async () => {
       const wrapper = await montar(false)
-      expect(wrapper.text()).toContain('Consultar preço')
-      await vi.waitFor(() => expect(document.activeElement).toBe(campoEan(wrapper).element))
+      expect(texto(wrapper)).toContain('Preço')
+      expect(texto(wrapper)).toContain('Supermercado Vanusa')
+      expect(texto(wrapper)).toContain('Escaneie ou digite o nome do produto')
+      await vi.waitFor(() => expect(document.activeElement).toBe(campoBusca(wrapper).element))
       expect(botao(wrapper, 'Usar webcam')).toBeDefined()
       expect(botao(wrapper, 'Escanear código')).toBeUndefined()
+      expect(precos.pesquisarPrecosDaLoja).not.toHaveBeenCalled()
     })
 
-    it('ao bipar mostra o produto e os preços por loja, o menor em destaque e a loja atual marcada', async () => {
+    it('digitar lista os produtos com o código da loja e o preço, ou "sem preço"', async () => {
       const wrapper = await montar(false)
-      await biparEan(wrapper, EAN)
+      await digitar(wrapper, 'coca')
+
+      expect(texto(itemDaLista(wrapper, 'COCA COLA ZERO PET 2L')!)).toContain('Cód. 002482')
+      expect(texto(itemDaLista(wrapper, 'COCA COLA ZERO PET 2L')!)).toContain('R$ 11,99')
+      expect(texto(itemDaLista(wrapper, 'CAFE PIMPINELA 250G GOLDEN')!)).toContain('sem preço')
+    })
+
+    it('a lista mostra a miniatura da foto do produto, quando houver', async () => {
+      const wrapper = await montar(false)
+      await digitar(wrapper, 'coca')
+
+      const miniaturas = wrapper.findAllComponents({ name: 'VImg' }).map((imagem) => imagem.props('src'))
+      expect(miniaturas).toEqual(['/api/imagens/coca.jpg'])
+    })
+
+    it('abrir o produto carrega e mostra a foto dele', async () => {
+      vi.mocked(imagens.obterImagemProduto).mockResolvedValue({ imagem: fotoCoca })
+      const wrapper = await montar(false)
+      await digitar(wrapper, 'coca')
+      await itemDaLista(wrapper, 'COCA COLA ZERO PET 2L')!.trigger('click')
+      await flushPromises()
+
+      expect(imagens.obterImagemProduto).toHaveBeenCalledWith(expect.anything(), coca.id)
+      expect(wrapper.findComponent(ImagemProduto).props('imagem')).toEqual(fotoCoca)
+    })
+
+    it('busca sem resultado mostra o estado vazio', async () => {
+      vi.mocked(precos.pesquisarPrecosDaLoja).mockResolvedValue([])
+      const wrapper = await montar(false)
+      await digitar(wrapper, 'xyz')
+      expect(texto(wrapper)).toContain('Nenhum produto encontrado')
+    })
+
+    it('tocar num produto mostra o preço da loja em destaque e as outras lojas', async () => {
+      const wrapper = await montar(false)
+      await digitar(wrapper, 'coca')
+      await itemDaLista(wrapper, 'COCA COLA ZERO PET 2L')!.trigger('click')
+      await flushPromises()
+
+      expect(produtos.listarUltimosPrecos).toHaveBeenCalledWith(expect.anything(), coca.id)
+      const cartao = wrapper.findComponent(CartaoPrecoLoja)
+      expect(cartao.props('preco')).toMatchObject({ lojaId: LOJA.id, preco: '11.99' })
+      expect(cartao.props('codigo')).toBe('002482')
+      expect(cartao.props('menorPreco')).toBe(false)
+      const outras = wrapper.findAllComponents(CartaoUltimoPreco)
+      expect(outras.map((c) => c.props('ultimoPreco').lojaNome)).toEqual(['Atacadão', 'Carrefour'])
+      expect(outras.map((c) => c.props('destaque'))).toEqual([true, false])
+      expect(itemDaLista(wrapper, 'CAFE PIMPINELA 250G GOLDEN')).toBeUndefined()
+    })
+
+    it('produto sem preço nesta loja avisa no cartão', async () => {
+      vi.mocked(produtos.listarUltimosPrecos).mockResolvedValue([])
+      const wrapper = await montar(false)
+      await digitar(wrapper, 'cafe')
+      await itemDaLista(wrapper, 'CAFE PIMPINELA 250G GOLDEN')!.trigger('click')
+      await flushPromises()
+      expect(texto(wrapper)).toContain('Sem preço registrado nesta loja')
+      expect(wrapper.findAllComponents(CartaoUltimoPreco)).toHaveLength(0)
+    })
+
+    it('Voltar retorna à lista com a mesma busca', async () => {
+      const wrapper = await montar(false)
+      await digitar(wrapper, 'coca')
+      await itemDaLista(wrapper, 'COCA COLA ZERO PET 2L')!.trigger('click')
+      await flushPromises()
+      await botao(wrapper, 'Voltar')!.trigger('click')
+      await flushPromises()
+
+      expect(wrapper.findComponent(CartaoPrecoLoja).exists()).toBe(false)
+      expect(itemDaLista(wrapper, 'CAFE PIMPINELA 250G GOLDEN')).toBeDefined()
+      expect((campoBusca(wrapper).element as HTMLInputElement).value).toBe('coca')
+    })
+
+    it('Enter com código de barras abre o produto direto e limpa o campo para o próximo', async () => {
+      const wrapper = await montar(false)
+      await enviarCodigo(wrapper, EAN)
 
       expect(produtos.consultarPrecoPorEan).toHaveBeenCalledWith(expect.anything(), EAN)
-      expect(wrapper.text()).toContain('Leite integral')
-      expect(texto(wrapper)).toContain('R$ 4,49')
-      expect(cartoes(wrapper).map((c) => c.props('ultimoPreco').lojaNome)).toEqual(['Atacadão', 'Mercado Central', 'Carrefour'])
-      expect(cartoes(wrapper).map((c) => c.props('destaque'))).toEqual([true, false, false])
-      expect(cartoes(wrapper).map((c) => c.props('atual'))).toEqual([false, true, false])
+      expect(wrapper.findComponent(CartaoPrecoLoja).props('preco')).toMatchObject({ preco: '11.99' })
+      expect((campoBusca(wrapper).element as HTMLInputElement).value).toBe('')
     })
 
-    it('o campo continua pronto para o próximo código, que substitui o resultado', async () => {
+    it('oferece Atualizar preço, levando à coleta com o EAN', async () => {
       const wrapper = await montar(false)
-      await biparEan(wrapper, EAN)
-      expect((campoEan(wrapper).element as HTMLInputElement).value).toBe('')
-
-      vi.mocked(produtos.consultarPrecoPorEan).mockResolvedValue({
-        produto: { ...produto, id: 8, ean: OUTRO_EAN, nome: 'Arroz 5kg' },
-        precos: [],
-      })
-      await biparEan(wrapper, OUTRO_EAN)
-
-      expect(wrapper.text()).toContain('Arroz 5kg')
-      expect(wrapper.text()).not.toContain('Leite integral')
+      await enviarCodigo(wrapper, EAN)
+      expect(botaoComLink(wrapper, `/coletar?ean=${EAN}`)!.text()).toContain('Atualizar preço')
     })
 
-    it('produto sem coleta avisa que ainda não há preço', async () => {
-      vi.mocked(produtos.consultarPrecoPorEan).mockResolvedValue({ produto, precos: [] })
-      const wrapper = await montar(false)
-      await biparEan(wrapper, EAN)
-      expect(cartoes(wrapper)).toHaveLength(0)
-      expect(wrapper.text()).toContain('Nenhum preço coletado ainda')
-    })
-
-    it('oferece Coletar preço deste produto, levando à coleta com o EAN', async () => {
-      const wrapper = await montar(false)
-      await biparEan(wrapper, EAN)
-      expect(botaoComLink(wrapper, `/coletar?ean=${EAN}`)!.text()).toContain('Coletar preço')
-    })
-
-    it('EAN não cadastrado mostra o aviso e o atalho para cadastrar na coleta', async () => {
+    it('código de barras não encontrado avisa, sugere o nome e oferece cadastrar na coleta', async () => {
       vi.mocked(produtos.consultarPrecoPorEan).mockRejectedValue(erroHttp(404))
       const wrapper = await montar(false)
-      await biparEan(wrapper, EAN)
-      expect(wrapper.text()).toContain('Produto não cadastrado')
-      expect(wrapper.text()).toContain(EAN)
+      await enviarCodigo(wrapper, EAN)
+      expect(texto(wrapper)).toContain('Produto não encontrado')
+      expect(texto(wrapper)).toContain(EAN)
+      expect(texto(wrapper)).toContain('Busque pelo nome')
       expect(botaoComLink(wrapper, `/coletar?ean=${EAN}`)!.text()).toContain('Cadastrar na coleta')
-    })
-
-    it('EAN inválido mostra o erro e não chama a API', async () => {
-      const wrapper = await montar(false)
-      await biparEan(wrapper, '123')
-      expect(wrapper.text()).toContain('Código de barras inválido')
-      expect(produtos.consultarPrecoPorEan).not.toHaveBeenCalled()
     })
 
     it('erro de rede aparece num alerta que pode ser fechado', async () => {
       vi.mocked(produtos.consultarPrecoPorEan).mockRejectedValue(new TypeError('Failed to fetch'))
       const wrapper = await montar(false)
-      await biparEan(wrapper, EAN)
-      expect(wrapper.text()).toContain('Sem conexão com o servidor')
+      await enviarCodigo(wrapper, EAN)
+      expect(texto(wrapper)).toContain('Sem conexão com o servidor')
       await wrapper.find('.v-alert .v-alert__close button').trigger('click')
       await flushPromises()
-      expect(wrapper.text()).not.toContain('Sem conexão com o servidor')
-    })
-
-    it('funciona sem loja escolhida, sem marcar loja atual', async () => {
-      useLojaAtual().limpar()
-      const wrapper = await montar(false)
-      await biparEan(wrapper, EAN)
-      expect(cartoes(wrapper)).toHaveLength(3)
-      expect(cartoes(wrapper).every((c) => !c.props('atual'))).toBe(true)
+      expect(texto(wrapper)).not.toContain('Sem conexão com o servidor')
     })
   })
 
   describe('celular', () => {
-    it('mostra Escanear código e Digitar o código, sem o campo de EAN', async () => {
+    it('mostra Escanear código de barras, sem Usar webcam, e não abre o teclado sozinho', async () => {
       const wrapper = await montar(true)
-      expect(botao(wrapper, 'Escanear código')).toBeDefined()
-      expect(botao(wrapper, 'Digitar o código')).toBeDefined()
+      expect(botao(wrapper, 'Escanear código de barras')).toBeDefined()
       expect(botao(wrapper, 'Usar webcam')).toBeUndefined()
-      expect(campoEan(wrapper).exists()).toBe(false)
+      expect(campoBusca(wrapper).exists()).toBe(true)
+      expect(document.activeElement).not.toBe(campoBusca(wrapper).element)
     })
 
-    it('Digitar o código mostra o campo de EAN', async () => {
+    it('Escanear abre o leitor em tela cheia; o código detectado fecha e mostra o preço', async () => {
       const wrapper = await montar(true)
-      await botao(wrapper, 'Digitar o código')!.trigger('click')
-      expect(campoEan(wrapper).exists()).toBe(true)
-    })
-
-    it('Escanear código abre o leitor em tela cheia; o código detectado fecha e consulta', async () => {
-      const wrapper = await montar(true)
-      await botao(wrapper, 'Escanear código')!.trigger('click')
+      await botao(wrapper, 'Escanear código de barras')!.trigger('click')
       await flushPromises()
       expect(wrapper.findComponent({ name: 'VDialog' }).props('fullscreen')).toBe(true)
 
@@ -182,19 +299,161 @@ describe('página /consultar', () => {
       await flushPromises()
       expect(produtos.consultarPrecoPorEan).toHaveBeenCalledWith(expect.anything(), EAN)
       expect(wrapper.findComponent(LeitorCodigoBarras).exists()).toBe(false)
-      expect(wrapper.text()).toContain('Leite integral')
-      // Pronto para bipar o próximo sem voltar de tela.
-      expect(botao(wrapper, 'Escanear código')).toBeDefined()
+      expect(wrapper.findComponent(CartaoPrecoLoja).exists()).toBe(true)
+      // Pronto para escanear o próximo sem voltar de tela.
+      expect(botao(wrapper, 'Escanear código de barras')).toBeDefined()
     })
 
-    it('"Digitar o código" dentro do leitor fecha o diálogo e mostra o campo de EAN', async () => {
+    it('"Digitar o código" dentro do leitor fecha o diálogo e foca a busca', async () => {
       const wrapper = await montar(true)
-      await botao(wrapper, 'Escanear código')!.trigger('click')
+      await botao(wrapper, 'Escanear código de barras')!.trigger('click')
       await flushPromises()
       wrapper.findComponent(LeitorCodigoBarras).vm.$emit('usar-manual')
       await flushPromises()
       expect(wrapper.findComponent(LeitorCodigoBarras).exists()).toBe(false)
-      expect(campoEan(wrapper).exists()).toBe(true)
+      await vi.waitFor(() => expect(document.activeElement).toBe(campoBusca(wrapper).element))
+    })
+  })
+
+  describe('identificar pela foto e completar o cadastro', () => {
+    async function fotografar(w: Wrapper, resposta: Identificacao) {
+      vi.mocked(identificacoes.identificarPorFoto).mockResolvedValue(resposta)
+      w.findComponent(BotaoFotografarProduto).vm.$emit('foto', fotoDoCelular)
+      await flushPromises()
+    }
+
+    it('Fotografar produto aparece no celular e no notebook', async () => {
+      expect(botao(await montar(true), 'Fotografar produto')).toBeDefined()
+      expect(botao(await montar(false), 'Fotografar produto')).toBeDefined()
+    })
+
+    it('a foto que acha o produto abre direto com o preço', async () => {
+      const wrapper = await montar(true)
+
+      await fotografar(wrapper, identificacao({ resultado: 'encontrado', por: 'ean', produtos: [itemCoca] }))
+
+      expect(identificacoes.identificarPorFoto).toHaveBeenCalledWith(expect.anything(), LOJA.id, fotoReduzida, undefined)
+      expect(wrapper.findComponent(CartaoPrecoLoja).props('produto')).toEqual(coca)
+      expect(produtos.listarUltimosPrecos).toHaveBeenCalledWith(expect.anything(), coca.id)
+    })
+
+    it('com candidatos pergunta "É este?"; escolher abre o produto', async () => {
+      const wrapper = await montar(true)
+
+      await fotografar(wrapper, identificacao({ resultado: 'candidatos', por: 'nome', produtos: [itemCoca, itemCafe] }))
+      const lista = wrapper.findComponent(ListaCandidatos)
+      expect(lista.props('produtos')).toEqual([itemCoca, itemCafe])
+      lista.vm.$emit('escolher', itemCafe)
+      await flushPromises()
+
+      expect(wrapper.findComponent(ListaCandidatos).exists()).toBe(false)
+      expect(wrapper.findComponent(CartaoPrecoLoja).props('produto')).toEqual(cafe)
+    })
+
+    it('"Nenhum destes" preenche a busca com o que a IA leu', async () => {
+      const wrapper = await montar(true)
+      await fotografar(wrapper, identificacao({ resultado: 'candidatos', por: 'nome', produtos: [itemCoca] }))
+
+      wrapper.findComponent(ListaCandidatos).vm.$emit('nenhum')
+      await flushPromises()
+
+      expect((campoBusca(wrapper).element as HTMLInputElement).value).toBe('COCA COLA ZERO')
+      await vi.waitFor(() =>
+        expect(precos.pesquisarPrecosDaLoja).toHaveBeenCalledWith(expect.anything(), LOJA.id, 'COCA COLA ZERO'),
+      )
+    })
+
+    it('foto sem produto no cadastro avisa', async () => {
+      const wrapper = await montar(true)
+
+      await fotografar(wrapper, identificacao({ aviso: 'IA indisponível no momento. Procure pelo código de barras ou pelo nome.' }))
+
+      expect(texto(wrapper)).toContain('Não achei este produto pela foto')
+      expect(texto(wrapper)).toContain('IA indisponível no momento')
+    })
+
+    it('código de barras não cadastrado sugere fotografar a frente', async () => {
+      vi.mocked(produtos.consultarPrecoPorEan).mockRejectedValue(erroHttp(404))
+      const wrapper = await montar(false)
+      await enviarCodigo(wrapper, EAN)
+
+      const rotulos = wrapper.findAllComponents(BotaoFotografarProduto).map((b) => b.props('rotulo'))
+      expect(rotulos).toContain('Fotografar a frente')
+    })
+
+    it('produto com cadastro completo não mostra o cartão', async () => {
+      const wrapper = await montar(false)
+      await digitar(wrapper, 'cafe')
+      await itemDaLista(wrapper, 'CAFE PIMPINELA 250G GOLDEN')!.trigger('click')
+      await flushPromises()
+
+      expect(identificacoes.obterSituacaoCadastro).toHaveBeenCalledWith(expect.anything(), cafe.id)
+      expect(wrapper.findComponent(CartaoCadastroIncompleto).exists()).toBe(false)
+    })
+
+    it('cadastro incompleto: o cartão abre o assistente, que pede a foto da frente', async () => {
+      vi.mocked(identificacoes.obterSituacaoCadastro).mockResolvedValue({
+        produto: cadastroCafe,
+        imagemEcommerce: null,
+        pendencias: ['ean', 'marca', 'imagem'],
+      })
+      const wrapper = await montar(false)
+      await digitar(wrapper, 'cafe')
+      await itemDaLista(wrapper, 'CAFE PIMPINELA 250G GOLDEN')!.trigger('click')
+      await flushPromises()
+
+      const cartao = wrapper.findComponent(CartaoCadastroIncompleto)
+      expect(cartao.props('pendencias')).toEqual(['ean', 'marca', 'imagem'])
+      cartao.vm.$emit('completar')
+      await flushPromises()
+
+      const assistente = wrapper.findComponent(AssistenteCadastro)
+      expect(assistente.props()).toMatchObject({ passo: 'foto', nomeProduto: cafe.nome, temFoto: false })
+      assistente.vm.$emit('foto', fotoDoCelular)
+      await flushPromises()
+      // A foto tirada no assistente vai com o produto, para a IA conferir.
+      expect(identificacoes.identificarPorFoto).toHaveBeenCalledWith(expect.anything(), LOJA.id, fotoReduzida, cafe.id)
+      expect(wrapper.findComponent(AssistenteCadastro).props('imagemPrevia')).toBe('/imagens/cafe-ecommerce.jpg')
+    })
+
+    it('produto achado pela foto: o assistente reaproveita a foto, salva e atualiza a tela', async () => {
+      vi.mocked(identificacoes.obterSituacaoCadastro).mockResolvedValue({
+        produto: cadastroCafe,
+        imagemEcommerce: null,
+        pendencias: ['ean'],
+      })
+      const wrapper = await montar(true)
+      await fotografar(wrapper, identificacao({ id: 33, resultado: 'candidatos', por: 'nome', produtos: [itemCafe] }))
+      wrapper.findComponent(ListaCandidatos).vm.$emit('escolher', itemCafe)
+      await flushPromises()
+      wrapper.findComponent(CartaoCadastroIncompleto).vm.$emit('completar')
+      await flushPromises()
+
+      const assistente = () => wrapper.findComponent(AssistenteCadastro)
+      expect(assistente().props('temFoto')).toBe(true)
+      expect(identificacoes.identificarPorFoto).toHaveBeenCalledTimes(1)
+      expect(identificacoes.prepararImagemEcommerce).toHaveBeenCalledWith(expect.anything(), 33)
+
+      assistente().vm.$emit('confirmarFoto')
+      await flushPromises()
+      assistente().vm.$emit('ean', EAN_CAFE)
+      await flushPromises()
+      expect(identificacoes.previaCadastro).toHaveBeenCalledWith(expect.anything(), 33, { produtoId: cafe.id, ean: EAN_CAFE })
+      assistente().vm.$emit('confirmarCodigo')
+      await flushPromises()
+      vi.mocked(imagens.obterImagemProduto).mockClear()
+      assistente().vm.$emit('salvar')
+      await flushPromises()
+
+      expect(identificacoes.confirmarCadastro).toHaveBeenCalledWith(expect.anything(), 33, {
+        produtoId: cafe.id,
+        ean: EAN_CAFE,
+        recusados: [],
+      })
+      expect(assistente().props('passo')).toBe('concluido')
+      // A foto nova e o EAN gravado já aparecem no produto aberto.
+      expect(imagens.obterImagemProduto).toHaveBeenCalledWith(expect.anything(), cafe.id)
+      expect(wrapper.findComponent(CartaoPrecoLoja).props('produto')).toMatchObject({ ean: EAN_CAFE })
     })
   })
 })

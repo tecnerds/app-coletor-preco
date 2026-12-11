@@ -1,3 +1,5 @@
+import { PAGINA_INICIAL } from '~/utils/navegacao'
+
 const ROTAS_PUBLICAS = ['/login', '/cadastro']
 
 export default defineNuxtRouteMiddleware((to) => {
@@ -8,6 +10,6 @@ export default defineNuxtRouteMiddleware((to) => {
     return navigateTo({ path: '/login', query: { redirecionar: to.fullPath } })
   }
   if (estaLogado && publica) {
-    return navigateTo('/coletar')
+    return navigateTo(PAGINA_INICIAL)
   }
 })
