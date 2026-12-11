@@ -5,8 +5,9 @@ export default defineNuxtConfig({
   devServer: { port: 3001 },
   modules: ['vuetify-nuxt-module'],
   css: ['~/assets/css/global.css'],
-  routeRules: {
-    '/api/**': { proxy: `${process.env.API_URL ?? 'http://localhost:3000'}/**` },
+  runtimeConfig: {
+    // Destino do proxy /api (server/api/[...].ts). Em produção, pode ser trocado com NUXT_API_URL.
+    apiUrl: process.env.API_URL ?? 'http://localhost:3000',
   },
   app: {
     head: {
