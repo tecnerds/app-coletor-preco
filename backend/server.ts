@@ -1,4 +1,5 @@
-import { number } from 'zod';
+import { existsSync } from 'node:fs';
+import { loadEnvFile } from 'node:process';
 import { criarApp } from './index.js';
 //import { abrirBanco, ErroBancoDesatualizado } from './infraestrutura/banco.js';
 import { lerConfiguracao } from './infraestrutura/configuracao.js';
@@ -97,6 +98,7 @@ async function iniciarServidor(): Promise<void> {
 
 void iniciarServidor();
 */
+if (existsSync('.env')) loadEnvFile();
 const configuracao = lerConfiguracao();
 const porta = configuracao.porta;
 const server = criarApp().listen(porta, () => {

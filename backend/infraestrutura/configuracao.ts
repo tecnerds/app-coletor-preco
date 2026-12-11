@@ -1,6 +1,5 @@
-import { loadEnvFile } from "node:process";
 import { registrarLog } from './log.js';
-loadEnvFile();
+
 export interface Configuracao {
   porta: number;
   caminhoBanco: string;
