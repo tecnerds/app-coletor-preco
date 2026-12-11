@@ -1,6 +1,7 @@
+import { number } from 'zod';
 import { criarApp } from './index.js';
 //import { abrirBanco, ErroBancoDesatualizado } from './infraestrutura/banco.js';
-//import { lerConfiguracao } from './infraestrutura/configuracao.js';
+import { lerConfiguracao } from './infraestrutura/configuracao.js';
 //import { enviarAlertaWebhook } from './infraestrutura/alerta-webhook.js';
 //import { descreverErro, registrarLog } from './infraestrutura/log.js';
 //import { GerenciadorToken } from './infraestrutura/token.js';
@@ -96,7 +97,8 @@ async function iniciarServidor(): Promise<void> {
 
 void iniciarServidor();
 */
-
-const server = criarApp().listen(3000, () => {
-  console.log('Servidor iniciado na porta 3000');
+const configuracao = lerConfiguracao();
+const porta = configuracao.porta;
+const server = criarApp().listen(porta, () => {
+  console.log('Servidor iniciado na porta', porta);
 });
