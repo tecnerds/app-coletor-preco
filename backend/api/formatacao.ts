@@ -1,0 +1,93 @@
+import { formatarCentavos } from '../service/dinheiro.js';
+import { formatarMilesimos } from '../service/quantidade.js';
+import type {
+  ColetaDetalhada,
+  ColetaPreco,
+  ConsultaPreco,
+  Importacao,
+  ItemExtrato,
+  MovimentoEstoque,
+  SaldoProduto,
+  UltimoPrecoPorLoja,
+} from '../service/tipos.js';
+
+export function formatarColeta(coleta: ColetaPreco) {
+  return {
+    id: coleta.id,
+    produtoId: coleta.produtoId,
+    lojaId: coleta.lojaId,
+    preco: formatarCentavos(coleta.precoCentavos),
+    emPromocao: coleta.emPromocao,
+    coletadoEm: coleta.coletadoEm,
+    coletadoPor: coleta.coletadoPor,
+    criadoEm: coleta.criadoEm,
+  };
+}
+
+export function formatarColetaDetalhada(coleta: ColetaDetalhada) {
+  return { ...formatarColeta(coleta), produtoNome: coleta.produtoNome, lojaNome: coleta.lojaNome };
+}
+
+export function formatarUltimoPreco(ultimo: UltimoPrecoPorLoja) {
+  return {
+    lojaId: ultimo.lojaId,
+    lojaNome: ultimo.lojaNome,
+    lojaRede: ultimo.lojaRede,
+    preco: formatarCentavos(ultimo.precoCentavos),
+    emPromocao: ultimo.emPromocao,
+    coletadoEm: ultimo.coletadoEm,
+  };
+}
+
+export function formatarConsultaPreco(consulta: ConsultaPreco) {
+  return { produto: consulta.produto, precos: consulta.precos.map(formatarUltimoPreco) };
+}
+
+export function formatarMovimento(movimento: MovimentoEstoque) {
+  return {
+    id: movimento.id,
+    lojaId: movimento.lojaId,
+    produtoId: movimento.produtoId,
+    tipo: movimento.tipo,
+    quantidade: formatarMilesimos(movimento.quantidadeMilesimos),
+    quantidadeContada:
+      movimento.quantidadeContadaMilesimos === null ? null : formatarMilesimos(movimento.quantidadeContadaMilesimos),
+    custoUnitario: movimento.custoUnitarioCentavos === null ? null : formatarCentavos(movimento.custoUnitarioCentavos),
+    documento: movimento.documento,
+    data: movimento.data,
+    importacaoId: movimento.importacaoId,
+    registradoPor: movimento.registradoPor,
+    criadoEm: movimento.criadoEm,
+  };
+}
+
+export function formatarItemExtrato(item: ItemExtrato) {
+  return { ...formatarMovimento(item), saldoAcumulado: formatarMilesimos(item.saldoAcumuladoMilesimos) };
+}
+
+export function formatarSaldo(saldo: SaldoProduto) {
+  return {
+    produtoId: saldo.produtoId,
+    nome: saldo.nome,
+    ean: saldo.ean,
+    unidade: saldo.unidade,
+    codigoLoja: saldo.codigoLoja,
+    saldo: formatarMilesimos(saldo.saldoMilesimos),
+    ultimoMovimentoEm: saldo.ultimoMovimentoEm,
+    ultimoInventarioEm: saldo.ultimoInventarioEm,
+  };
+}
+
+// O hash do arquivo é interno e não sai na API.
+export function formatarImportacao(importacao: Importacao) {
+  return {
+    id: importacao.id,
+    origem: importacao.origem,
+    periodoInicio: importacao.periodoInicio,
+    periodoFim: importacao.periodoFim,
+    totalProdutos: importacao.totalProdutos,
+    totalVendas: importacao.totalVendas,
+    importadoPor: importacao.importadoPor,
+    criadoEm: importacao.criadoEm,
+  };
+}
