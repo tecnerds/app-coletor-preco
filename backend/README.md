@@ -37,6 +37,24 @@ O `.env` é opcional: sem ele, a API usa as variáveis do ambiente.
 | `npm run typecheck` | Checa os tipos de todo o projeto                     |
 | `npm run build`     | Compila para `dist/` e copia as migrações            |
 | `npm start`         | Sobe a versão compilada (`dist/server.js`)           |
+| `npm run importar:cadastro` | Importa os produtos ativos de um CSV do ERP (ver abaixo) |
+
+### Importar o cadastro de produtos (CSV do ERP)
+
+```bash
+npm run importar:cadastro -- dados/cadastroLimpo.csv --loja 1 --usuario 1             # só a prévia
+npm run importar:cadastro -- dados/cadastroLimpo.csv --loja 1 --usuario 1 --confirmar # grava
+```
+
+- Lê o CSV separado por `;`, em Windows-1252, e usa só as linhas com `ativo` = `S`.
+- As colunas usadas são `plu`, `nome`, `unidade`, `codigo_barra` e `ativo`.
+- O `plu` vira o código do produto na loja, completado com zeros até 6 dígitos (o Excel tira os zeros à esquerda).
+- Código de barras que não é EAN válido (como `7,89124E+12`, que o Excel gera) é descartado e o produto entra sem EAN.
+- As regras são as da importação de vendas:
+  - código já ligado na loja reaproveita o produto;
+  - tudo é gravado numa transação;
+  - o mesmo arquivo não é importado duas vezes.
+- A loja precisa ser própria. O banco é o mesmo da API (`CAMINHO_BANCO`).
 
 ## Docker
 
@@ -54,10 +72,11 @@ Para usar outras variáveis, passe `-e SEGREDO_JWT=...` ou `--env-file backend/.
 ```
 index.ts         criarApp (rotas e middlewares) e criarServicos (liga repositórios e serviços)
 server.ts        ponto de entrada: lê a configuração, abre o banco e sobe o HTTP
+importar-cadastro.ts  linha de comando: importa o CSV de cadastro do ERP (npm run importar:cadastro)
 api/             rotas Express, esquemas Zod, middlewares e OpenAPI
 service/         regras de negócio e portas (interfaces dos repositórios)
 repository/      implementação SQLite das portas
-infraestrutura/  banco, migrações, configuração, log, senha e token
+infraestrutura/  banco, migrações, configuração, log, senha, token e leitura do CSV de cadastro
 migracoes/       arquivos NNN-*.sql aplicados em ordem
 testes/          testes de API e de infraestrutura
 ```

@@ -32,7 +32,8 @@ Frontend Nuxt 4 + Vuetify 3 do Coletor de Preço, para o Safari do iPhone 17e e 
 | 3 | navegador | abrir `http://localhost:3001` | |
 
 - O `npm install` em `frontend/` roda `nuxt prepare` (script `postinstall`).
-- Em `routeRules`, `/api/**` é repassado para `${API_URL}/**`. `API_URL` vale `http://localhost:3000` por padrão. Como o navegador chama `/api` no mesmo host do Nuxt, não há CORS.
+- A rota `server/api/[...].ts` repassa `/api/**` para a API (`server/utils/proxy-api.ts`). O destino vem de `runtimeConfig.apiUrl`: `API_URL`, ou `http://localhost:3000` por padrão. Como o navegador chama `/api` no mesmo host do Nuxt, não há CORS.
+- O proxy remove os cabeçalhos de conexão da API (`Connection`, `Keep-Alive`). Com HTTPS o dev server usa HTTP/2, que recusa esses cabeçalhos.
 - Para apontar para outra API: `API_URL=http://outra-maquina:3000 npm run dev`.
 
 ## Scripts
@@ -41,6 +42,7 @@ Frontend Nuxt 4 + Vuetify 3 do Coletor de Preço, para o Safari do iPhone 17e e 
 |---|---|---|
 | `dev` | `nuxt dev` | Sobe o app em `localhost:3001` com recarga automática |
 | `dev:rede` | `nuxt dev --host 0.0.0.0` | Igual ao `dev`, mas aceita conexões da rede local (celular no mesmo Wi-Fi) |
+| `dev:https` | `nuxt dev --host 0.0.0.0 --https ...` | Igual ao `dev:rede`, em HTTPS com `certs/cert.pem` e `certs/key.pem` (câmera ao vivo no celular) |
 | `build` | `nuxt build` | Gera o build de produção (`.output/`) |
 | `preview` | `nuxt preview` | Roda o build localmente |
 | `postinstall` | `nuxt prepare` | Roda sozinho após `npm install` |
@@ -66,6 +68,7 @@ frontend/
 ├── middleware/           autenticacao.global.ts · loja-selecionada.ts
 ├── utils/                Funções puras (ean, preco, quantidade, erros, camera, navegacao...)
 ├── types/                api.ts (coleta, produtos, lojas) · estoque.ts (contrato de estoque e importação)
+├── server/               Proxy /api → API (api/[...].ts + utils/proxy-api.ts)
 ├── public/               manifest e ícones do PWA
 ├── scripts/              gerar-icones.mjs (npm run icones)
 └── tests/                unit/ · components/ · nuxt/ (ver "Testes")
@@ -169,36 +172,34 @@ npm run dev:rede
 
 ### Com HTTPS (câmera ao vivo)
 
-Por padrão o dev server roda em HTTP. Para a câmera ao vivo no iPhone é preciso HTTPS com certificado confiável. **Nada disso está configurado no `nuxt.config.ts`.** Siga os passos abaixo.
+Para a câmera ao vivo no iPhone é preciso HTTPS com certificado confiável. O script `dev:https` sobe o Nuxt em HTTPS usando os arquivos de `certs/`. A API continua em HTTP no próprio Mac, porque só o Nuxt fala com o celular.
 
-#### 1. Gerar o certificado (no Mac)
+#### 1. Gerar o certificado (no Mac, uma vez)
 
 ```bash
-brew install mkcert && mkcert -install
-mkdir -p frontend/certs && cd frontend/certs
-mkcert <IP-do-Mac> localhost
+brew install mkcert
+mkcert -install   # opcional: faz o navegador do Mac confiar no certificado (pede a senha)
+cd frontend && mkdir -p certs
+mkcert -cert-file certs/cert.pem -key-file certs/key.pem <IP-do-Mac> localhost
 ```
 
-- Os arquivos gerados são `<IP-do-Mac>+1.pem` e `<IP-do-Mac>+1-key.pem`. A pasta `certs/` já está no `.gitignore`.
+- A pasta `certs/` já está no `.gitignore`. Se o IP do Mac mudar, gere o certificado de novo.
 
-#### 2. Ativar HTTPS no `devServer` (opcional, manual)
-
-Exemplo para o `nuxt.config.ts` (use `readFileSync` do `node:fs` para ler os arquivos):
-
-```ts
-devServer: {
-  host: '0.0.0.0',
-  port: 3001,
-  https: { key: /* conteúdo de certs/<IP-do-Mac>+1-key.pem */, cert: /* conteúdo de certs/<IP-do-Mac>+1.pem */ },
-},
-```
-
-#### 3. Instalar o certificado no iPhone
+#### 2. Instalar a CA do mkcert no iPhone (uma vez)
 
 1. Envie o `rootCA.pem` (pasta de `mkcert -CAROOT`) por AirDrop e instale o perfil em **Ajustes › Geral › VPN e Gerenciamento de Dispositivo**.
 2. Ative a confiança em **Ajustes › Geral › Sobre › Ajustes de Confiança de Certificado**.
-3. Suba a API (`npm run dev` em `backend/`) e o Nuxt (`npm run dev` em `frontend/`).
-4. No Safari, abra `https://<IP-do-Mac>:3001`.
+
+#### 3. Subir e abrir
+
+```bash
+# backend/: API
+npm run dev
+# frontend/: Nuxt em HTTPS, aceitando conexões da rede
+npm run dev:https
+```
+
+- No Safari, abra `https://<IP-do-Mac>:3001`.
 
 ### Checklist no iPhone (Safari iOS)
 
@@ -243,13 +244,12 @@ npm run typecheck     # nuxt typecheck (vue-tsc)
 ## Produção
 
 ```bash
-# API_URL entra no build (as regras de proxy são geradas nele)
-API_URL=http://<host-da-api>:3000 npm run build
+npm run build
 # PORT do Nitro: o padrão é 3000, o mesmo da API
-PORT=3001 node .output/server/index.mjs
+NUXT_API_URL=http://<host-da-api>:3000 PORT=3001 node .output/server/index.mjs
 ```
 
-- `API_URL` é lida pelo `routeRules` do `nuxt.config.ts`. Como as regras de proxy são geradas no build, defina `API_URL` no `npm run build`, e confirme que `/api/health` responde pelo app.
+- O destino do proxy é `runtimeConfig.apiUrl`. Ele pode ser trocado na hora de rodar com `NUXT_API_URL`, sem refazer o build (ou fixado no build com `API_URL`). Confirme que `/api/health` responde pelo app.
 - Não use `nuxt generate`: ele gera HTML estático e perde o proxy de `/api`.
 - O HTTPS fica num proxy reverso na frente do Node (não há HTTPS no próprio servidor).
 - Para mudar a porta, use a variável `PORT` do Nitro (padrão `3000`). Se a API estiver na mesma máquina, use outra porta.
