@@ -1,0 +1,255 @@
+# Coletor de Preço: frontend
+
+Frontend Nuxt 4 + Vuetify 3 do Coletor de Preço, para o Safari do iPhone 17e e para notebook. A API fica na raiz do repositório.
+
+## Stack
+
+| Item | Versão (`package.json`) | Instalada (`package-lock.json`) |
+|---|---|---|
+| Nuxt | `^4.7.1` | 4.7.1 |
+| Vue | `^3.5.46` | 3.5.46 |
+| Vue Router | `^5.6.0` | 5.6.0 |
+| Vuetify | `^3.13.8` | 3.13.8 |
+| vuetify-nuxt-module | `^1.0.0-rc.7` | 1.0.0-rc.7 |
+| @mdi/js | `^7.4.47` | 7.4.47 |
+| vue-qrcode-reader | `^5.7.3` | 5.7.3 |
+| zxing-wasm | `1.1.3` (fixa) | 1.1.3 |
+| TypeScript | `~5.9.3` | 5.9.3 |
+| vue-tsc | `^3.3.14` | 3.3.14 |
+| Vitest | `^5.1.2` | 5.1.2 |
+| @nuxt/test-utils | `^4.4.0` | 4.4.0 |
+| @vue/test-utils | `^2.6.0` | 2.6.0 |
+| happy-dom | `^21.0.4` | 21.0.4 |
+
+> O TypeScript aqui é a 5.9 porque o `vue-tsc` não funciona com o TypeScript 7, que é o usado no backend.
+
+## Como rodar em desenvolvimento
+
+| Ordem | Onde | Comando | Porta |
+|---|---|---|---|
+| 1 | raiz (API) | `npm install` e `npm run dev` | 3000 |
+| 2 | `web/` | `npm install` e `npm run dev` | 3001 |
+| 3 | navegador | abrir `http://localhost:3001` | |
+
+- O `npm install` em `web/` roda `nuxt prepare` (script `postinstall`).
+- Em `routeRules`, `/api/**` é repassado para `${API_URL}/**`. `API_URL` vale `http://localhost:3000` por padrão. Como o navegador chama `/api` no mesmo host do Nuxt, não há CORS.
+- Para apontar para outra API: `API_URL=http://outra-maquina:3000 npm run dev`.
+
+## Scripts
+
+| Script | Comando | Função |
+|---|---|---|
+| `dev` | `nuxt dev` | Sobe o app em `localhost:3001` com recarga automática |
+| `dev:rede` | `nuxt dev --host 0.0.0.0` | Igual ao `dev`, mas aceita conexões da rede local (celular no mesmo Wi-Fi) |
+| `build` | `nuxt build` | Gera o build de produção (`.output/`) |
+| `preview` | `nuxt preview` | Roda o build localmente |
+| `postinstall` | `nuxt prepare` | Roda sozinho após `npm install` |
+| `test` | `vitest run` | Roda os projetos `unit` e `nuxt` uma vez |
+| `test:watch` | `vitest` | Testes em modo watch |
+| `typecheck` | `nuxt typecheck` | Checa os tipos com `vue-tsc` |
+| `icones` | `node scripts/gerar-icones.mjs` | Gera os PNGs de `public/icones/` |
+
+## Estrutura de `app/`
+
+```
+app/
+├── app.vue               Raiz: v-app + NuxtLayout + NuxtPage
+├── assets/css/global.css Estilos globais
+├── layouts/              default.vue (menu) · autenticacao.vue (login e cadastro)
+├── pages/                Telas (roteadas pelo nome do arquivo)
+├── components/           Apresentação: formulários, cartões, leitor de código
+├── composables/          Estado e regras (useColeta, useEstoque, useInventario, useImportacao...)
+├── servicos/             Chamadas HTTP (recebem o $api); estoque.ts, movimentos.ts e importacao.ts no estoque
+├── plugins/              01.sessao.ts (cookies ↔ estado) · 02.api.ts ($api)
+├── middleware/           autenticacao.global.ts · loja-selecionada.ts
+├── utils/                Funções puras (ean, preco, quantidade, erros, camera, navegacao...)
+└── types/                api.ts (coleta, produtos, lojas) · estoque.ts (contrato de estoque e importação)
+```
+
+| Pasta | Responsabilidade |
+|---|---|
+| `pages/`, `components/` | Só apresentação. Sem regra de negócio e sem `fetch` |
+| `composables/` | Lógica e estado da tela (ex.: a máquina de estados de `useColeta`) |
+| `servicos/` | Chamadas HTTP, sem estado. Recebem o `$api` como parâmetro |
+| `utils/` | Funções puras, sem Vue e sem Nuxt |
+| `plugins/` | Inicialização: restaura a sessão e cria o cliente `$api` |
+| `middleware/` | Proteção de rotas e redirecionamentos |
+
+### Sessão
+
+- O token (`useTokenAcesso`) e a loja atual (`useLojaAtual`) ficam em `useState`, definidos em `composables/useSessao.ts`. É a fonte síncrona usada no app inteiro.
+- O plugin `plugins/01.sessao.ts` cria os cookies `token_acesso` (8 h) e `loja_atual` (30 dias), copia os valores para o `useState` e grava de volta a cada mudança. Os cookies só servem para sobreviver a recargas.
+- O motivo: os refs de `useCookie` criados dentro de componentes não são compartilhados de forma síncrona. Por isso o `useCookie` fica só no plugin.
+- O plugin `02.api.ts` cria o `$api` com o `Authorization: Bearer` e, em um `401` fora de `/auth/login` e `/auth/cadastro`, limpa a sessão e leva para `/login?expirou=1`.
+
+## Telas
+
+| Rota | Layout | O que faz |
+|---|---|---|
+| `/login` | autenticacao | Entra com e-mail e senha. Aceita `?redirecionar=` e `?expirou=1` |
+| `/cadastro` | autenticacao | Cria conta e entra logo em seguida |
+| `/loja` | default | Lista as lojas, filtra e escolhe a loja atual. "Nova loja" cria uma |
+| `/coletar` | default | Tela principal da coleta (exige loja escolhida) |
+| `/consultar` | default | Consulta de preço: bipar (câmera, leitor USB ou digitação) mostra o produto e o último preço em cada loja, o menor em destaque e a loja atual marcada. Não registra coleta e não exige loja escolhida |
+| `/produtos` | default | Busca produtos por nome ou marca. "Buscar por código" abre a busca por EAN |
+| `/produtos/[id]` | default | Dados do produto e último preço em cada loja, com o mais barato em destaque |
+| `/historico` | default | Lista paginada das coletas ("Carregar mais"). Switch "Só a loja atual" |
+| `/perfil` | default | Nome, e-mail, loja atual (com "Trocar") e "Sair" |
+| `/estoque` | default | Saldos da loja própria atual, com busca e filtros (negativos, zerados). Botões para Entrada, Inventário e Importar vendas. Se a loja não for própria, oferece marcá-la |
+| `/estoque/[produtoId]` | default | Extrato do produto: movimentos com saldo acumulado ("Carregar mais") |
+| `/estoque/entrada` | default | Registra compra: busca o produto por EAN (bipar, digitar ou leitor USB) ou por nome, depois quantidade, custo e documento |
+| `/estoque/inventario` | default | Contagem contínua: bipar, informar a quantidade contada e salvar. Mostra o saldo do sistema e a diferença antes de salvar |
+| `/estoque/importar` | default | Importa o JSON de vendas: prévia com totais e conflitos, confirmação só sem conflitos, e histórico de importações |
+| `/` | | Redireciona para `/coletar` |
+
+Estoque e importação só funcionam em **loja própria**. A marcação é feita no cadastro da loja (checkbox "Loja própria") ou pela tela `/estoque`, e aparece como chip "Própria" na lista de `/loja`.
+
+### Fluxo de coleta (`/coletar`)
+
+```
+bipar ou digitar o EAN → produto encontrado (mostra o cartão e o preço)
+                       → produto não encontrado (cadastro rápido) → preço → salvar
+```
+
+- **Celular:** o botão "Escanear código" abre o leitor em tela cheia. "Digitar o código" mostra o campo manual.
+- **Notebook:** o campo de EAN já abre em foco. Ele aceita leitor USB/Bluetooth, que funciona como teclado: digita o código e manda Enter. Enter dispara a busca. "Usar webcam" é a opção secundária.
+- Depois de salvar, o app mostra "Preço salvo". No notebook o foco volta ao EAN. No celular a câmera só reabre por toque, por causa do iOS.
+- A coleta é enviada sem `coletadoEm`: a data é definida pelo servidor.
+
+### Consulta de preço (`/consultar`)
+
+```
+bipar ou digitar o EAN → produto e preços por loja (uma chamada: GET /produtos/ean/:ean/precos)
+                       → produto não cadastrado → atalho "Cadastrar na coleta"
+```
+
+- Os controles de leitura continuam na tela: o próximo código substitui o resultado, sem voltar de tela. No notebook o campo de EAN fica em foco para o leitor USB.
+- `useConsultaPreco` descarta respostas atrasadas: ao bipar vários códigos em sequência, só vale o último.
+- "Coletar preço deste produto" leva a `/coletar?ean=` (que exige loja escolhida).
+
+## Layout responsivo
+
+| Largura | Layout |
+|---|---|
+| menor que 960px (`mobileBreakpoint: 'md'`) | barra inferior (`v-bottom-navigation`) e diálogos em tela cheia |
+| 960px ou mais | menu lateral permanente (`v-navigation-drawer`) e diálogos modais |
+
+- A safe-area do iPhone (notch e indicador de início) é medida por `composables/useAreaSegura.ts`, que lê `env(safe-area-inset-*)` por meio de uma sonda no DOM. O layout `default.vue` usa esses valores na barra superior e na inferior.
+- O menu tem 5 itens: Coletar, Estoque, Produtos, Histórico e Perfil. Eles ficam em `utils/navegacao.ts` e valem para as duas barras.
+
+## Leitor de código de barras
+
+- Componente `components/LeitorCodigoBarras.vue`, com `vue-qrcode-reader`.
+- Formatos: EAN-13, EAN-8, UPC-A e UPC-E. Câmera traseira (`facingMode: 'environment'`).
+- O wasm do zxing é servido pelo próprio app (import `?url` com `setZXingModuleOverrides`), não pela CDN da biblioteca.
+- O `zxing-wasm` está fixado em `1.1.3`, a mesma versão que o `barcode-detector` 2.2.2 (dependência do `vue-qrcode-reader`) usa. **Atualize os dois juntos.**
+- A câmera ao vivo exige contexto seguro (HTTPS ou `localhost`). Erros de permissão, de câmera ausente ou de contexto inseguro viram mensagem em `utils/camera.ts`.
+- **Modo foto:** sem contexto seguro (`cameraAoVivoDisponivel()` em `utils/camera.ts`), ou se a câmera ao vivo falhar, o leitor mostra "Fotografar o código". É um `<input type="file" capture="environment">` (`QrcodeCapture`): o iPhone abre a câmera, a foto é lida pelo mesmo zxing-wasm e não precisa de HTTPS. Foto sem código mostra um aviso para tentar de novo.
+
+## Testando no iPhone pela rede local
+
+### Sem HTTPS (modo foto)
+
+```bash
+# raiz: API
+npm run dev
+# web/: Nuxt aceitando conexões da rede
+npm run dev:rede
+```
+
+- No iPhone, no mesmo Wi-Fi, abra `http://<IP-do-Mac>:3001`. O IP sai de `ipconfig getifaddr en0`.
+- Só a porta 3001 precisa estar acessível: o Nuxt repassa `/api` para a API no próprio Mac.
+- A câmera funciona no **modo foto** ("Fotografar o código"). A câmera ao vivo continua exigindo HTTPS, que é regra do navegador.
+- Se o macOS perguntar se o `node` pode receber conexões, permita.
+
+### Com HTTPS (câmera ao vivo)
+
+Por padrão o dev server roda em HTTP. Para a câmera ao vivo no iPhone é preciso HTTPS com certificado confiável. **Nada disso está configurado no `nuxt.config.ts`.** Siga os passos abaixo.
+
+#### 1. Gerar o certificado (no Mac)
+
+```bash
+brew install mkcert && mkcert -install
+mkdir -p web/certs && cd web/certs
+mkcert <IP-do-Mac> localhost
+```
+
+- Os arquivos gerados são `<IP-do-Mac>+1.pem` e `<IP-do-Mac>+1-key.pem`. A pasta `certs/` já está no `.gitignore`.
+
+#### 2. Ativar HTTPS no `devServer` (opcional, manual)
+
+Exemplo para o `nuxt.config.ts` (use `readFileSync` do `node:fs` para ler os arquivos):
+
+```ts
+devServer: {
+  host: '0.0.0.0',
+  port: 3001,
+  https: { key: /* conteúdo de certs/<IP-do-Mac>+1-key.pem */, cert: /* conteúdo de certs/<IP-do-Mac>+1.pem */ },
+},
+```
+
+#### 3. Instalar o certificado no iPhone
+
+1. Envie o `rootCA.pem` (pasta de `mkcert -CAROOT`) por AirDrop e instale o perfil em **Ajustes › Geral › VPN e Gerenciamento de Dispositivo**.
+2. Ative a confiança em **Ajustes › Geral › Sobre › Ajustes de Confiança de Certificado**.
+3. Suba a API (`npm run dev` na raiz) e o Nuxt (`npm run dev` em `web/`).
+4. No Safari, abra `https://<IP-do-Mac>:3001`.
+
+### Checklist no iPhone (Safari iOS)
+
+- [ ] **Câmera:** pede permissão; usa a traseira; lê EAN-13, EAN-8 e UPC; com permissão negada, leva ao campo manual; abrir e fechar o leitor várias vezes funciona.
+- [ ] **Teclado:** teclado decimal no preço e numérico no EAN; sem zoom automático; o botão "Salvar" não fica coberto.
+- [ ] **Safe-area:** a barra inferior não fica sob o indicador de início, e o topo não fica sob o notch.
+- [ ] **Uma mão:** o fluxo de coleta inteiro é alcançável com o polegar.
+- [ ] **Sessão expirada:** volta ao login com o aviso e, depois de entrar, retorna à rota original.
+- [ ] **PWA:** "Adicionar à Tela de Início" abre em modo standalone; é preciso entrar de novo; a câmera funciona nesse modo.
+- [ ] **Fluxo completo:** bipar → produto novo → cadastrar → preço → salvar → próximo item.
+
+### Checklist no notebook (Chrome e Safari do macOS; 1366×768 e 1920×1080)
+
+- [ ] **Layout:** menu lateral visível; conteúdo centralizado; detalhe do produto em duas colunas; diálogos modais.
+- [ ] **Teclado:** o campo de EAN abre em foco; digitar e dar Enter busca; Tab segue uma ordem lógica; depois de salvar, o foco volta ao EAN.
+- [ ] **Leitor USB** (se houver): ler o código preenche e busca sozinho.
+- [ ] **Webcam:** funciona em `http://localhost:3001`.
+- [ ] **Largura menor que 960px:** o layout troca para o de celular sem quebrar.
+
+## PWA
+
+- Só `public/manifest.webmanifest`, os ícones de `public/icones/` (192, 512 e `apple-touch-icon` de 180) e as metas `apple-mobile-web-app-*` em `nuxt.config.ts`.
+- **Não há service worker e não há modo offline.**
+- Os ícones são gerados por `npm run icones`, sem dependências extras.
+- Depois de "Adicionar à Tela de Início", é preciso entrar de novo: o armazenamento do app instalado é separado do Safari.
+
+## Testes
+
+```bash
+npm test              # roda os projetos unit e nuxt
+npm run test:watch    # modo watch
+npm run typecheck     # nuxt typecheck (vue-tsc)
+```
+
+| Projeto Vitest | Onde ficam | Ambiente |
+|---|---|---|
+| `unit` | `tests/unit/`: utils, serviços, camera, navegação, PWA | node |
+| `nuxt` | `tests/components/` (componentes e páginas) e `tests/nuxt/` (composables, middleware, plugins, fumaça) | Nuxt + happy-dom |
+
+- A configuração está em `vitest.config.ts`. O setup do happy-dom está em `tests/setup/happy-dom.ts`.
+
+## Produção
+
+```bash
+# API_URL entra no build (as regras de proxy são geradas nele)
+API_URL=http://<host-da-api>:3000 npm run build
+# PORT do Nitro: o padrão é 3000, o mesmo da API
+PORT=3001 node .output/server/index.mjs
+```
+
+- `API_URL` é lida pelo `routeRules` do `nuxt.config.ts`. Como as regras de proxy são geradas no build, defina `API_URL` no `npm run build`, e confirme que `/api/saude` responde pelo app.
+- Não use `nuxt generate`: ele gera HTML estático e perde o proxy de `/api`.
+- O HTTPS fica num proxy reverso na frente do Node (não há HTTPS no próprio servidor).
+- Para mudar a porta, use a variável `PORT` do Nitro (padrão `3000`). Se a API estiver na mesma máquina, use outra porta.
+
+## Referências
+
+- Decisões e plano completo: [`docs/plano-frontend.md`](../docs/plano-frontend.md)
+- API: [`README.md`](../README.md)

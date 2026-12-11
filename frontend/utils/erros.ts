@@ -1,0 +1,26 @@
+export interface ErroTraduzido {
+  status: number | null
+  mensagem: string
+  campos: Record<string, string>
+}
+
+interface ErroFetch {
+  status?: number
+  statusCode?: number
+  data?: { erro?: string; detalhes?: { campo: string; mensagem: string }[] }
+}
+
+/** Converte um erro do $fetch (ofetch) em status, mensagem para o usuário e erros por campo. */
+export function traduzirErroApi(erro: unknown): ErroTraduzido {
+  const e = (typeof erro === 'object' && erro !== null ? erro : {}) as ErroFetch
+  const status = e.status ?? e.statusCode ?? null
+  if (status === null) {
+    return { status: null, mensagem: 'Sem conexão com o servidor. Tente de novo.', campos: {} }
+  }
+  if (status >= 500) {
+    return { status, mensagem: 'Erro no servidor. Tente de novo.', campos: {} }
+  }
+  const campos: Record<string, string> = {}
+  for (const detalhe of e.data?.detalhes ?? []) campos[detalhe.campo] = detalhe.mensagem
+  return { status, mensagem: e.data?.erro ?? 'Erro inesperado.', campos }
+}

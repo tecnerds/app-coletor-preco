@@ -1,0 +1,65 @@
+/* Evita o zoom automático do Safari no iOS ao focar campos. */
+input,
+select,
+textarea,
+.v-field__input {
+  font-size: 16px !important;
+}
+
+/* Foco visível para quem navega pelo teclado (notebook). */
+:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
+}
+
+/* Textos secundários com contraste AA sobre o fundo. */
+.text-medium-emphasis {
+  --v-medium-emphasis-opacity: 0.74;
+}
+
+/* Fundo levemente cinza deixa os cartões (com borda) se destacarem. */
+.v-application {
+  background: rgb(var(--v-theme-background));
+}
+
+/* Alvos de toque de 44 px nos itens de lista e botões de texto. */
+.v-list-item {
+  min-height: 56px;
+}
+.v-btn--size-default,
+.v-btn--size-small {
+  min-height: 44px;
+}
+
+/*
+ * Botão principal de um formulário: no celular fica colado acima da barra inferior,
+ * ao alcance do polegar, sem ser coberto pelo teclado ou pela área segura.
+ */
+.barra-acao {
+  padding-block: 8px;
+}
+@media (max-width: 959.98px) {
+  .barra-acao {
+    position: sticky;
+    bottom: calc(56px + env(safe-area-inset-bottom));
+    z-index: 5;
+    margin-inline: -12px;
+    padding-inline: 12px;
+    background: rgb(var(--v-theme-background));
+    border-top: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
+  }
+}
+
+/* Listas e tabelas mais densas em telas largas. */
+@media (min-width: 1280px) {
+  .v-list-item {
+    min-height: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
