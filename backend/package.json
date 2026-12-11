@@ -2,15 +2,14 @@
   "name": "coletor-preco",
   "version": "1.0.0",
   "description": "API MVP para coleta manual de preços em lojas",
-  "main": "dist/servidor.js",
+  "main": "dist/server.js",
   "scripts": {
     "test": "vitest run",
     "dev": "tsx watch ./server.ts",
-    "build": "tsc -p tsconfig.build.json",
-    "start": "node dist/servidor.js",
+    "build": "tsc -p tsconfig.build.json && cp -R migracoes dist/",
+    "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test:watch": "vitest",
-    "db:migrar": "tsx src/migrar.ts"
+    "test:watch": "vitest"
   },
   "author": "",
   "license": "ISC",
