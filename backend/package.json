@@ -9,6 +9,7 @@
     "build": "tsc -p tsconfig.build.json && cp -R migracoes dist/",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
+    "importar:cadastro": "tsx importar-cadastro.ts",
     "test:watch": "vitest"
   },
   "author": "",
