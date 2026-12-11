@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import EntradaPagina from '~/pages/estoque/entrada.vue'
 import * as produtos from '~/servicos/produtos'
@@ -39,7 +39,7 @@ const saldo = (extra = {}) => ({
   saldo: '4.000', ultimoMovimentoEm: null, ultimoInventarioEm: null, ...extra,
 })
 
-type Wrapper = Awaited<ReturnType<typeof mountSuspended>>
+type Wrapper = VueWrapper
 
 async function montar(mobile: boolean) {
   tela.mobile = mobile
@@ -122,7 +122,7 @@ describe('página /estoque/entrada', () => {
     const wrapper = await montar(false)
     await digitarEan(wrapper, EAN)
     expect(wrapper.find('.v-alert').text()).toContain('Estoque só existe para loja própria')
-    expect(wrapper.find('.v-alert').findAllComponents({ name: 'VBtn' }).some((b) => b.props('to') === '/estoque')).toBe(true)
+    expect(wrapper.find('.v-alert').findAllComponents({ name: 'VBtn' }).some((b: VueWrapper<any>) => b.props('to') === '/estoque')).toBe(true)
   })
 
   it('celular: Escanear código e Digitar o código, sem o campo de EAN', async () => {

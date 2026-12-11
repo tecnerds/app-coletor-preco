@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import ColetarPagina from '~/pages/coletar.vue'
 import LeitorCodigoBarras from '~/components/LeitorCodigoBarras.vue'
@@ -27,10 +27,10 @@ vi.mock('vue-qrcode-reader', async () => {
 vi.mock('zxing-wasm/reader/zxing_reader.wasm?url', () => ({ default: '/x.wasm' }))
 
 const EAN = '7891000100103'
-const produto = { id: 7, ean: EAN, nome: 'Leite integral', marca: 'Marca X', unidade: 'L', criadoEm: '2026-01-01T00:00:00.000Z' }
+const produto = { id: 7, ean: EAN, ncm: null, nome: 'Leite integral', marca: 'Marca X', unidade: 'L', criadoEm: '2026-01-01T00:00:00.000Z' }
 const erroHttp = (status: number) => ({ status, data: { erro: 'x' } })
 
-type Wrapper = Awaited<ReturnType<typeof mountSuspended>>
+type Wrapper = VueWrapper
 
 async function montar(mobile: boolean) {
   tela.mobile = mobile

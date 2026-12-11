@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import ConsultarPagina from '~/pages/consultar.vue'
 import CartaoUltimoPreco from '~/components/CartaoUltimoPreco.vue'
@@ -43,7 +43,7 @@ const consulta = {
 }
 const erroHttp = (status: number) => ({ status, data: { erro: 'x' } })
 
-type Wrapper = Awaited<ReturnType<typeof mountSuspended>>
+type Wrapper = VueWrapper
 
 async function montar(mobile: boolean) {
   tela.mobile = mobile

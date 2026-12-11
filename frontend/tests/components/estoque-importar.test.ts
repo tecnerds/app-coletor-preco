@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import ImportarPagina from '~/pages/estoque/importar.vue'
 import * as importacao from '~/servicos/importacao'
@@ -29,7 +29,7 @@ const historico = [{
   totalProdutos: 120, totalVendas: 200, importadoPor: 1, criadoEm: '2026-09-01T10:00:00.000Z',
 }]
 
-type Wrapper = Awaited<ReturnType<typeof mountSuspended>>
+type Wrapper = VueWrapper
 
 async function montar() {
   useTokenAcesso().value = 'token'
@@ -132,6 +132,6 @@ describe('página /estoque/importar', () => {
     vi.mocked(importacao.listarImportacoes).mockRejectedValue({ status: 422, data: { erro: 'Estoque só existe para loja própria' } })
     const wrapper = await montar()
     expect(wrapper.find('.v-alert').text()).toContain('Estoque só existe para loja própria')
-    expect(wrapper.find('.v-alert').findAllComponents({ name: 'VBtn' }).some((b) => b.props('to') === '/estoque')).toBe(true)
+    expect(wrapper.find('.v-alert').findAllComponents({ name: 'VBtn' }).some((b: VueWrapper<any>) => b.props('to') === '/estoque')).toBe(true)
   })
 })

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { filtrarLojas } from '../../utils/lojas'
 import type { Loja } from '../../types/api'
 
-const base = { endereco: null, criadoEm: '2026-01-01T00:00:00.000Z' }
+const base = { endereco: null, propria: false, criadoEm: '2026-01-01T00:00:00.000Z' }
 const lojas: Loja[] = [
   { id: 1, nome: 'Mercado Central', rede: 'Rede Azul', cidade: 'São Paulo', ...base },
   { id: 2, nome: 'Atacadão', rede: null, cidade: 'Campinas', ...base },
