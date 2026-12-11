@@ -51,11 +51,6 @@ export function lerVersao(banco: DatabaseSync): number {
   return (banco.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
 }
 
-/** Banco recém-criado: nenhuma tabela, índice ou view. */
-export function bancoVazio(banco: DatabaseSync): boolean {
-  return (banco.prepare('SELECT count(*) AS n FROM sqlite_master').get() as { n: number }).n === 0;
-}
-
 function lerMigracoes(pasta: URL | string): Migracao[] {
   const base = typeof pasta === 'string' ? pathToFileURL(pasta.endsWith('/') ? pasta : `${pasta}/`) : pasta;
   return readdirSync(base)
