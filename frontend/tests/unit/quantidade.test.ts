@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatarQuantidade, normalizarQuantidade } from '../../app/utils/quantidade'
+import { formatarQuantidade, normalizarQuantidade } from '../../utils/quantidade'
 
 describe('normalizarQuantidade', () => {
   it.each([

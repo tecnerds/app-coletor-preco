@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { destinoSeguro } from '../../app/utils/redirecionamento'
+import { destinoSeguro } from '../../utils/redirecionamento'
 
 describe('destinoSeguro', () => {
   it('aceita caminho interno', () => {

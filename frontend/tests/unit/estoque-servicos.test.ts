@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { atualizarLoja } from '../../app/servicos/lojas'
-import { listarSaldos, obterExtrato, obterSaldo } from '../../app/servicos/estoque'
+import { atualizarLoja } from '../../servicos/lojas'
+import { listarSaldos, obterExtrato, obterSaldo } from '../../servicos/estoque'
 
 const api = vi.fn()
 const clienteApi = api as never

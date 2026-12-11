@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { formatarDataHora, formatarDataRelativa } from '../../app/utils/datas'
+import { formatarDataHora, formatarDataRelativa } from '../../utils/datas'
 
 beforeAll(() => {
   process.env.TZ = 'America/Sao_Paulo'

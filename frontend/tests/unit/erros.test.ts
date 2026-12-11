@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { traduzirErroApi } from '../../app/utils/erros'
+import { traduzirErroApi } from '../../utils/erros'
 
 describe('traduzirErroApi', () => {
   it('usa o erro do corpo e mapeia detalhes em campos', () => {

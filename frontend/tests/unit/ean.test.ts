@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { eanValido } from '../../app/utils/ean'
+import { eanValido } from '../../utils/ean'
 
 describe('eanValido', () => {
   it.each(['96385074', '036000291452', '7891000100103', '10012345678902'])(

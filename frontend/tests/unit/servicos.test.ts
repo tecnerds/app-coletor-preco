@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { cadastrar, entrar, obterPerfil } from '../../app/servicos/autenticacao'
-import { criarLoja, listarLojas, obterLoja } from '../../app/servicos/lojas'
+import { cadastrar, entrar, obterPerfil } from '../../servicos/autenticacao'
+import { criarLoja, listarLojas, obterLoja } from '../../servicos/lojas'
 import {
   buscarProdutoPorEan,
   buscarProdutos,
@@ -8,8 +8,8 @@ import {
   criarProduto,
   listarUltimosPrecos,
   obterProduto,
-} from '../../app/servicos/produtos'
-import { criarColeta, listarColetas } from '../../app/servicos/coletas'
+} from '../../servicos/produtos'
+import { criarColeta, listarColetas } from '../../servicos/coletas'
 
 const api = vi.fn()
 const clienteApi = api as never

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatarPreco, normalizarPreco } from '../../app/utils/preco'
+import { formatarPreco, normalizarPreco } from '../../utils/preco'
 
 describe('normalizarPreco', () => {
   it.each([

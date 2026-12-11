@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { itensNavegacao } from '../../app/utils/navegacao'
+import { itensNavegacao } from '../../utils/navegacao'
 
 describe('itensNavegacao', () => {
   it('lista as seis seções na ordem, com Consultar logo depois de Coletar', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { filtrarLojas } from '../../app/utils/lojas'
-import type { Loja } from '../../app/types/api'
+import { filtrarLojas } from '../../utils/lojas'
+import type { Loja } from '../../types/api'
 
 const base = { endereco: null, criadoEm: '2026-01-01T00:00:00.000Z' }
 const lojas: Loja[] = [

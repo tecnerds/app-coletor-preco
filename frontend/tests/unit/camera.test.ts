@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cameraAoVivoDisponivel, mensagemErroCamera } from '../../app/utils/camera'
+import { cameraAoVivoDisponivel, mensagemErroCamera } from '../../utils/camera'
 
 const erroComNome = (name: string) => Object.assign(new Error('x'), { name })
 
