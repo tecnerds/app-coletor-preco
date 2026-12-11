@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "nuxt dev",
     "dev:rede": "nuxt dev --host 0.0.0.0",
+    "dev:https": "nuxt dev --host 0.0.0.0 --https --https.cert certs/cert.pem --https.key certs/key.pem",
     "build": "nuxt build",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
