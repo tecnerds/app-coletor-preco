@@ -1,23 +1,23 @@
 # Coletor de Preço: frontend
 
-Frontend Nuxt 4 + Vuetify 3 do Coletor de Preço, para o Safari do iPhone 17e e para notebook. A API fica na raiz do repositório.
+Frontend Nuxt 4 + Vuetify 3 do Coletor de Preço, para o Safari do iPhone 17e e para notebook. A API fica em [`../backend`](../backend/README.md).
 
 ## Stack
 
 | Item | Versão (`package.json`) | Instalada (`package-lock.json`) |
 |---|---|---|
 | Nuxt | `^4.7.1` | 4.7.1 |
-| Vue | `^3.5.46` | 3.5.46 |
-| Vue Router | `^5.6.0` | 5.6.0 |
+| Vue | `^3.5.46` | 3.5.47 |
+| Vue Router | `^5.6.0` | 5.7.0 |
 | Vuetify | `^3.13.8` | 3.13.8 |
-| vuetify-nuxt-module | `^1.0.0-rc.7` | 1.0.0-rc.7 |
+| vuetify-nuxt-module | `^1.0.0-rc.7` | 1.0.0-rc.8 |
 | @mdi/js | `^7.4.47` | 7.4.47 |
 | vue-qrcode-reader | `^5.7.3` | 5.7.3 |
 | zxing-wasm | `1.1.3` (fixa) | 1.1.3 |
 | TypeScript | `~5.9.3` | 5.9.3 |
-| vue-tsc | `^3.3.14` | 3.3.14 |
+| vue-tsc | `^3.3.14` | 3.4.1 |
 | Vitest | `^5.1.2` | 5.1.2 |
-| @nuxt/test-utils | `^4.4.0` | 4.4.0 |
+| @nuxt/test-utils | `^4.4.0` | 4.5.0 |
 | @vue/test-utils | `^2.6.0` | 2.6.0 |
 | happy-dom | `^21.0.4` | 21.0.4 |
 
@@ -27,11 +27,11 @@ Frontend Nuxt 4 + Vuetify 3 do Coletor de Preço, para o Safari do iPhone 17e e 
 
 | Ordem | Onde | Comando | Porta |
 |---|---|---|---|
-| 1 | raiz (API) | `npm install` e `npm run dev` | 3000 |
-| 2 | `web/` | `npm install` e `npm run dev` | 3001 |
+| 1 | `backend/` (API, com `PORTA=3000` no `.env`) | `npm install` e `npm run dev` | 3000 |
+| 2 | `frontend/` | `npm install` e `npm run dev` | 3001 |
 | 3 | navegador | abrir `http://localhost:3001` | |
 
-- O `npm install` em `web/` roda `nuxt prepare` (script `postinstall`).
+- O `npm install` em `frontend/` roda `nuxt prepare` (script `postinstall`).
 - Em `routeRules`, `/api/**` é repassado para `${API_URL}/**`. `API_URL` vale `http://localhost:3000` por padrão. Como o navegador chama `/api` no mesmo host do Nuxt, não há CORS.
 - Para apontar para outra API: `API_URL=http://outra-maquina:3000 npm run dev`.
 
@@ -49,10 +49,12 @@ Frontend Nuxt 4 + Vuetify 3 do Coletor de Preço, para o Safari do iPhone 17e e 
 | `typecheck` | `nuxt typecheck` | Checa os tipos com `vue-tsc` |
 | `icones` | `node scripts/gerar-icones.mjs` | Gera os PNGs de `public/icones/` |
 
-## Estrutura de `app/`
+## Estrutura
+
+O código fica direto em `frontend/`, sem a pasta `app/`. Quando `app/` não existe, o Nuxt 4 usa a raiz como `srcDir`.
 
 ```
-app/
+frontend/
 ├── app.vue               Raiz: v-app + NuxtLayout + NuxtPage
 ├── assets/css/global.css Estilos globais
 ├── layouts/              default.vue (menu) · autenticacao.vue (login e cadastro)
@@ -63,7 +65,10 @@ app/
 ├── plugins/              01.sessao.ts (cookies ↔ estado) · 02.api.ts ($api)
 ├── middleware/           autenticacao.global.ts · loja-selecionada.ts
 ├── utils/                Funções puras (ean, preco, quantidade, erros, camera, navegacao...)
-└── types/                api.ts (coleta, produtos, lojas) · estoque.ts (contrato de estoque e importação)
+├── types/                api.ts (coleta, produtos, lojas) · estoque.ts (contrato de estoque e importação)
+├── public/               manifest e ícones do PWA
+├── scripts/              gerar-icones.mjs (npm run icones)
+└── tests/                unit/ · components/ · nuxt/ (ver "Testes")
 ```
 
 | Pasta | Responsabilidade |
@@ -151,9 +156,9 @@ bipar ou digitar o EAN → produto e preços por loja (uma chamada: GET /produto
 ### Sem HTTPS (modo foto)
 
 ```bash
-# raiz: API
+# backend/: API
 npm run dev
-# web/: Nuxt aceitando conexões da rede
+# frontend/: Nuxt aceitando conexões da rede
 npm run dev:rede
 ```
 
@@ -170,7 +175,7 @@ Por padrão o dev server roda em HTTP. Para a câmera ao vivo no iPhone é preci
 
 ```bash
 brew install mkcert && mkcert -install
-mkdir -p web/certs && cd web/certs
+mkdir -p frontend/certs && cd frontend/certs
 mkcert <IP-do-Mac> localhost
 ```
 
@@ -192,7 +197,7 @@ devServer: {
 
 1. Envie o `rootCA.pem` (pasta de `mkcert -CAROOT`) por AirDrop e instale o perfil em **Ajustes › Geral › VPN e Gerenciamento de Dispositivo**.
 2. Ative a confiança em **Ajustes › Geral › Sobre › Ajustes de Confiança de Certificado**.
-3. Suba a API (`npm run dev` na raiz) e o Nuxt (`npm run dev` em `web/`).
+3. Suba a API (`npm run dev` em `backend/`) e o Nuxt (`npm run dev` em `frontend/`).
 4. No Safari, abra `https://<IP-do-Mac>:3001`.
 
 ### Checklist no iPhone (Safari iOS)
@@ -244,12 +249,11 @@ API_URL=http://<host-da-api>:3000 npm run build
 PORT=3001 node .output/server/index.mjs
 ```
 
-- `API_URL` é lida pelo `routeRules` do `nuxt.config.ts`. Como as regras de proxy são geradas no build, defina `API_URL` no `npm run build`, e confirme que `/api/saude` responde pelo app.
+- `API_URL` é lida pelo `routeRules` do `nuxt.config.ts`. Como as regras de proxy são geradas no build, defina `API_URL` no `npm run build`, e confirme que `/api/health` responde pelo app.
 - Não use `nuxt generate`: ele gera HTML estático e perde o proxy de `/api`.
 - O HTTPS fica num proxy reverso na frente do Node (não há HTTPS no próprio servidor).
 - Para mudar a porta, use a variável `PORT` do Nitro (padrão `3000`). Se a API estiver na mesma máquina, use outra porta.
 
 ## Referências
 
-- Decisões e plano completo: [`docs/plano-frontend.md`](../docs/plano-frontend.md)
-- API: [`README.md`](../README.md)
+- API: [`backend/README.md`](../backend/README.md)
