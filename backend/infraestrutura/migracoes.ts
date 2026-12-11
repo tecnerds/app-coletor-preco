@@ -2,8 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 
-// A pasta migracoes/ fica na raiz do projeto; o caminho relativo vale tanto para src/ quanto para dist/.
-const PASTA_PADRAO = new URL('../../migracoes/', import.meta.url);
+// A pasta migracoes/ fica na raiz do backend; o build a copia para dist/migracoes/, então o caminho vale nos dois.
+const PASTA_PADRAO = new URL('../migracoes/', import.meta.url);
 const PADRAO_ARQUIVO = /^(\d+)-.+\.sql$/;
 
 export interface Migracao {
