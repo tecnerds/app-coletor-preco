@@ -129,7 +129,7 @@ const botaoComLink = (w: Wrapper, destino: string) =>
 // O primeiro input de texto (o botão de foto tem um input de arquivo escondido).
 const campoBusca = (w: Wrapper) => w.find('input:not([type="file"])')
 const campoDeBusca = (w: Wrapper) =>
-  w.findAllComponents({ name: 'VTextField' }).find((c) => c.props('label') === 'Nome, código ou código de barras')
+  w.findAllComponents({ name: 'VTextField' }).find((c) => c.props('label') === 'Buscar produto')
 const itemDaLista = (w: Wrapper, nome: string) => w.findAll('.v-list-item').find((item) => item.text().includes(nome))
 const folha = (w: Wrapper, titulo: string) => w.findAllComponents(FolhaAcao).find((f) => f.props('titulo') === titulo)!
 const botaoNaTela = (rotulo: string) =>
@@ -190,8 +190,11 @@ describe('página /consultar (Preço)', () => {
       expect(botaoComLink(wrapper, '/loja')!.text()).toContain('Trocar')
       expect(texto(wrapper)).toContain('Escaneie ou digite o nome do produto')
       await vi.waitFor(() => expect(document.activeElement).toBe(campoBusca(wrapper).element))
-      expect(botao(wrapper, 'Usar webcam')).toBeDefined()
-      expect(botao(wrapper, 'Escanear código')).toBeUndefined()
+      expect(botao(wrapper, 'Escanear código')).toBeDefined()
+      expect(botao(wrapper, 'Usar webcam')).toBeUndefined()
+      const campo = wrapper.findComponent({ name: 'VTextField' })
+      expect(campo.props('label')).toBe('Buscar produto')
+      expect(campo.props('hint')).toBe('Nome, código da loja ou EAN')
       expect(precos.pesquisarPrecosDaLoja).not.toHaveBeenCalled()
     })
 
@@ -397,6 +400,9 @@ describe('página /consultar (Preço)', () => {
       expect(botao(wrapper, 'Escanear')).toBeDefined()
       expect(wrapper.findAllComponents(BotaoFotografarProduto).map((b) => b.props('rotulo'))).toEqual(['Fotografar'])
       expect(botao(wrapper, 'Usar webcam')).toBeUndefined()
+      const campo = wrapper.findComponent({ name: 'VTextField' })
+      expect(campo.props('label')).toBe('Buscar produto')
+      expect(campo.props('hint')).toBe('Nome, código da loja ou EAN')
       expect(campoBusca(wrapper).exists()).toBe(true)
       expect(document.activeElement).not.toBe(campoBusca(wrapper).element)
     })

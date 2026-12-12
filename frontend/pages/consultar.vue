@@ -302,7 +302,9 @@ async function aoUsarManual() {
       v-if="buscaVisivel"
       ref="campoBusca"
       v-model="busca"
-      label="Nome, código ou código de barras"
+      label="Buscar produto"
+      hint="Nome, código da loja ou EAN"
+      persistent-hint
       :prepend-inner-icon="mdiMagnify"
       enterkeyhint="search"
       autocomplete="off"
@@ -312,7 +314,7 @@ async function aoUsarManual() {
       @keydown.enter="aoEnviar"
     />
     <div v-if="!mobile" class="d-flex flex-wrap ga-2 mb-4">
-      <v-btn variant="tonal" :prepend-icon="mdiWebcam" @click="leitorAberto = true">Usar webcam</v-btn>
+      <v-btn variant="tonal" :prepend-icon="mdiWebcam" @click="leitorAberto = true">Escanear código</v-btn>
       <BotaoFotografarProduto variant="tonal" :carregando="identificando" @foto="aoFotografar" />
     </div>
 
