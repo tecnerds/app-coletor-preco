@@ -25,6 +25,7 @@ import {
   PASTA_IMAGENS_PADRAO,
 } from './infraestrutura/configuracao.js';
 import { CompositorEcommerceSharp } from './infraestrutura/compositor-ecommerce.js';
+import { LeitorNfceXml } from './infraestrutura/nfce-xml.js';
 import { CatalogoOpenFoodFacts } from './infraestrutura/open-food-facts.js';
 import { GerenciadorToken } from './infraestrutura/token.js';
 import { TransacaoSqlite } from './infraestrutura/transacao-sqlite.js';
@@ -36,6 +37,7 @@ import { RepositorioImagemProduto } from './repository/repositorio-imagem-produt
 import { RepositorioImportacao } from './repository/repositorio-importacao.js';
 import { RepositorioLoja } from './repository/repositorio-loja.js';
 import { RepositorioMovimento } from './repository/repositorio-movimento.js';
+import { RepositorioNfce } from './repository/repositorio-nfce.js';
 import { RepositorioProduto } from './repository/repositorio-produto.js';
 import { RepositorioUsuario } from './repository/repositorio-usuario.js';
 import { ServicoAutenticacao } from './service/servico-autenticacao.js';
@@ -51,6 +53,7 @@ import { ServicoIdentificacao } from './service/servico-identificacao.js';
 import { ServicoImagemProduto } from './service/servico-imagem-produto.js';
 import { ServicoImportacao } from './service/servico-importacao.js';
 import { ServicoLoja } from './service/servico-loja.js';
+import { ServicoNfce } from './service/servico-nfce.js';
 import { ServicoProduto } from './service/servico-produto.js';
 
 export interface Servicos {
@@ -62,6 +65,7 @@ export interface Servicos {
   importacoes: ServicoImportacao;
   imagens: ServicoImagemProduto;
   identificacoes: ServicoIdentificacao;
+  nfce: ServicoNfce;
 }
 
 /** Fotos dos produtos: onde guardar, onde buscar e quantas buscas por dia. */
@@ -105,6 +109,9 @@ export function criarServicos(
   const repositorioColeta = new RepositorioColeta(banco);
   const repositorioMovimento = new RepositorioMovimento(banco);
   const repositorioImagem = new RepositorioImagemProduto(banco);
+  const repositorioCodigo = new RepositorioCodigoProdutoLoja(banco);
+  const repositorioImportacao = new RepositorioImportacao(banco);
+  const repositorioAlteracao = new RepositorioAlteracaoProduto(banco);
   const transacao = new TransacaoSqlite(banco);
 
   return {
@@ -119,8 +126,8 @@ export function criarServicos(
     importacoes: new ServicoImportacao(
       repositorioLoja,
       repositorioProduto,
-      new RepositorioCodigoProdutoLoja(banco),
-      new RepositorioImportacao(banco),
+      repositorioCodigo,
+      repositorioImportacao,
       repositorioMovimento,
       repositorioColeta,
       transacao,
@@ -139,11 +146,24 @@ export function criarServicos(
       repositorioColeta,
       repositorioImagem,
       repositorioIdentificacao: new RepositorioIdentificacao(banco),
-      repositorioAlteracao: new RepositorioAlteracaoProduto(banco),
+      repositorioAlteracao,
       transacao,
       ...identificacao,
       recortador: identificacao.recortador ?? null,
       imagens: imagens.armazenamento,
+      agora: imagens.agora,
+    }),
+    nfce: new ServicoNfce({
+      leitor: new LeitorNfceXml(),
+      repositorioLoja,
+      repositorioProduto,
+      repositorioCodigo,
+      repositorioNfce: new RepositorioNfce(banco),
+      repositorioMovimento,
+      repositorioColeta,
+      repositorioAlteracao,
+      repositorioImportacao,
+      transacao,
       agora: imagens.agora,
     }),
   };
