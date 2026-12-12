@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categoriaDoErp, eanConfereComErp, normalizarPadraoErp } from '../../service/erp.js';
+import { categoriaDoErp, codigoDoErp, eanConfereComErp, normalizarPadraoErp } from '../../service/erp.js';
 
 describe('eanConfereComErp', () => {
   it('confere o EAN lido com o código em notação científica que o Excel gravou', () => {
@@ -69,5 +69,14 @@ describe('categoriaDoErp', () => {
   it('descarta categoria que não está na lista do ERP', () => {
     expect(categoriaDoErp('BEBIDAS', 'REFRIGERANTE', pares)).toEqual({ categoria: null, subcategoria: null });
     expect(categoriaDoErp(null, 'CAFE', pares)).toEqual({ categoria: null, subcategoria: null });
+  });
+});
+
+describe('codigoDoErp', () => {
+  it('completa o código com zeros à esquerda até 6 dígitos, como o ERP grava (o PLU do CSV e o cProd da NFC-e)', () => {
+    expect(codigoDoErp('1')).toBe('000001');
+    expect(codigoDoErp(' 3 ')).toBe('000003');
+    expect(codigoDoErp('000001')).toBe('000001');
+    expect(codigoDoErp('1234567')).toBe('1234567');
   });
 });
