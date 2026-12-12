@@ -16,6 +16,7 @@ import { criarRotasArquivosImagem, criarRotasImagemProduto } from './api/rotas/r
 import { criarRotasPrecos } from './api/rotas/rotas-precos.js';
 import { criarRotasImportacoes } from './api/rotas/rotas-importacoes.js';
 import { criarRotasLojas } from './api/rotas/rotas-lojas.js';
+import { criarRotasCaixa, criarRotasNfce } from './api/rotas/rotas-nfce.js';
 import { criarRotasProdutos } from './api/rotas/rotas-produtos.js';
 import { ArmazenamentoImagensDisco } from './infraestrutura/armazenamento-imagens.js';
 import type { Banco } from './infraestrutura/banco.js';
@@ -26,6 +27,7 @@ import {
 } from './infraestrutura/configuracao.js';
 import { CompositorEcommerceSharp } from './infraestrutura/compositor-ecommerce.js';
 import { LeitorNfceXml } from './infraestrutura/nfce-xml.js';
+import { LeitorRelatorioXls } from './infraestrutura/relatorio-gerenciador-xml.js';
 import { CatalogoOpenFoodFacts } from './infraestrutura/open-food-facts.js';
 import { GerenciadorToken } from './infraestrutura/token.js';
 import { TransacaoSqlite } from './infraestrutura/transacao-sqlite.js';
@@ -85,6 +87,9 @@ export interface OpcoesIdentificacao {
   fotos: ArmazenamentoImagensPorta;
   limiteDiarioIa: number;
 }
+
+/** Tamanho máximo do lote de XMLs da NFC-e já descompactado (cerca de 10 mil notas). */
+const LIMITE_LOTE_NFCE = '100mb';
 
 /** Raiz de composição: liga os repositórios SQLite aos serviços. */
 export function criarServicos(
@@ -155,6 +160,7 @@ export function criarServicos(
     }),
     nfce: new ServicoNfce({
       leitor: new LeitorNfceXml(),
+      leitorRelatorio: new LeitorRelatorioXls(),
       repositorioLoja,
       repositorioProduto,
       repositorioCodigo,
@@ -175,6 +181,8 @@ export function criarApp(servicos: Servicos): Express {
   app.use(registrarRequisicoes);
   // Só as rotas de importação aceitam corpo grande; precisa vir antes do parser geral, que ignora corpo já lido.
   app.use('/lojas/:id/importacoes', express.json({ limit: '5mb' }));
+  // O lote de XMLs chega em gzip; o limite vale para o JSON já descompactado.
+  app.use('/lojas/:id/nfce', express.json({ limit: LIMITE_LOTE_NFCE }));
   app.use(express.json({ limit: '100kb' }));
 
   const autenticar = criarMiddlewareAutenticar(servicos.autenticacao);
@@ -191,6 +199,8 @@ export function criarApp(servicos: Servicos): Express {
   app.use('/auth', criarRotasAutenticacao(servicos.autenticacao));
   app.use('/lojas/:id/estoque', autenticar, criarRotasEstoque(servicos.estoque));
   app.use('/lojas/:id/importacoes', autenticar, criarRotasImportacoes(servicos.importacoes));
+  app.use('/lojas/:id/nfce', autenticar, criarRotasNfce(servicos.nfce));
+  app.use('/lojas/:id/produtos/:produtoId/caixa', autenticar, criarRotasCaixa(servicos.nfce));
   app.use('/lojas/:id/precos', autenticar, criarRotasPrecos(servicos.coletas));
   app.use('/lojas/:id/identificacoes', autenticar, criarRotasIdentificacoesDaLoja(servicos.identificacoes));
   app.use('/lojas', autenticar, criarRotasLojas(servicos.lojas));

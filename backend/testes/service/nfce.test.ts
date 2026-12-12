@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { ErroValidacao } from '../../service/erros.js';
 import {
   centavosDoXml,
+  chaveAcessoValida,
+  chavesDoRelatorio,
+  conferirRelatorio,
   decomporChave,
   diaLocal,
+  divergenciaCaixa,
   eanDoXml,
   formatarCnpj,
   instanteDoXml,
@@ -11,8 +15,11 @@ import {
   milesimosDoXml,
   numerosFaltando,
   precoEfetivoCentavos,
+  precoPagoCentavos,
   validarChaveAcesso,
 } from '../../service/nfce.js';
+import type { LinhaRelatorioXml } from '../../service/nfce.js';
+import { chaveDe } from '../fixtures/nfce.js';
 
 // Chaves inventadas para os testes, com dígito verificador válido (CNPJ de exemplo 11.222.333/0001-81).
 const CHAVE_NORMAL = '33261111222333000181650010000001011101010108';
@@ -78,6 +85,51 @@ describe('preço efetivo do item', () => {
     expect(precoEfetivoCentavos(2690, 2000)).toBe(1345);
     // Balança: 0,535 kg por R$ 16,00 é R$ 29,906... o quilo.
     expect(precoEfetivoCentavos(1600, 535)).toBe(2991);
+  });
+});
+
+describe('preço pago no caixa', () => {
+  // Balança: 0,535 kg × R$ 29,90 = R$ 15,9965, e a nota arredonda o item para R$ 16,00.
+  const QUEIJO = {
+    precoUnitarioCentavos: 2990,
+    quantidadeMilesimos: 535,
+    valorBrutoCentavos: 1600,
+    valorLiquidoCentavos: 1600,
+  };
+
+  it('é o preço unitário da nota quando o item não teve desconto nem acréscimo', () => {
+    // Dividir R$ 16,00 por 0,535 kg daria R$ 29,91: um centavo a mais que a etiqueta.
+    expect(precoPagoCentavos(QUEIJO)).toBe(2990);
+  });
+
+  it('com desconto, é o valor pago dividido pela quantidade', () => {
+    // 2 unidades de R$ 14,95 com R$ 3,00 de desconto saem a R$ 13,45 cada.
+    expect(
+      precoPagoCentavos({ precoUnitarioCentavos: 1495, quantidadeMilesimos: 2000, valorBrutoCentavos: 2990, valorLiquidoCentavos: 2690 }),
+    ).toBe(1345);
+  });
+
+  it('com acréscimo (vOutro), também é o valor pago dividido pela quantidade', () => {
+    expect(
+      precoPagoCentavos({ precoUnitarioCentavos: 1000, quantidadeMilesimos: 1000, valorBrutoCentavos: 1000, valorLiquidoCentavos: 1050 }),
+    ).toBe(1050);
+  });
+});
+
+describe('caixa × gôndola', () => {
+  it('sem um dos dois preços não há o que comparar', () => {
+    expect(divergenciaCaixa(null, 1499)).toBeNull();
+    expect(divergenciaCaixa(1499, null)).toBeNull();
+    expect(divergenciaCaixa(null, null)).toBeNull();
+  });
+
+  it('preços iguais não divergem', () => {
+    expect(divergenciaCaixa(1499, 1499)).toBeNull();
+  });
+
+  it('aponta se o caixa cobrou mais ou menos que a gôndola', () => {
+    expect(divergenciaCaixa(1599, 1499)).toBe('caixa_acima');
+    expect(divergenciaCaixa(1399, 1499)).toBe('caixa_abaixo');
   });
 });
 
@@ -155,5 +207,115 @@ describe('limites do dia no fuso da loja', () => {
   it('recusa dia fora do formato AAAA-MM-DD', () => {
     expect(() => limitesDoDia('01/11/2026')).toThrow(ErroValidacao);
     expect(() => limitesDoDia('2026-02-30')).toThrow(ErroValidacao);
+  });
+});
+
+describe('conferência com o relatório do Gerenciador de XML', () => {
+  const CHAVE_101 = chaveDe({ numero: 101 });
+  const CHAVE_102 = chaveDe({ numero: 102 });
+  const CHAVE_103 = chaveDe({ numero: 103 });
+  const CHAVE_7 = chaveDe({ numero: 7, serie: 901, tipoEmissao: 9 });
+  // 40 dígitos, como a da nota que não chegou a ser autorizada.
+  const CHAVE_CURTA = CHAVE_101.slice(0, 40);
+
+  function linha(campos: Partial<LinhaRelatorioXml> & Pick<LinhaRelatorioXml, 'linha'>): LinhaRelatorioXml {
+    return {
+      situacao: null,
+      emitidaEm: '2026-11-01T03:00:00.000Z',
+      numero: 1,
+      modelo: '65',
+      serie: 1,
+      valorTotalCentavos: 1000,
+      chave: null,
+      ...campos,
+    };
+  }
+
+  const LINHAS: LinhaRelatorioXml[] = [
+    linha({ linha: 2, numero: 101, valorTotalCentavos: 5759, chave: CHAVE_101, situacao: 'Extraido' }),
+    linha({
+      linha: 3,
+      numero: 7,
+      serie: 901,
+      valorTotalCentavos: 1495,
+      chave: CHAVE_7,
+      emitidaEm: '2026-11-02T03:00:00.000Z',
+      situacao: 'Extraído',
+    }),
+    linha({ linha: 4, numero: 103, valorTotalCentavos: 2590, chave: CHAVE_103 }),
+    linha({ linha: 5, numero: 102, valorTotalCentavos: 1399, chave: CHAVE_102 }),
+    linha({ linha: 6, numero: 16781, serie: 22, valorTotalCentavos: null, chave: CHAVE_CURTA }),
+    // A NF-e (modelo 55) e a linha de totais ficam de fora.
+    linha({ linha: 7, numero: 5, modelo: '55', valorTotalCentavos: 99900, chave: chaveDe({ numero: 5, modelo: '55' }) }),
+    linha({ linha: 8, numero: null, modelo: null, serie: null, valorTotalCentavos: 110143, chave: null, emitidaEm: null }),
+  ];
+
+  it('valida a chave sem lançar erro', () => {
+    expect(chaveAcessoValida(CHAVE_101)).toBe(true);
+    expect(chaveAcessoValida(CHAVE_CURTA)).toBe(false);
+    expect(chaveAcessoValida(`${CHAVE_101.slice(0, 43)}${(Number(CHAVE_101[43]) + 1) % 10}`)).toBe(false);
+    expect(chaveAcessoValida(null)).toBe(false);
+  });
+
+  it('as chaves das NFC-e da planilha são só as válidas, sem repetir', () => {
+    const repetida = linha({ linha: 9, numero: 101, chave: CHAVE_101 });
+    expect(chavesDoRelatorio([...LINHAS, repetida])).toEqual([CHAVE_101, CHAVE_7, CHAVE_103, CHAVE_102]);
+  });
+
+  it('conta as NFC-e já importadas, lista o que falta e compara os valores e as somas', () => {
+    // 101 e 102 importadas; a 102 com valor diferente do da planilha.
+    const importadas = new Map([
+      [CHAVE_101, 5759],
+      [CHAVE_102, 1300],
+    ]);
+
+    expect(conferirRelatorio(LINHAS, importadas)).toEqual({
+      periodo: { inicio: '2026-11-01', fim: '2026-11-02' },
+      naLista: 5,
+      importadas: 2,
+      // Em ordem de série e número: a 103 (série 1) antes da 7 (série 901).
+      faltando: [
+        { linha: 4, chave: CHAVE_103, numero: 103, serie: 1, dia: '2026-11-01', valorTotalCentavos: 2590, extraido: false },
+        { linha: 3, chave: CHAVE_7, numero: 7, serie: 901, dia: '2026-11-02', valorTotalCentavos: 1495, extraido: true },
+      ],
+      chavesInvalidas: [{ linha: 6, numero: 16781, serie: 22, chave: CHAVE_CURTA }],
+      valoresDiferentes: [
+        { linha: 5, chave: CHAVE_102, numero: 102, serie: 1, naListaCentavos: 1399, importadoCentavos: 1300 },
+      ],
+      valorNaListaCentavos: 5759 + 1495 + 2590 + 1399,
+      valorImportadoNaListaCentavos: 5759 + 1399,
+      valorImportadoCentavos: 5759 + 1300,
+      somaConfere: false,
+    });
+  });
+
+  it('a soma confere quando os valores das notas importadas batem com a planilha', () => {
+    const importadas = new Map([
+      [CHAVE_101, 5759],
+      [CHAVE_102, 1399],
+    ]);
+
+    expect(conferirRelatorio(LINHAS, importadas)).toMatchObject({
+      importadas: 2,
+      valoresDiferentes: [],
+      valorImportadoNaListaCentavos: 7158,
+      valorImportadoCentavos: 7158,
+      somaConfere: true,
+    });
+  });
+
+  it('planilha sem NFC-e não tem período', () => {
+    expect(conferirRelatorio([], new Map())).toEqual({
+      periodo: null,
+      naLista: 0,
+      importadas: 0,
+      faltando: [],
+      chavesInvalidas: [],
+      valoresDiferentes: [],
+      valorNaListaCentavos: 0,
+      valorImportadoNaListaCentavos: 0,
+      valorImportadoCentavos: 0,
+      somaConfere: true,
+    });
   });
 });

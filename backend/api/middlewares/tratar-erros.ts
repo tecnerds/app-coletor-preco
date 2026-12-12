@@ -35,6 +35,9 @@ export const tratarErros: ErrorRequestHandler = (erro, req, res, _next) => {
     res.status(400).json({ erro: 'JSON inválido' });
   } else if (erro?.type === 'entity.too.large') {
     res.status(413).json({ erro: 'Corpo da requisição grande demais' });
+  } else if (erro?.status === 400) {
+    // Corpo que o parser não conseguiu ler, como um gzip corrompido.
+    res.status(400).json({ erro: 'Corpo da requisição inválido' });
   } else {
     registrarLog('error', 'http.internal_error', {
       ...descreverErro(erro),

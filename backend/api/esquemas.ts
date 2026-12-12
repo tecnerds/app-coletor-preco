@@ -133,6 +133,38 @@ export const esquemaArquivoImportacao = z.object({
   geradoEm: z.string().optional(),
 });
 
+const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use o formato AAAA-MM-DD');
+
+/** Lote de XMLs da NFC-e; o navegador manda o JSON compactado em gzip (Content-Encoding). */
+export const esquemaLoteNfce = z.object({
+  arquivos: z
+    .array(z.object({ nome: z.string().max(500), conteudo: z.string() }))
+    .min(1)
+    .max(50_000),
+});
+
+export const esquemaFiltroNfce = z.object({
+  inicio: dia.optional(),
+  fim: dia.optional(),
+  limite: z.coerce.number().int().min(1).max(200).default(50),
+  deslocamento: z.coerce.number().int().min(0).default(0),
+});
+
+export const esquemaParametrosNfce = z.object({
+  id: z.coerce.number().int().positive(),
+  chave: z.string(),
+});
+
+/** Arquivo que chega cru no corpo (express.raw). */
+export const esquemaPlanilha = z
+  .instanceof(Buffer, { message: 'Envie a planilha (.xls) no corpo, com Content-Type application/vnd.ms-excel' })
+  .refine((planilha) => planilha.length > 0, 'A planilha está vazia');
+
+export const esquemaParametrosCaixa = z.object({
+  id: z.coerce.number().int().positive(),
+  produtoId: z.coerce.number().int().positive(),
+});
+
 export const esquemaConsultaIdentificacao = z.object({
   produtoId: z.coerce.number().int().positive().optional(),
 });

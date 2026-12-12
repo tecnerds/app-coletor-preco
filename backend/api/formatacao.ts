@@ -1,4 +1,5 @@
 import { formatarCentavos } from '../service/dinheiro.js';
+import type { CaixaDoProduto, ConferenciaRelatorio, NfceDetalhada, PreviaNfce, ResumoNfce } from '../service/nfce.js';
 import { formatarMilesimos } from '../service/quantidade.js';
 import type {
   AlteracaoPlanejada,
@@ -148,5 +149,118 @@ export function formatarImportacao(importacao: Importacao) {
     totalVendas: importacao.totalVendas,
     importadoPor: importacao.importadoPor,
     criadoEm: importacao.criadoEm,
+  };
+}
+
+export function formatarPreviaNfce(previa: PreviaNfce) {
+  const { valorTotalCentavos, ...resto } = previa;
+  return { ...resto, valorTotal: formatarCentavos(valorTotalCentavos) };
+}
+
+export function formatarResumoNfce(nota: ResumoNfce) {
+  return {
+    chave: nota.chave,
+    numero: nota.numero,
+    serie: nota.serie,
+    emitidaEm: nota.emitidaEm,
+    tipoEmissao: nota.tipoEmissao,
+    situacao: nota.situacao,
+    valorTotal: formatarCentavos(nota.valorTotalCentavos),
+    itens: nota.itens,
+    consumidorIdentificado: nota.consumidorIdentificado,
+  };
+}
+
+export function formatarNfce(nota: NfceDetalhada) {
+  return {
+    chave: nota.chave,
+    numero: nota.numero,
+    serie: nota.serie,
+    emitidaEm: nota.emitidaEm,
+    tipoEmissao: nota.tipoEmissao,
+    situacao: nota.situacao,
+    protocolo: nota.protocolo,
+    autorizadaEm: nota.autorizadaEm,
+    canceladaEm: nota.canceladaEm,
+    valorProdutos: formatarCentavos(nota.valorProdutosCentavos),
+    desconto: formatarCentavos(nota.descontoCentavos),
+    valorTotal: formatarCentavos(nota.valorTotalCentavos),
+    tributos: nota.tributosCentavos === null ? null : formatarCentavos(nota.tributosCentavos),
+    troco: formatarCentavos(nota.trocoCentavos),
+    consumidorIdentificado: nota.consumidorIdentificado,
+    itens: nota.itens.map((item) => ({
+      numero: item.numero,
+      produtoId: item.produtoId,
+      codigo: item.codigo,
+      ean: item.ean,
+      descricao: item.descricao,
+      ncm: item.ncm,
+      cfop: item.cfop,
+      unidade: item.unidade,
+      quantidade: formatarMilesimos(item.quantidadeMilesimos),
+      precoUnitario: formatarCentavos(item.precoUnitarioCentavos),
+      valorBruto: formatarCentavos(item.valorBrutoCentavos),
+      desconto: formatarCentavos(item.descontoCentavos),
+      outros: formatarCentavos(item.outrosCentavos),
+      valorLiquido: formatarCentavos(item.valorLiquidoCentavos),
+    })),
+    pagamentos: nota.pagamentos.map((pagamento) => ({
+      forma: pagamento.forma,
+      valor: formatarCentavos(pagamento.valorCentavos),
+    })),
+  };
+}
+
+export function formatarCaixa(caixa: CaixaDoProduto) {
+  const { ultimaVenda, gondola } = caixa;
+  return {
+    ultimaVenda: ultimaVenda && {
+      preco: formatarCentavos(ultimaVenda.precoCentavos),
+      vendidoEm: ultimaVenda.vendidoEm,
+      emPromocao: ultimaVenda.emPromocao,
+    },
+    vendidos7Dias: formatarMilesimos(caixa.vendidos7DiasMilesimos),
+    unidade: caixa.unidade,
+    gondola: gondola && {
+      preco: formatarCentavos(gondola.precoCentavos),
+      coletadoEm: gondola.coletadoEm,
+      emPromocao: gondola.emPromocao,
+    },
+    divergencia: caixa.divergencia,
+  };
+}
+
+function formatarCentavosOuNulo(centavos: number | null): string | null {
+  return centavos === null ? null : formatarCentavos(centavos);
+}
+
+export function formatarConferencia(conferencia: ConferenciaRelatorio) {
+  return {
+    periodo: conferencia.periodo,
+    naLista: conferencia.naLista,
+    importadas: conferencia.importadas,
+    faltando: conferencia.faltando.map((nota) => ({
+      linha: nota.linha,
+      chave: nota.chave,
+      numero: nota.numero,
+      serie: nota.serie,
+      dia: nota.dia,
+      valorTotal: formatarCentavosOuNulo(nota.valorTotalCentavos),
+      extraido: nota.extraido,
+    })),
+    chavesInvalidas: conferencia.chavesInvalidas,
+    valoresDiferentes: conferencia.valoresDiferentes.map((nota) => ({
+      linha: nota.linha,
+      chave: nota.chave,
+      numero: nota.numero,
+      serie: nota.serie,
+      naLista: formatarCentavosOuNulo(nota.naListaCentavos),
+      importado: formatarCentavos(nota.importadoCentavos),
+    })),
+    valorNaLista: formatarCentavos(conferencia.valorNaListaCentavos),
+    valorImportadoNaLista: formatarCentavos(conferencia.valorImportadoNaListaCentavos),
+    valorImportado: formatarCentavos(conferencia.valorImportadoCentavos),
+    somaConfere: conferencia.somaConfere,
+    foraDaLista: conferencia.foraDaLista,
   };
 }

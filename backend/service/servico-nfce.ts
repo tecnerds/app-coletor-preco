@@ -1,20 +1,37 @@
 import { createHash } from 'node:crypto';
 import { eanConfereComErp } from './erp.js';
 import { ErroConflito, ErroNaoEncontrado, ErroValidacao } from './erros.js';
-import { diaLocal, formatarCnpj, numerosFaltando, precoEfetivoCentavos } from './nfce.js';
+import {
+  chavesDoRelatorio,
+  conferirRelatorio,
+  decomporChave,
+  diaLocal,
+  divergenciaCaixa,
+  formatarCnpj,
+  limitesDoDia,
+  numerosFaltando,
+  precoPagoCentavos,
+  validarChaveAcesso,
+} from './nfce.js';
 import type {
   ArquivoIgnorado,
   ArquivoXml,
   AvisoArquivo,
+  CaixaDoProduto,
   CancelamentoNfce,
+  ConferenciaRelatorio,
   DivergenciaEan,
   EanRecuperado,
+  FiltroNfce,
   ItemNfce,
+  NfceDetalhada,
   NfceLida,
   PreviaNfce,
   ResultadoImportacaoNfce,
+  ResumoNfce,
 } from './nfce.js';
-import type { LeitorNfcePorta } from './portas/nfce.js';
+import { resolverPaginacao } from './paginacao.js';
+import type { LeitorNfcePorta, LeitorRelatorioXmlPorta } from './portas/nfce.js';
 import type {
   RepositorioAlteracaoProdutoPorta,
   RepositorioCodigoProdutoLojaPorta,
@@ -30,6 +47,8 @@ import type { ExecutorTransacao } from './transacao.js';
 
 export interface DependenciasServicoNfce {
   leitor: LeitorNfcePorta;
+  /** Lê a planilha do Gerenciador de XML, para a conferência. */
+  leitorRelatorio: LeitorRelatorioXmlPorta;
   repositorioLoja: RepositorioLojaPorta;
   repositorioProduto: RepositorioProdutoPorta;
   repositorioCodigo: RepositorioCodigoProdutoLojaPorta;
@@ -92,6 +111,9 @@ interface Analise {
   avisos: AvisoArquivo[];
 }
 
+/** "Vendidos em 7 dias" no caixa do produto. */
+const JANELA_DOS_VENDIDOS_MS = 7 * 86_400_000;
+
 const NADA_IMPORTADO: ResultadoImportacaoNfce = {
   importacaoId: null,
   notas: 0,
@@ -153,6 +175,78 @@ export class ServicoNfce {
     const analise = this.analisar(lojaId, arquivos);
     if (analise.novas.length === 0 && analise.cancelamentos.length === 0) return { ...NADA_IMPORTADO };
     return this.d.transacao.executar(() => this.gravar(analise, usuarioId));
+  }
+
+  /** Notas importadas na loja, da mais nova para a mais antiga, opcionalmente entre dois dias. */
+  listar(lojaId: number, filtro: FiltroNfce): ResumoNfce[] {
+    this.exigirLojaPropria(lojaId);
+    return this.d.repositorioNfce.listar(lojaId, {
+      de: filtro.inicio ? limitesDoDia(filtro.inicio).inicio : null,
+      ate: filtro.fim ? limitesDoDia(filtro.fim).fim : null,
+      ...resolverPaginacao(filtro),
+    });
+  }
+
+  buscar(lojaId: number, chave: string): NfceDetalhada {
+    this.exigirLojaPropria(lojaId);
+    const nota = this.d.repositorioNfce.detalhar(validarChaveAcesso(chave));
+    if (!nota || nota.lojaId !== lojaId) throw new ErroNaoEncontrado('Nota não encontrada nesta loja');
+    return nota;
+  }
+
+  /** Última venda no caixa, quanto saiu nos últimos 7 dias e a comparação com a última coleta manual da gôndola. */
+  caixa(lojaId: number, produtoId: number): CaixaDoProduto {
+    this.exigirLojaPropria(lojaId, 'Caixa só existe para loja própria');
+    const produto = this.d.repositorioProduto.buscarPorId(produtoId);
+    if (!produto) throw new ErroNaoEncontrado('Produto não encontrado');
+
+    const venda = this.d.repositorioNfce.ultimaVenda(lojaId, produtoId);
+    const ultimaVenda = venda
+      ? { precoCentavos: precoPagoCentavos(venda), vendidoEm: venda.emitidaEm, emPromocao: venda.descontoCentavos > 0 }
+      : null;
+    const coleta = this.d.repositorioColeta.ultimaDaOrigem(produtoId, lojaId, 'manual');
+    const gondola = coleta
+      ? { precoCentavos: coleta.precoCentavos, coletadoEm: coleta.coletadoEm, emPromocao: coleta.emPromocao }
+      : null;
+    const desde = new Date(this.agora().getTime() - JANELA_DOS_VENDIDOS_MS).toISOString();
+    return {
+      ultimaVenda,
+      vendidos7DiasMilesimos: this.d.repositorioNfce.quantidadeVendida(lojaId, produtoId, desde),
+      unidade: produto.unidade,
+      gondola,
+      divergencia: divergenciaCaixa(ultimaVenda?.precoCentavos ?? null, gondola?.precoCentavos ?? null),
+    };
+  }
+
+  /** Confere a planilha do Gerenciador de XML (Excel 97) com as notas já importadas na loja. */
+  conferir(lojaId: number, planilha: Uint8Array): ConferenciaRelatorio {
+    const loja = this.exigirLojaPropria(lojaId);
+    const linhas = this.d.leitorRelatorio.ler(planilha);
+    const chaves = chavesDoRelatorio(linhas);
+    if (loja.cnpj !== null) {
+      const cnpjLoja = loja.cnpj;
+      const outros = [...new Set(chaves.map((chave) => decomporChave(chave).cnpj))].filter((cnpj) => cnpj !== cnpjLoja);
+      if (outros.length > 0) {
+        const deQuem = outros.length === 1 ? 'do CNPJ' : 'dos CNPJs';
+        throw new ErroValidacao(
+          `A planilha tem notas ${deQuem} ${outros.map(formatarCnpj).join(', ')}, mas a loja é do CNPJ ${formatarCnpj(cnpjLoja)}`,
+        );
+      }
+    }
+
+    const importadas = new Map(
+      this.d.repositorioNfce.valoresDasNotas(lojaId, chaves).map(({ chave, valorTotalCentavos }) => [chave, valorTotalCentavos]),
+    );
+    const conferencia = conferirRelatorio(linhas, importadas);
+    const { periodo } = conferencia;
+    const foraDaLista = periodo
+      ? this.d.repositorioNfce.contarForaDaLista(
+          lojaId,
+          { de: limitesDoDia(periodo.inicio).inicio, ate: limitesDoDia(periodo.fim).fim },
+          chaves,
+        )
+      : 0;
+    return { ...conferencia, foraDaLista };
   }
 
   private analisar(lojaId: number, arquivos: readonly ArquivoXml[]): Analise {
@@ -373,7 +467,7 @@ export class ServicoNfce {
   }
 
   /**
-   * O último preço efetivo de cada produto em cada dia (no fuso da loja) vira uma coleta 'nfce'. Não
+   * O último preço pago (precoPagoCentavos) de cada produto em cada dia (no fuso da loja) vira uma coleta 'nfce'. Não
    * grava quando o preço é o mesmo da coleta anterior do produto na loja, de qualquer origem.
    */
   private gravarPrecos(
@@ -393,7 +487,7 @@ export class ServicoNfce {
         ultimoDoDia.set(chave, {
           produtoId,
           vendidoEm: nota.emitidaEm,
-          precoCentavos: precoEfetivoCentavos(item.valorLiquidoCentavos, item.quantidadeMilesimos),
+          precoCentavos: precoPagoCentavos(item),
           emPromocao: item.descontoCentavos > 0,
         });
       });
@@ -442,10 +536,10 @@ export class ServicoNfce {
     });
   }
 
-  private exigirLojaPropria(lojaId: number): Loja {
+  private exigirLojaPropria(lojaId: number, mensagem = 'Importação só existe para loja própria'): Loja {
     const loja = this.d.repositorioLoja.buscarPorId(lojaId);
     if (!loja) throw new ErroNaoEncontrado('Loja não encontrada');
-    if (!loja.propria) throw new ErroValidacao('Importação só existe para loja própria');
+    if (!loja.propria) throw new ErroValidacao(mensagem);
     return loja;
   }
 }

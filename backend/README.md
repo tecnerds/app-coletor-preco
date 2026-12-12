@@ -56,6 +56,7 @@ O `.env` é opcional: sem ele, a API usa as variáveis do ambiente.
 | `npm run build`     | Compila para `dist/` e copia as migrações            |
 | `npm start`         | Sobe a versão compilada (`dist/server.js`)           |
 | `npm run importar:cadastro` | Importa os produtos ativos de um CSV do ERP, ou completa os que já existem (ver abaixo) |
+| `npm run importar:nfce` | Importa as NFC-e de uma pasta de XML do Alterdata (ver abaixo) |
 
 ### Importar o cadastro de produtos (CSV do ERP)
 
@@ -83,6 +84,49 @@ npm run importar:cadastro -- dados/cadastroLimpo.csv --loja 1 --usuario 1 --comp
 
 - Acha cada produto pelo `plu` na loja e preenche **só os campos vazios**: `categoria`, `subcategoria` e `codigo_barras_erp`.
 - `codigo_barras_erp` guarda o texto do CSV como está (por exemplo `7,89608E+12`). Ele não é um EAN, mas os primeiros dígitos servem para conferir o código de barras lido pelo app.
+
+### Importar as NFC-e (XML do Alterdata)
+
+**Extrair os XMLs no Alterdata Shop** (Contador → Gerenciador de XML):
+
+1. Em **Opções**:
+   - informe o "Diretório de extração do XML";
+   - em "Extrair arquivos", escolha "Somente XML";
+   - desmarque "Desconsiderar documentos autorizados caso existam cancelamentos emitidos", para o XML da nota vir junto com o do cancelamento;
+   - grave com `F10`.
+2. Nos filtros:
+   - tipo de data = emissão eletrônica;
+   - o período;
+   - tipo = Venda;
+   - modelo = NFC-e;
+   - status = Autorizados, Cancelados e Contingência.
+3. Clique em **Filtrar** e depois em **Extrair XML**.
+
+Alternativa: ícone do Concentrador na barra do Windows → Extrator XML.
+
+Coloque a pasta extraída em `backend/dados/nfce/` (o git ignora `dados/`).
+
+```bash
+npm run importar:nfce -- dados/nfce --loja 1 --usuario 1             # só a prévia
+npm run importar:nfce -- dados/nfce --loja 1 --usuario 1 --confirmar # grava
+```
+
+- Sem `--confirmar`, só mostra a prévia.
+- Lê as subpastas (Autorizados, Cancelados...).
+- Reimportar a mesma pasta é seguro: a nota já importada é pulada.
+
+**O que a importação faz:**
+- grava as notas, os itens e os pagamentos;
+- lança um movimento de "venda" no estoque por item;
+- grava o preço pago de cada produto por dia como coleta de origem `nfce`: desconto marca promoção, e preço igual ao anterior não é gravado;
+- devolve o EAN ao produto que estava sem ele e preenche o NCM, registrando de qual nota veio;
+- trata os cancelamentos (o estoque volta);
+- grava o CNPJ na loja na primeira importação;
+- não guarda o CPF nem o nome do consumidor.
+
+**Conferência:** no Gerenciador, use "Exportar Excel" e envie o `.xls` pela tela "Importar vendas" ou com `POST /lojas/:id/nfce/conferencia` (corpo cru, até 10 MB). A resposta lista as notas da planilha que ainda não foram importadas.
+
+As tabelas vêm da migração `005-nfce.sql`: `lojas.cnpj`, `coletas_preco.origem` e as tabelas `nfce`, `itens_nfce` e `pagamentos_nfce`.
 
 ## Docker
 
@@ -149,6 +193,12 @@ A documentação interativa fica em `/docs` (Swagger) e o JSON em `/openapi.json
 | POST   | `/lojas/:id/importacoes/previa`              | Prévia de um arquivo de vendas          |
 | POST   | `/lojas/:id/importacoes`                     | Importa um arquivo de vendas            |
 | GET    | `/lojas/:id/importacoes`                     | Lista as importações da loja            |
+| POST   | `/lojas/:id/nfce/previa`                     | Prévia da importação de um lote de XML de NFC-e (corpo `{ arquivos: [{ nome, conteudo }] }`, pode vir em gzip, até 100 MB descompactado) |
+| POST   | `/lojas/:id/nfce`                            | Importa o lote (201; 200 com `importacaoId` null se nada era novo) |
+| GET    | `/lojas/:id/nfce?inicio=&fim=&limite=&deslocamento=` | Lista as NFC-e importadas (`inicio` e `fim` em AAAA-MM-DD; `limite` de 1 a 200, padrão 50) |
+| GET    | `/lojas/:id/nfce/:chave`                     | Uma nota com itens e pagamentos         |
+| POST   | `/lojas/:id/nfce/conferencia`                | Confere o `.xls` do Gerenciador de XML (corpo cru, `application/vnd.ms-excel`, até 10 MB) com as notas importadas |
+| GET    | `/lojas/:id/produtos/:produtoId/caixa`       | Caixa do produto: última venda, vendidos em 7 dias, preço da gôndola e a divergência (`caixa_acima`, `caixa_abaixo` ou null) |
 
 ### Foto do produto
 

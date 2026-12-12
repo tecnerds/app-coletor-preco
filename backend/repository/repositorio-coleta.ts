@@ -60,6 +60,7 @@ export class RepositorioColeta implements RepositorioColetaPorta {
   private readonly sqlUltimosPorLoja: StatementSync;
   private readonly sqlPesquisarPrecosDaLoja: StatementSync;
   private readonly sqlAnterior: StatementSync;
+  private readonly sqlUltimaDaOrigem: StatementSync;
 
   constructor(banco: Banco) {
     this.sqlInserir = banco.prepare(`
@@ -70,6 +71,11 @@ export class RepositorioColeta implements RepositorioColetaPorta {
     this.sqlAnterior = banco.prepare(`
       SELECT * FROM coletas_preco
       WHERE produto_id = :produtoId AND loja_id = :lojaId AND coletado_em < :antesDe
+      ORDER BY coletado_em DESC, id DESC
+      LIMIT 1`);
+    this.sqlUltimaDaOrigem = banco.prepare(`
+      SELECT * FROM coletas_preco
+      WHERE produto_id = :produtoId AND loja_id = :lojaId AND origem = :origem
       ORDER BY coletado_em DESC, id DESC
       LIMIT 1`);
 
@@ -151,6 +157,11 @@ export class RepositorioColeta implements RepositorioColetaPorta {
 
   anterior(produtoId: number, lojaId: number, antesDe: string): ColetaPreco | undefined {
     const linha = this.sqlAnterior.get({ produtoId, lojaId, antesDe }) as unknown as LinhaColeta | undefined;
+    return linha && paraColeta(linha);
+  }
+
+  ultimaDaOrigem(produtoId: number, lojaId: number, origem: OrigemColeta): ColetaPreco | undefined {
+    const linha = this.sqlUltimaDaOrigem.get({ produtoId, lojaId, origem }) as unknown as LinhaColeta | undefined;
     return linha && paraColeta(linha);
   }
 

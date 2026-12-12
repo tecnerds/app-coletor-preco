@@ -4,9 +4,10 @@ import { ErroConflito, ErroNaoEncontrado, ErroValidacao } from '../../service/er
 import type { ArquivoXml } from '../../service/nfce.js';
 import { criarContextoDeTeste } from '../auxiliares.js';
 import { chaveDe, CNPJ_LOJA, CNPJ_OUTRO, xmlCancelamento, xmlNfce } from '../fixtures/nfce.js';
+import { relatorioDoGerenciador } from '../fixtures/relatorio-xml.js';
 
-async function prepararLoja() {
-  const contexto = criarContextoDeTeste();
+async function prepararLoja(opcoes: Parameters<typeof criarContextoDeTeste>[0] = {}) {
+  const contexto = criarContextoDeTeste(opcoes);
   const { servicos, banco } = contexto;
   const usuario = await servicos.autenticacao.cadastrar({
     nome: 'Dono',
@@ -224,7 +225,7 @@ describe('importação de NFC-e: gravação', () => {
     ]);
   });
 
-  it('o último preço efetivo de cada dia vira o preço do caixa; desconto marca promoção; preço repetido não grava', async () => {
+  it('o último preço pago de cada dia vira o preço do caixa; desconto marca promoção; preço repetido não grava', async () => {
     const { servicos, loja, usuario, idDoCodigo, banco } = await prepararLoja();
 
     servicos.nfce.importar(loja.id, LOTE, usuario.id);
@@ -242,9 +243,9 @@ describe('importação de NFC-e: gravação', () => {
       { preco_centavos: 1345, em_promocao: 1, coletado_em: '2026-11-01T12:17:16.000Z', origem: 'nfce' },
       { preco_centavos: 1495, em_promocao: 0, coletado_em: '2026-11-02T11:00:00.000Z', origem: 'nfce' },
     ]);
-    // Queijo: 0,535 kg por R$ 16,00 dá R$ 29,91 o quilo.
+    // Queijo na balança: 0,535 kg × R$ 29,90 arredonda para R$ 16,00, mas o quilo continua R$ 29,90 (e não R$ 29,91).
     expect(coletas('000050')).toEqual([
-      { preco_centavos: 2991, em_promocao: 0, coletado_em: '2026-11-01T12:17:16.000Z', origem: 'nfce' },
+      { preco_centavos: 2990, em_promocao: 0, coletado_em: '2026-11-01T12:17:16.000Z', origem: 'nfce' },
     ]);
   });
 
@@ -417,5 +418,149 @@ describe('importação de NFC-e: histórico', () => {
       totalProdutos: 3,
       totalVendas: 6,
     });
+  });
+});
+
+describe('caixa do produto', () => {
+  // Uma semana depois do lote: a nota 101 (01/11 às 09h17 em São Paulo) já ficou fora dos últimos 7 dias.
+  const UMA_SEMANA_DEPOIS = () => new Date('2026-11-08T13:00:00.000Z');
+  const DIA_SEGUINTE = () => new Date('2026-11-03T15:00:00.000Z');
+
+  it('mostra a última venda, o vendido nos últimos 7 dias e a última coleta manual da gôndola', async () => {
+    const { servicos, loja, usuario, idDoCodigo } = await prepararLoja({ agora: UMA_SEMANA_DEPOIS });
+    servicos.nfce.importar(loja.id, LOTE, usuario.id);
+    const amaciante = idDoCodigo('000001');
+    servicos.coletas.registrar(
+      { produtoId: amaciante, lojaId: loja.id, preco: '13.49', coletadoEm: '2026-11-05T15:00:00.000Z' },
+      usuario.id,
+    );
+
+    expect(servicos.nfce.caixa(loja.id, amaciante)).toEqual({
+      // Nota 104: 2 por R$ 13,99, sem desconto.
+      ultimaVenda: { precoCentavos: 1399, vendidoEm: '2026-11-02T13:00:00.000Z', emPromocao: false },
+      // 1 na nota 102 e 2 na 104; a 101 é de antes dos 7 dias.
+      vendidos7DiasMilesimos: 3000,
+      unidade: null,
+      gondola: { precoCentavos: 1349, coletadoEm: '2026-11-05T15:00:00.000Z', emPromocao: false },
+      divergencia: 'caixa_acima',
+    });
+  });
+
+  it('desconto na última venda marca promoção; na balança, o preço é o do quilo e a quantidade vem em quilos', async () => {
+    const { servicos, loja, usuario, idDoCodigo } = await prepararLoja({ agora: DIA_SEGUINTE });
+    const cafeComDesconto = notaCom(110, { ...CAFE, qCom: '2.0000', vUnCom: '14.95', vProd: '29.90', vDesc: '3.00' });
+    servicos.nfce.importar(loja.id, [...LOTE, cafeComDesconto], usuario.id);
+
+    expect(servicos.nfce.caixa(loja.id, idDoCodigo('000003'))).toMatchObject({
+      ultimaVenda: { precoCentavos: 1345, vendidoEm: '2026-11-03T12:00:00.000Z', emPromocao: true },
+      // 2 na nota 101, 1 na contingência e 2 na nota 110.
+      vendidos7DiasMilesimos: 5000,
+    });
+    expect(servicos.nfce.caixa(loja.id, idDoCodigo('000050'))).toEqual({
+      ultimaVenda: { precoCentavos: 2990, vendidoEm: '2026-11-01T12:17:16.000Z', emPromocao: false },
+      vendidos7DiasMilesimos: 535,
+      unidade: 'KG',
+      gondola: null,
+      divergencia: null,
+    });
+  });
+
+  it('nota cancelada não é venda, e só a coleta manual conta como gôndola', async () => {
+    const { servicos, loja, usuario, idDoCodigo } = await prepararLoja({ agora: DIA_SEGUINTE });
+    servicos.nfce.importar(loja.id, [...LOTE, NOTA_103, CANCELAMENTO_103], usuario.id);
+
+    // O arroz só saiu na nota 103, que foi cancelada.
+    expect(servicos.nfce.caixa(loja.id, idDoCodigo('000005'))).toEqual({
+      ultimaVenda: null,
+      vendidos7DiasMilesimos: 0,
+      unidade: null,
+      gondola: null,
+      divergencia: null,
+    });
+    // O amaciante tem coletas que vieram da NFC-e, mas nenhuma manual: não há gôndola para comparar.
+    expect(servicos.nfce.caixa(loja.id, idDoCodigo('000001'))).toMatchObject({ gondola: null, divergencia: null });
+  });
+
+  it('só existe para loja própria e para produto que existem', async () => {
+    const { servicos, loja, idDoCodigo } = await prepararLoja();
+    const concorrente = servicos.lojas.criar({ nome: 'Concorrente' });
+
+    expect(() => servicos.nfce.caixa(concorrente.id, idDoCodigo('000001'))).toThrow(
+      new ErroValidacao('Caixa só existe para loja própria'),
+    );
+    expect(() => servicos.nfce.caixa(9999, idDoCodigo('000001'))).toThrow(ErroNaoEncontrado);
+    expect(() => servicos.nfce.caixa(loja.id, 999_999)).toThrow(new ErroNaoEncontrado('Produto não encontrado'));
+  });
+});
+
+describe('conferência com o relatório do Gerenciador de XML', () => {
+  const CHAVE_CURTA = chaveDe({ numero: 16781, serie: 22 }).slice(0, 40);
+
+  it('conta as notas da planilha já importadas, lista as que faltam e as importadas fora da planilha', async () => {
+    const { servicos, loja, usuario } = await prepararLoja();
+    servicos.nfce.importar(loja.id, LOTE, usuario.id);
+    const planilha = relatorioDoGerenciador([
+      { situacao: 'Extraido', emissao: '01/11/2026', numero: 101, serie: 1, valor: 57.59, chave: chaveDe({ numero: 101 }) },
+      { situacao: 'Extraido', emissao: '01/11/2026', numero: 102, serie: 1, valor: 13.99, chave: chaveDe({ numero: 102 }) },
+      { emissao: '02/11/2026', numero: 104, serie: 1, valor: 27.89, chave: chaveDe({ numero: 104 }) },
+      { emissao: '02/11/2026', numero: 105, serie: 1, valor: 9.9, chave: chaveDe({ numero: 105 }) },
+      { emissao: '02/11/2026', numero: 16781, serie: 22, valor: null, chave: CHAVE_CURTA },
+      { emissao: '02/11/2026', numero: 5, modelo: '55', serie: 1, valor: 999, chave: chaveDe({ numero: 5, modelo: '55' }) },
+    ]);
+
+    expect(servicos.nfce.conferir(loja.id, planilha)).toEqual({
+      periodo: { inicio: '2026-11-01', fim: '2026-11-02' },
+      naLista: 5,
+      importadas: 3,
+      faltando: [
+        { linha: 5, chave: chaveDe({ numero: 105 }), numero: 105, serie: 1, dia: '2026-11-02', valorTotalCentavos: 990, extraido: false },
+      ],
+      chavesInvalidas: [{ linha: 6, numero: 16781, serie: 22, chave: CHAVE_CURTA }],
+      valoresDiferentes: [
+        { linha: 4, chave: chaveDe({ numero: 104 }), numero: 104, serie: 1, naListaCentavos: 2789, importadoCentavos: 2798 },
+      ],
+      valorNaListaCentavos: 5759 + 1399 + 2789 + 990,
+      valorImportadoNaListaCentavos: 5759 + 1399 + 2789,
+      valorImportadoCentavos: 5759 + 1399 + 2798,
+      somaConfere: false,
+      // A nota 7 (contingência, 02/11) foi importada, mas não está na planilha.
+      foraDaLista: 1,
+    });
+  });
+
+  it('recusa a planilha de outro CNPJ', async () => {
+    const { servicos, loja, usuario } = await prepararLoja();
+    servicos.nfce.importar(loja.id, LOTE, usuario.id);
+    const planilha = relatorioDoGerenciador([
+      { emissao: '01/11/2026', numero: 1, serie: 1, valor: 10, chave: chaveDe({ numero: 1, cnpj: CNPJ_OUTRO }) },
+    ]);
+
+    expect(() => servicos.nfce.conferir(loja.id, planilha)).toThrow(
+      new ErroValidacao('A planilha tem notas do CNPJ 44.555.666/0001-81, mas a loja é do CNPJ 11.222.333/0001-81'),
+    );
+  });
+
+  it('em loja ainda sem CNPJ, toda nota com chave válida falta', async () => {
+    const { servicos, loja } = await prepararLoja();
+    const planilha = relatorioDoGerenciador([
+      { emissao: '01/11/2026', numero: 1, serie: 1, valor: 10, chave: chaveDe({ numero: 1, cnpj: CNPJ_OUTRO }) },
+    ]);
+
+    expect(servicos.nfce.conferir(loja.id, planilha)).toMatchObject({
+      naLista: 1,
+      importadas: 0,
+      faltando: [expect.objectContaining({ numero: 1 })],
+      foraDaLista: 0,
+    });
+  });
+
+  it('só funciona em loja própria, e só com a planilha do Excel 97', async () => {
+    const { servicos, loja } = await prepararLoja();
+    const concorrente = servicos.lojas.criar({ nome: 'Concorrente' });
+
+    expect(() => servicos.nfce.conferir(concorrente.id, relatorioDoGerenciador([]))).toThrow(ErroValidacao);
+    expect(() => servicos.nfce.conferir(loja.id, new TextEncoder().encode('codigo;valor'))).toThrow(
+      'Arquivo não é uma planilha do Excel 97 (.xls)',
+    );
   });
 });

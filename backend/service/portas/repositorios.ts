@@ -1,4 +1,4 @@
-import type { ItemVendido, NfceGravada, NovaNfce } from '../nfce.js';
+import type { ItemVendido, NfceDetalhada, NfceGravada, NovaNfce, ResumoNfce, UltimaVendaNfce } from '../nfce.js';
 import type {
   AlteracaoProduto,
   ColetaDetalhada,
@@ -30,6 +30,7 @@ import type {
   TentativaImagem,
   Usuario,
   UltimoPrecoPorLoja,
+  OrigemColeta,
 } from '../tipos.js';
 
 export interface RepositorioUsuarioPorta {
@@ -63,6 +64,8 @@ export interface RepositorioColetaPorta {
   inserir(nova: NovaColetaPreco): ColetaPreco;
   /** Última coleta do produto na loja antes deste instante, de qualquer origem. */
   anterior(produtoId: number, lojaId: number, antesDe: string): ColetaPreco | undefined;
+  /** Coleta mais recente do produto na loja feita por esta origem ('manual' é a da gôndola). */
+  ultimaDaOrigem(produtoId: number, lojaId: number, origem: OrigemColeta): ColetaPreco | undefined;
   listar(filtro: FiltroColetas): ColetaDetalhada[];
   ultimosPorLoja(produtoId: number): UltimoPrecoPorLoja[];
   /** Produtos cujo nome contém todos os termos, ou com este código da loja/EAN, com o último preço na loja. */
@@ -120,6 +123,20 @@ export interface RepositorioNfcePorta {
   marcarCancelada(chave: string, canceladaEm: string): void;
   /** Produto e quantidade de cada item da nota, para devolver ao estoque no cancelamento. */
   itensVendidos(chave: string): ItemVendido[];
+  /** Notas da loja emitidas no intervalo [de, ate) (ISO UTC; null não limita), da mais nova para a mais antiga. */
+  listar(
+    lojaId: number,
+    filtro: { de: string | null; ate: string | null; limite: number; deslocamento: number },
+  ): ResumoNfce[];
+  detalhar(chave: string): NfceDetalhada | undefined;
+  /** Item da venda mais recente do produto em nota autorizada da loja. */
+  ultimaVenda(lojaId: number, produtoId: number): UltimaVendaNfce | undefined;
+  /** Quantidade do produto vendida em notas autorizadas da loja emitidas a partir deste instante (ISO UTC). */
+  quantidadeVendida(lojaId: number, produtoId: number, desde: string): number;
+  /** Valor total das notas da loja que estão entre estas chaves (as que não foram importadas não aparecem). */
+  valoresDasNotas(lojaId: number, chaves: readonly string[]): { chave: string; valorTotalCentavos: number }[];
+  /** Quantas notas da loja emitidas no intervalo [de, ate) (ISO UTC) não estão entre estas chaves. */
+  contarForaDaLista(lojaId: number, intervalo: { de: string; ate: string }, chaves: readonly string[]): number;
 }
 
 export interface RepositorioAlteracaoProdutoPorta {
