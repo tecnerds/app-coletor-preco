@@ -1,3 +1,5 @@
+import { resolverApiUrl } from './utils/api-url'
+
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
   ssr: false,
@@ -6,8 +8,8 @@ export default defineNuxtConfig({
   modules: ['vuetify-nuxt-module'],
   css: ['~/assets/css/global.css'],
   runtimeConfig: {
-    // Destino do proxy /api (server/api/[...].ts). Em produção, pode ser trocado com NUXT_API_URL.
-    apiUrl: process.env.API_URL ?? 'http://localhost:3000',
+    // Destino do proxy /api (server/api/[...].ts). Em produção, pode ser trocado com API_URL.
+    apiUrl: resolverApiUrl(process.env.API_URL),
   },
   app: {
     head: {
