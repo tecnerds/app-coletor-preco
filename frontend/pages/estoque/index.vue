@@ -6,8 +6,7 @@ definePageMeta({ middleware: 'loja-selecionada' })
 
 const { mobile } = useDisplay()
 const { loja, ehPropria } = useLojaAtual()
-const { itens, temMais, carregando, marcando, erro, carregar, carregarMais, buscar, filtrarPorSituacao, marcarLojaComoPropria } =
-  useEstoque()
+const { itens, temMais, carregando, erro, carregar, carregarMais, buscar, filtrarPorSituacao } = useEstoque()
 
 const busca = ref('')
 const filtro = ref<FiltroSituacao | 'todos'>('todos')
@@ -15,11 +14,6 @@ const filtro = ref<FiltroSituacao | 'todos'>('todos')
 onMounted(() => {
   if (ehPropria.value) void carregar()
 })
-
-async function marcarComoPropria() {
-  await marcarLojaComoPropria()
-  if (ehPropria.value) await carregar()
-}
 
 function aoFiltrar(valor: FiltroSituacao | 'todos') {
   void filtrarPorSituacao(valor === 'todos' ? null : valor)
@@ -31,17 +25,12 @@ function aoFiltrar(valor: FiltroSituacao | 'todos') {
     <template v-if="!ehPropria">
       <h1 class="text-h5 font-weight-bold mb-4">Estoque</h1>
       <v-alert type="info" variant="tonal" class="mb-4">
-        Estoque só existe para loja própria
-        <template #text>
-          <div class="d-flex ga-2 mt-2" :class="mobile ? 'flex-column' : 'flex-row'">
-            <v-btn color="primary" size="large" :block="mobile" :loading="marcando" @click="marcarComoPropria">
-              Marcar {{ loja.nome }} como loja própria
-            </v-btn>
-            <v-btn variant="tonal" size="large" :block="mobile" to="/loja">Trocar loja</v-btn>
-          </div>
-        </template>
+        <p>Estoque só existe para loja própria. Se {{ loja.nome }} é sua, marque no Perfil.</p>
+        <div class="d-flex ga-2 mt-2" :class="mobile ? 'flex-column' : 'flex-row'">
+          <v-btn color="primary" size="large" :block="mobile" to="/perfil">Abrir o Perfil</v-btn>
+          <v-btn variant="tonal" size="large" :block="mobile" to="/loja">Trocar loja</v-btn>
+        </div>
       </v-alert>
-      <v-alert v-if="erro" type="error" variant="tonal" class="mb-4">{{ erro }}</v-alert>
     </template>
 
     <template v-else>

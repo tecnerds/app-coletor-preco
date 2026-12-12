@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { mdiAccountCircle, mdiStorefront } from '@mdi/js'
+import { mdiAccountCircle, mdiChevronRight, mdiHistory, mdiStorefront } from '@mdi/js'
 
 const { mobile } = useDisplay()
 const { usuario, carregarPerfil, sair } = useAutenticacao()
-const { loja } = useLojaAtual()
+const { loja, ehPropria } = useLojaAtual()
+const { marcando, erro: erroLoja, marcar } = useLojaPropria()
 
 onMounted(() => {
   if (!usuario.value) void carregarPerfil()
@@ -30,6 +31,22 @@ onMounted(() => {
           <v-btn variant="text" to="/loja">Trocar</v-btn>
         </template>
       </v-list-item>
+      <v-list-item v-if="loja" min-height="56">
+        <p v-if="ehPropria" class="text-body-2 text-medium-emphasis">Loja própria: com estoque.</p>
+        <template v-else>
+          <p class="text-body-2 text-medium-emphasis mb-2">É uma loja sua? Marque para usar o estoque.</p>
+          <v-btn variant="tonal" :block="mobile" :loading="marcando" @click="marcar">Marcar como loja própria</v-btn>
+          <v-alert v-if="erroLoja" type="error" variant="tonal" density="compact" class="mt-2">{{ erroLoja }}</v-alert>
+        </template>
+      </v-list-item>
+      <v-list-item
+        :prepend-icon="mdiHistory"
+        :append-icon="mdiChevronRight"
+        title="Minhas coletas"
+        subtitle="Os preços que você registrou"
+        to="/historico"
+        min-height="64"
+      />
     </v-list>
 
     <v-btn color="error" variant="tonal" size="large" :block="mobile" @click="sair">Sair</v-btn>

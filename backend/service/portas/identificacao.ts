@@ -1,4 +1,4 @@
-import type { LeituraEmbalagem, ParCategoria } from '../tipos.js';
+import type { LeituraEmbalagem, ParCategoria, Ponto } from '../tipos.js';
 import type { ArquivoImagem } from './imagens.js';
 
 export interface ContextoLeitura {
@@ -13,12 +13,10 @@ export interface LeitorEmbalagemPorta {
   ler(foto: ArquivoImagem, contexto: ContextoLeitura): Promise<LeituraEmbalagem>;
 }
 
-/** Remove o fundo da foto e devolve um PNG com transparência. Falha com ErroIndisponivel quando o serviço não responde. */
-export interface RecortadorFundoPorta {
-  recortar(foto: ArquivoImagem): Promise<Uint8Array>;
-}
-
-/** Monta a foto de e-commerce a partir do PNG recortado: JPEG quadrado com fundo branco. */
+/**
+ * Monta a foto de e-commerce a partir da foto do celular: o que fica fora do contorno vira branco e o
+ * produto vai para o centro de um JPEG quadrado. Sem contorno, usa a foto inteira.
+ */
 export interface CompositorEcommercePorta {
-  compor(png: Uint8Array): Promise<Uint8Array>;
+  compor(foto: ArquivoImagem, contorno: Ponto[] | null): Promise<Uint8Array>;
 }

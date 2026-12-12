@@ -30,17 +30,17 @@ Na primeira execução, o banco é criado em `dados/coletor.db`. Ao abrir o banc
 | `ANTHROPIC_API_KEY` | não (ver abaixo) | —                             | Chave da API da Anthropic, para a IA ler a foto da embalagem |
 | `MODELO_IA`       | não               | `claude-opus-5-5`             | Modelo do Claude que lê a foto    |
 | `IA_LIMITE_DIARIO` | não              | `300`                         | Identificações pela IA a cada 24 h (`0` desliga a IA) |
-| `PHOTOROOM_API_KEY` | não             | —                             | Chave do Photoroom, que recorta o fundo da foto de e-commerce |
 | `PASTA_FOTOS_IDENTIFICACAO` | não     | `dados/fotos-identificacao`   | Fotos originais tiradas pelo app (privadas, não são servidas) |
 
 O `.env` é opcional: sem ele, a API usa as variáveis do ambiente.
 
-### Credenciais da IA e do recorte
+### Credencial da IA
 
 - **IA (Claude):** no seu computador, o jeito mais simples é entrar com `ant auth login` (abre o navegador; usa uma conta do Claude Console, que é separada do Claude.ai), sem criar chave. Em servidor, ou se preferir, crie uma chave no Console e coloque em `ANTHROPIC_API_KEY`.
   - Se o Claude Code avisar que o `/login` dele está expirando ou expirou, rode `/login` antes. Senão ele pode passar a usar esse login do Console sem perguntar, e o uso vai para a conta do Console.
-- **Recorte de fundo (Photoroom):** coloque a chave em `PHOTOROOM_API_KEY`. Uma chave que começa com `sandbox_` é gratuita, mas põe marca-d'água: use-a só para testar.
-- **Sem as chaves, o app continua funcionando:** a identificação fica só pelo código de barras e pela busca, e o cadastro pode ser completado só com o EAN, sem a foto de e-commerce.
+- **Sem a IA, o app continua funcionando:**
+  - a identificação fica só pelo código de barras e pela busca;
+  - a foto de e-commerce usa a foto inteira, centralizada no quadrado branco, sem tirar o fundo.
 
 ## Scripts
 
@@ -100,7 +100,7 @@ importar-cadastro.ts  linha de comando: importa ou completa o cadastro pelo CSV 
 api/             rotas Express, esquemas Zod, middlewares e OpenAPI
 service/         regras de negócio e portas (interfaces dos repositórios)
 repository/      implementação SQLite das portas
-infraestrutura/  banco, migrações, configuração, log, senha, token, CSV de cadastro, IA (Claude), recorte (Photoroom) e foto de e-commerce (sharp)
+infraestrutura/  banco, migrações, configuração, log, senha, token, CSV de cadastro, IA (Claude) e foto de e-commerce (sharp)
 migracoes/       arquivos NNN-*.sql aplicados em ordem
 testes/          testes de API e de infraestrutura
 ```
@@ -128,7 +128,7 @@ A documentação interativa fica em `/docs` (Swagger) e o JSON em `/openapi.json
 | GET    | `/produtos/:id/imagem`                       | Foto do produto; se não houver, busca no Open Food Facts (ver abaixo) |
 | GET    | `/produtos/:id/cadastro`                     | Categoria, subcategoria, código do ERP e o que falta no cadastro |
 | POST   | `/lojas/:id/identificacoes?produtoId=`       | Foto da frente da embalagem (corpo = JPEG, PNG ou WebP, até 4 MB): acha o produto |
-| POST   | `/identificacoes/:id/imagem`                 | Prepara a foto de e-commerce (recorte + 1200×1200, fundo branco) |
+| POST   | `/identificacoes/:id/imagem`                 | Prepara a foto de e-commerce (contorno da IA + 1200×1200, fundo branco) |
 | POST   | `/identificacoes/:id/previa`                 | Confere o EAN lido e mostra o que será preenchido |
 | POST   | `/identificacoes/:id/confirmar`              | Grava o cadastro (só campos vazios)     |
 | POST   | `/identificacoes/:id/desfazer`               | Desfaz o que a confirmação gravou       |
@@ -165,25 +165,29 @@ A documentação interativa fica em `/docs` (Swagger) e o JSON em `/openapi.json
   2. o código da etiqueta da gôndola;
   3. o nome lido (até 5 candidatos).
 - A resposta é `encontrado`, `candidatos` ou `nao_encontrado`.
+- Na mesma chamada, a IA devolve o **contorno** do produto: um polígono em pixels da foto, usado na foto de e-commerce. A foto vai à IA já girada pela orientação EXIF e no tamanho que o modelo lê sem reduzir; os pontos voltam convertidos para a foto original.
 - Com `?produtoId=`, a IA confere se a foto é daquele produto e avisa se não parecer.
 - Sem IA (sem credencial, fora do ar ou com `IA_LIMITE_DIARIO` atingido), a resposta traz um `aviso`. Nesse caso o repositor procura pelo código de barras ou pelo nome.
 
 **Completar o cadastro** (dupla confirmação do repositor):
-1. **Foto:** `POST /identificacoes/:id/imagem` prepara a foto de e-commerce:
-   - o Photoroom recorta o fundo;
-   - a imagem é centralizada num quadrado branco de 1200×1200 (o produto ocupa 85%);
-   - sai em JPEG sRGB, sem metadados.
-   O repositor confirma que é o produto.
+1. **Foto:** `POST /identificacoes/:id/imagem` prepara a foto de e-commerce no próprio servidor (sharp), a partir da foto do celular:
+   - o contorno que a IA marcou vira uma máscara, um pouco expandida e com a borda suavizada, para não cortar o produto;
+   - o que fica fora do contorno vira branco, e a foto é recortada em volta do produto;
+   - só uma nitidez leve: contraste e cor não são mexidos, para a cor da marca não mudar;
+   - a imagem é centralizada num quadrado branco de 1200×1200 (o produto ocupa 85%) e sai em JPEG sRGB, sem metadados;
+   - sem contorno (IA desligada ou contorno inválido, como menos de 3 pontos ou área muito pequena), vai a foto inteira.
+   O contorno é **experimental**: a borda pode sair aproximada, em geral a 1–3% do tamanho da foto. A IA é orientada a, na dúvida, marcar um pouco para fora: sobra um fio de fundo junto da borda em vez de cortar o produto. Por isso o app pede a foto sobre uma superfície clara, e o repositor pode desmarcar a foto ao salvar. O repositor confirma que é o produto.
 2. **Código de barras:** o EAN lido pelo leitor vai para `POST /identificacoes/:id/previa`, que confere:
    - o dígito verificador;
    - se o código bate com o `codigo_barras_erp`;
    - se não está em outro produto;
    - se bate com o EAN que a IA leu na foto.
    Código inválido, diferente do ERP, diferente do EAN já cadastrado ou de outro produto **bloqueia** a gravação.
-3. **Revisão e gravação:** `POST /identificacoes/:id/confirmar` preenche **só os campos vazios**:
+3. **Gravação:** `POST /identificacoes/:id/confirmar` preenche **só os campos vazios**:
    - o EAN, que vem do leitor, nunca da IA;
-   - a marca, a categoria e a subcategoria, sugeridas pela IA no padrão do ERP: maiúsculas, sem acento, até 60 caracteres, categorias só das listas do ERP. O repositor pode recusar cada uma (`recusados`);
+   - a marca, a categoria e a subcategoria, sugeridas pela IA no padrão do ERP: maiúsculas, sem acento, até 60 caracteres, categorias só das listas do ERP;
    - a foto de e-commerce.
+   O repositor pode recusar a marca, a categoria, a subcategoria e a foto (`recusados`: `marca`, `categoria`, `subcategoria`, `imagem`).
    O nome do produto nunca muda. Tudo é gravado numa transação.
 
 **Desfazer:** cada campo gravado fica em `alteracoes_produto`. `POST /identificacoes/:id/desfazer` volta só os campos que ainda estão com o valor gravado pela confirmação; a foto anterior volta junto.
@@ -191,5 +195,6 @@ A documentação interativa fica em `/docs` (Swagger) e o JSON em `/openapi.json
 **Fotos e custo:**
 - A foto original fica em `PASTA_FOTOS_IDENTIFICACAO` e não é servida; só a de e-commerce vai para `/imagens`.
 - Cada identificação faz uma chamada à IA, com saída estruturada, esforço `medium`, prompt de sistema em cache e fallback do servidor em caso de recusa.
-- O recorte (cerca de US$ 0,02) só é cobrado quando o repositor vai completar o cadastro.
+- A foto de e-commerce custa pouco: o contorno vem na mesma chamada da identificação (umas centenas de tokens de saída, menos de 1 centavo de dólar por foto), e o tratamento da imagem é local.
+- O prompt de sistema tem cerca de 25 mil tokens, por causa da lista de categorias do ERP. Ele fica em cache por 5 minutos: a primeira foto depois de 5 minutos sem uso grava o cache (cerca de US$ 0,15 com o Opus 5.5); as seguintes, dentro dos 5 minutos, custam cerca de US$ 0,02 cada. O log `ia.leitura` mostra os tokens de cada chamada.
 - As tabelas `identificacoes` e `alteracoes_produto` vêm da migração `004-cadastro-ia.sql`.

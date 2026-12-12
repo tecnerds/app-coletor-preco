@@ -164,8 +164,8 @@ export interface ChecagensEan {
 }
 
 export type CampoCadastro = 'ean' | 'marca' | 'categoria' | 'subcategoria' | 'imagem'
-/** Campos sugeridos pela IA, que o repositor pode recusar. */
-export type CampoDaIa = 'marca' | 'categoria' | 'subcategoria'
+/** O que o repositor pode desmarcar ao salvar: as sugestões da IA e a foto de e-commerce. */
+export type CampoRecusavel = 'marca' | 'categoria' | 'subcategoria' | 'imagem'
 
 export interface AlteracaoCadastro {
   campo: CampoCadastro

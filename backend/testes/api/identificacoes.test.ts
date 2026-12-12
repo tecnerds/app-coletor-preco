@@ -11,7 +11,7 @@ import {
   JPEG_DE_TESTE,
   type LeitorEmbalagemFalso,
   leitura,
-  type RecortadorFundoFalso,
+  type CompositorEcommerceFalso,
 } from '../auxiliares.js';
 
 const URL_IMAGEM = /^\/imagens\/[0-9a-f-]{36}\.jpg$/;
@@ -27,7 +27,7 @@ describe('identificar o produto pela foto e completar o cadastro', () => {
   let banco: Banco;
   let servicos: Servicos;
   let leitor: LeitorEmbalagemFalso;
-  let recortador: RecortadorFundoFalso;
+  let compositor: CompositorEcommerceFalso;
   let catalogo: CatalogoImagensFalso;
   let imagensPublicas: ArmazenamentoImagensMemoria;
   let token: string;
@@ -62,7 +62,7 @@ describe('identificar o produto pela foto e completar o cadastro', () => {
       banco,
       servicos,
       leitor,
-      recortador,
+      compositor,
       catalogoImagens: catalogo,
       armazenamentoImagens: imagensPublicas,
     } = criarContextoDeTeste({ limiteDiarioIa: 3 }));
@@ -236,7 +236,15 @@ describe('identificar o produto pela foto e completar o cadastro', () => {
   });
 
   describe('foto para e-commerce', () => {
-    it('recorta o fundo, compõe e publica em /imagens, pagando o recorte uma vez só', async () => {
+    const CONTORNO = [
+      { x: 10, y: 20 },
+      { x: 300, y: 20 },
+      { x: 300, y: 400 },
+      { x: 10, y: 400 },
+    ];
+
+    it('monta a foto com o contorno do produto que a IA marcou, uma vez só, e publica em /imagens', async () => {
+      leitor.resposta = leitura({ contorno: CONTORNO });
       const { body } = await fotografar(`?produtoId=${ids.cafe}`);
 
       const primeira = await prepararImagem(body.id);
@@ -245,7 +253,11 @@ describe('identificar o produto pela foto e completar o cadastro', () => {
       expect(primeira.status).toBe(200);
       expect(primeira.body.imagem).toMatch(URL_IMAGEM);
       expect(segunda.body.imagem).toBe(primeira.body.imagem);
-      expect(recortador.chamadas).toBe(1);
+      expect(compositor.chamadas).toHaveLength(1);
+      expect(compositor.chamadas[0]).toEqual({
+        foto: { conteudo: new Uint8Array(JPEG_DE_TESTE), tipo: 'image/jpeg' },
+        contorno: CONTORNO,
+      });
       const arquivo = await request(app).get(primeira.body.imagem);
       expect(arquivo.status).toBe(200);
       expect(arquivo.headers['content-type']).toBe('image/jpeg');
@@ -258,16 +270,15 @@ describe('identificar o produto pela foto e completar o cadastro', () => {
       expect(imagensPublicas.arquivos.size).toBe(0);
     });
 
-    it('avisa (503) quando o serviço de recorte não está configurado', async () => {
-      ({ app, servicos } = criarContextoDeTeste({ recortador: null }));
-      token = await cadastrarEEntrar(app);
-      lojaId = servicos.lojas.criar({ nome: 'Outra', propria: true }).id;
-      const { body } = await fotografar();
+    it('sem a IA, a foto de e-commerce usa a foto inteira', async () => {
+      leitor.resposta = 'indisponivel';
+      const { body } = await fotografar(`?produtoId=${ids.cafe}`);
 
       const resposta = await prepararImagem(body.id);
 
-      expect(resposta.status).toBe(503);
-      expect(resposta.body.erro).toMatch(/recorte/i);
+      expect(resposta.status).toBe(200);
+      expect(resposta.body.imagem).toMatch(URL_IMAGEM);
+      expect(compositor.chamadas[0]?.contorno).toBeNull();
     });
   });
 
@@ -411,6 +422,16 @@ describe('identificar o produto pela foto e completar o cadastro', () => {
       const resposta = await confirmar(id, { produtoId: ids.cafe, ean: EAN_CAFE, recusados: ['marca'] });
 
       expect(resposta.body.produto).toMatchObject({ ean: EAN_CAFE, marca: null });
+    });
+
+    it('o repositor pode recusar a foto de e-commerce que não ficou boa', async () => {
+      const id = await identificacaoDoCafe();
+
+      const resposta = await confirmar(id, { produtoId: ids.cafe, ean: EAN_CAFE, recusados: ['imagem'] });
+
+      expect(resposta.status).toBe(200);
+      expect(resposta.body.alteracoes.map((alteracao: { campo: string }) => alteracao.campo)).toEqual(['ean', 'marca']);
+      expect((await cadastro(ids.cafe)).body).toMatchObject({ imagemEcommerce: null, pendencias: ['imagem'] });
     });
 
     it('não confirma a mesma identificação duas vezes', async () => {

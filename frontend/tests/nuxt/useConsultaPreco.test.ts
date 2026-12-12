@@ -46,6 +46,7 @@ describe('useConsultaPreco', () => {
     vi.mocked(precos.pesquisarPrecosDaLoja).mockReset().mockResolvedValue([itemLeite])
     vi.mocked(produtos.consultarPrecoPorEan).mockReset().mockResolvedValue(consultaLeite)
     vi.mocked(produtos.listarUltimosPrecos).mockReset().mockResolvedValue(precosLeite)
+    vi.mocked(produtos.obterProduto).mockReset().mockResolvedValue(leite)
   })
   afterEach(() => vi.useRealTimers())
 
@@ -246,5 +247,83 @@ describe('useConsultaPreco', () => {
     expect(c.etapa.value).toBe('lista')
     expect(c.produto.value).toBeNull()
     expect(c.resultados.value).toEqual([itemLeite])
+  })
+
+  describe('abrirPorId (vindo de Minhas coletas)', () => {
+    it('carrega o produto e os preços nas lojas', async () => {
+      const c = useConsultaPreco()
+      const abrindo = c.abrirPorId(7)
+      expect(c.etapa.value).toBe('abrindo')
+      await abrindo
+
+      expect(produtos.obterProduto).toHaveBeenCalledWith(expect.anything(), 7)
+      expect(produtos.listarUltimosPrecos).toHaveBeenCalledWith(expect.anything(), 7)
+      expect(c.etapa.value).toBe('produto')
+      expect(c.produto.value).toEqual(leite)
+      expect(c.precoDaLoja.value).toMatchObject({ lojaId: LOJA.id, preco: '4.99' })
+    })
+
+    it('404 avisa que o produto não existe e volta para a lista', async () => {
+      vi.mocked(produtos.obterProduto).mockRejectedValue(erroHttp(404))
+      const c = useConsultaPreco()
+      await c.abrirPorId(99)
+      expect(c.etapa.value).toBe('lista')
+      expect(c.mensagemErro.value).toBe('Produto não encontrado')
+    })
+
+    it('outro erro mostra a mensagem', async () => {
+      vi.mocked(produtos.listarUltimosPrecos).mockRejectedValue(new TypeError('Failed to fetch'))
+      const c = useConsultaPreco()
+      await c.abrirPorId(7)
+      expect(c.etapa.value).toBe('lista')
+      expect(c.mensagemErro.value).toContain('Sem conexão com o servidor')
+    })
+  })
+
+  it('abrirCadastrado mostra na hora o produto cadastrado e carrega os preços (se outro repositor cadastrou antes, pode haver)', async () => {
+    vi.mocked(produtos.listarUltimosPrecos).mockResolvedValue([])
+    const c = useConsultaPreco()
+    const abrindo = c.abrirCadastrado(leite)
+    expect(c.etapa.value).toBe('produto')
+    expect(c.produto.value).toEqual(leite)
+    expect(c.codigoLoja.value).toBeNull()
+    await abrindo
+    expect(produtos.listarUltimosPrecos).toHaveBeenCalledWith(expect.anything(), leite.id)
+    expect(c.precoDaLoja.value).toBeNull()
+  })
+
+  describe('registrarPrecoDaLoja (depois de Registrar preço)', () => {
+    const novo: UltimoPreco = { ...preco(LOJA.id, LOJA.nome, '3.99'), emPromocao: true, coletadoEm: '2026-12-11T15:00:00.000Z' }
+
+    it('troca o preço desta loja no produto aberto e recalcula o menor preço', async () => {
+      const c = useConsultaPreco()
+      await c.consultarCodigo(EAN)
+
+      c.registrarPrecoDaLoja(novo)
+
+      expect(c.precoDaLoja.value).toEqual(novo)
+      expect(c.outrasLojas.value.map((p) => p.lojaNome)).toEqual(['Atacadão', 'Carrefour'])
+      expect(c.menorPreco.value).toBe('3.99')
+    })
+
+    it('produto sem preço nesta loja passa a ter', async () => {
+      vi.mocked(produtos.listarUltimosPrecos).mockResolvedValue([])
+      const c = useConsultaPreco()
+      await c.abrirCadastrado(leite)
+      c.registrarPrecoDaLoja(novo)
+      expect(c.precoDaLoja.value).toEqual(novo)
+    })
+
+    it('o item da lista também mostra o preço novo ao voltar', async () => {
+      const c = useConsultaPreco()
+      c.pesquisar('leite')
+      await vi.advanceTimersByTimeAsync(300)
+      await c.abrir(itemLeite)
+
+      c.registrarPrecoDaLoja(novo)
+      c.voltar()
+
+      expect(c.resultados.value[0]).toMatchObject({ preco: '3.99', emPromocao: true, coletadoEm: '2026-12-11T15:00:00.000Z' })
+    })
   })
 })

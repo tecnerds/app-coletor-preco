@@ -15,8 +15,6 @@ export interface Configuracao {
   modeloIa: string;
   /** Máximo de chamadas à IA a cada 24 horas; 0 desliga a IA. */
   limiteDiarioIa: number;
-  /** Chave do Photoroom (recorte de fundo); sem ela, a foto e-commerce fica desligada. */
-  chavePhotoroom: string | null;
 }
 
 const SEGREDO_DESENVOLVIMENTO = 'segredo-somente-para-desenvolvimento';
@@ -60,7 +58,6 @@ export function lerConfiguracao(env: NodeJS.ProcessEnv = process.env): Configura
     pastaFotosIdentificacao: env.PASTA_FOTOS_IDENTIFICACAO || PASTA_FOTOS_IDENTIFICACAO_PADRAO,
     modeloIa: env.MODELO_IA || MODELO_IA_PADRAO,
     limiteDiarioIa: lerLimite('IA_LIMITE_DIARIO', env.IA_LIMITE_DIARIO, LIMITE_DIARIO_IA_PADRAO),
-    chavePhotoroom: env.PHOTOROOM_API_KEY || null,
   };
 }
 

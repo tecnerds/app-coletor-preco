@@ -7,7 +7,6 @@ import type {
   CompositorEcommercePorta,
   ContextoLeitura,
   LeitorEmbalagemPorta,
-  RecortadorFundoPorta,
 } from '../service/portas/identificacao.js';
 import type {
   ArmazenamentoImagensPorta,
@@ -15,7 +14,7 @@ import type {
   CatalogoImagensPorta,
   ResultadoCatalogo,
 } from '../service/portas/imagens.js';
-import type { LeituraEmbalagem } from '../service/tipos.js';
+import type { LeituraEmbalagem, Ponto } from '../service/tipos.js';
 
 /** Bytes mínimos que passam pela checagem de tipo (assinatura do JPEG e do PNG). */
 export const JPEG_DE_TESTE = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
@@ -58,6 +57,7 @@ export function leitura(parcial: Partial<LeituraEmbalagem> = {}): LeituraEmbalag
     termosBusca: [],
     confianca: 'alta',
     mesmoProduto: null,
+    contorno: null,
     ...parcial,
   };
 }
@@ -74,18 +74,12 @@ export class LeitorEmbalagemFalso implements LeitorEmbalagemPorta {
   }
 }
 
-/** Recorte de fundo falso: conta as chamadas (cada uma seria paga). */
-export class RecortadorFundoFalso implements RecortadorFundoPorta {
-  chamadas = 0;
-
-  async recortar(): Promise<Uint8Array> {
-    this.chamadas++;
-    return PNG_DE_TESTE;
-  }
-}
-
+/** Compositor falso: anota a foto e o contorno de cada chamada e devolve um JPEG fixo. */
 export class CompositorEcommerceFalso implements CompositorEcommercePorta {
-  async compor(): Promise<Uint8Array> {
+  readonly chamadas: { foto: ArquivoImagem; contorno: Ponto[] | null }[] = [];
+
+  async compor(foto: ArquivoImagem, contorno: Ponto[] | null): Promise<Uint8Array> {
+    this.chamadas.push({ foto, contorno });
     return JPEG_DE_TESTE;
   }
 }
@@ -94,8 +88,6 @@ export interface OpcoesContextoDeTeste {
   agora?: () => Date;
   limiteDiarioImagens?: number;
   limiteDiarioIa?: number;
-  /** null: serviço de recorte não configurado. */
-  recortador?: null;
 }
 
 /** Monta app, banco e serviços reais sobre um banco SQLite em memória, sem acesso à internet nem ao disco. */
@@ -106,14 +98,14 @@ export function criarContextoDeTeste(opcoes: OpcoesContextoDeTeste = {}): {
   catalogoImagens: CatalogoImagensFalso;
   armazenamentoImagens: ArmazenamentoImagensMemoria;
   leitor: LeitorEmbalagemFalso;
-  recortador: RecortadorFundoFalso;
+  compositor: CompositorEcommerceFalso;
   fotosIdentificacao: ArmazenamentoImagensMemoria;
 } {
   const banco = abrirBanco(':memory:');
   const catalogoImagens = new CatalogoImagensFalso();
   const armazenamentoImagens = new ArmazenamentoImagensMemoria();
   const leitor = new LeitorEmbalagemFalso();
-  const recortador = new RecortadorFundoFalso();
+  const compositor = new CompositorEcommerceFalso();
   const fotosIdentificacao = new ArmazenamentoImagensMemoria();
   const servicos = criarServicos(
     banco,
@@ -126,8 +118,7 @@ export function criarContextoDeTeste(opcoes: OpcoesContextoDeTeste = {}): {
     },
     {
       leitor,
-      recortador: opcoes.recortador === null ? null : recortador,
-      compositor: new CompositorEcommerceFalso(),
+      compositor,
       fotos: fotosIdentificacao,
       limiteDiarioIa: opcoes.limiteDiarioIa ?? 300,
     },
@@ -139,7 +130,7 @@ export function criarContextoDeTeste(opcoes: OpcoesContextoDeTeste = {}): {
     catalogoImagens,
     armazenamentoImagens,
     leitor,
-    recortador,
+    compositor,
     fotosIdentificacao,
   };
 }

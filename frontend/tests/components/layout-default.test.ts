@@ -11,7 +11,7 @@ const { tela } = vi.hoisted(() => ({ tela: { mobile: false } }))
 mockNuxtImport('useDisplay', () => () => ({ mobile: ref(tela.mobile) }))
 mockNuxtImport('useAreaSegura', () => () => ({ topo: ref(59), base: ref(34) }))
 
-async function montar(mobile: boolean, rota = '/coletar', conteudo: () => unknown = () => 'Conteúdo da página') {
+async function montar(mobile: boolean, rota = '/perfil', conteudo: () => unknown = () => 'Conteúdo da página') {
   tela.mobile = mobile
   // O layout usa componentes que precisam de um v-app (v-layout) como ancestral.
   const Envoltorio = defineComponent({
@@ -43,10 +43,18 @@ describe('layout default', () => {
     })
 
     it('a barra inferior tem todos os itens com rótulo, na ordem do menu', async () => {
+      useLojaAtual().definir({ id: 3, nome: 'Mercado Central', rede: null, propria: true })
       const wrapper = await montar(true)
       const botoes = wrapper.findComponent({ name: 'VBottomNavigation' }).findAllComponents({ name: 'VBtn' })
-      expect(botoes.map((b) => b.text())).toEqual(itensNavegacao.map((i) => i.titulo))
-      expect(botoes.map((b) => b.props('to'))).toEqual(itensNavegacao.map((i) => i.para))
+      expect(botoes.map((b) => b.text())).toEqual(itensNavegacao(true).map((i) => i.titulo))
+      expect(botoes.map((b) => b.props('to'))).toEqual(itensNavegacao(true).map((i) => i.para))
+    })
+
+    it('em loja concorrente, o Estoque some do menu', async () => {
+      useLojaAtual().definir({ id: 3, nome: 'Mercado Central', rede: null, propria: false })
+      const wrapper = await montar(true)
+      const botoes = wrapper.findComponent({ name: 'VBottomNavigation' }).findAllComponents({ name: 'VBtn' })
+      expect(botoes.map((b) => b.text())).toEqual(['Preço', 'Perfil'])
     })
 
     it('a barra inferior e a barra de topo respeitam a safe-area', async () => {
@@ -62,19 +70,19 @@ describe('layout default', () => {
     })
 
     it('o snackbar dentro do layout já desvia da barra inferior, sem margem manual', async () => {
-      await montar(true, '/coletar', () => h(VSnackbar, { modelValue: true, timeout: -1 }, () => 'Preço salvo'))
+      await montar(true, '/perfil', () => h(VSnackbar, { modelValue: true, timeout: -1 }, () => 'Preço salvo'))
       const snackbar = document.body.querySelector<HTMLElement>('.v-snackbar')!
       expect(snackbar.textContent).toContain('Preço salvo')
       expect(snackbar.style.getPropertyValue('--v-layout-bottom')).toBe('90px')
     })
 
     it('o item da rota ativa fica ativo', async () => {
-      const wrapper = await montar(true, '/historico')
+      const wrapper = await montar(true, '/perfil')
       const ativos = wrapper
         .findComponent({ name: 'VBottomNavigation' })
         .findAllComponents({ name: 'VBtn' })
         .filter((b) => b.classes().includes('v-btn--active'))
-      expect(ativos.map((b) => b.text())).toEqual(['Histórico'])
+      expect(ativos.map((b) => b.text())).toEqual(['Perfil'])
     })
   })
 
@@ -88,10 +96,11 @@ describe('layout default', () => {
     })
 
     it('o menu lateral tem todos os itens e o ativo segue a rota', async () => {
-      useLojaAtual().definir({ id: 3, nome: 'Mercado Central', rede: null }) // /consultar exige loja escolhida
+      // /consultar exige loja escolhida.
+      useLojaAtual().definir({ id: 3, nome: 'Mercado Central', rede: null, propria: true })
       const wrapper = await montar(false, '/consultar')
       const itens = wrapper.findComponent({ name: 'VNavigationDrawer' }).findAll('.v-list-item')
-      expect(itens.map((i) => i.text())).toEqual(itensNavegacao.map((i) => i.titulo))
+      expect(itens.map((i) => i.text())).toEqual(itensNavegacao(true).map((i) => i.titulo))
       const ativos = itens.filter((i) => i.classes().includes('v-list-item--active'))
       expect(ativos.map((i) => i.text())).toEqual(['Preço'])
     })

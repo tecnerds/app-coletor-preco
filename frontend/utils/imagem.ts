@@ -1,7 +1,7 @@
 // Fotos dos produtos: endereço e redução antes do envio.
 
 const LADO_MAXIMO_FOTO = 1280
-/** A foto para identificar o produto vai maior: a IA lê o código impresso e o recorte vira foto de e-commerce. */
+/** A foto para identificar o produto vai maior: a IA lê o código impresso e a mesma foto vira a de e-commerce. */
 export const LADO_FOTO_IDENTIFICACAO = 1600
 const QUALIDADE_JPEG = 0.8
 

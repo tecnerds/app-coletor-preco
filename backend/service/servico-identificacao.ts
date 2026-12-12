@@ -8,11 +8,7 @@ import {
   ErroValidacao,
 } from './erros.js';
 import { detectarTipoImagem, novoNomeArquivoImagem, tipoPeloNome } from './imagem.js';
-import type {
-  CompositorEcommercePorta,
-  LeitorEmbalagemPorta,
-  RecortadorFundoPorta,
-} from './portas/identificacao.js';
+import type { CompositorEcommercePorta, LeitorEmbalagemPorta } from './portas/identificacao.js';
 import type { ArmazenamentoImagensPorta, ArquivoImagem } from './portas/imagens.js';
 import type {
   RepositorioAlteracaoProdutoPorta,
@@ -46,9 +42,9 @@ const MAXIMO_CANDIDATOS = 5;
 const MAXIMO_TERMOS_BUSCA = 5;
 const DIA_MS = 24 * 60 * 60 * 1000;
 
-/** Campos que vêm da IA: o repositor pode recusar cada um na revisão. */
-export const CAMPOS_DA_IA = ['marca', 'categoria', 'subcategoria'] as const;
-export type CampoDaIa = (typeof CAMPOS_DA_IA)[number];
+/** O que o repositor pode recusar na revisão: as sugestões da IA e a foto de e-commerce. */
+export const CAMPOS_RECUSAVEIS = ['marca', 'categoria', 'subcategoria', 'imagem'] as const;
+export type CampoRecusavel = (typeof CAMPOS_RECUSAVEIS)[number];
 
 const PROCURE_DE_OUTRO_JEITO = 'Procure pelo código de barras ou pelo nome.';
 const AVISO_IA_DESLIGADA = `Identificação pela IA desligada. ${PROCURE_DE_OUTRO_JEITO}`;
@@ -66,9 +62,7 @@ export interface DependenciasIdentificacao {
   transacao: ExecutorTransacao;
   /** Null quando a IA não está configurada. */
   leitor: LeitorEmbalagemPorta | null;
-  /** Null quando o serviço de recorte de fundo não está configurado. */
-  recortador: RecortadorFundoPorta | null;
-  compositor: CompositorEcommercePorta | null;
+  compositor: CompositorEcommercePorta;
   /** Fotos originais: pasta que não é servida. */
   fotos: ArmazenamentoImagensPorta;
   /** Pasta pública (/imagens), onde fica a foto e-commerce. */
@@ -88,7 +82,7 @@ const NAO_ENCONTRADO: Achado = { resultado: 'nao_encontrado', por: null, produto
  */
 export class ServicoIdentificacao {
   private chamadasIaEmAndamento = 0;
-  // Pedidos simultâneos da mesma foto esperam o mesmo recorte, em vez de pagar o serviço de novo.
+  // Pedidos simultâneos da mesma foto esperam a mesma montagem, em vez de gerar a imagem duas vezes.
   private readonly imagensEmPreparo = new Map<number, Promise<string>>();
   private readonly agora: () => Date;
 
@@ -131,20 +125,14 @@ export class ServicoIdentificacao {
     return { identificacao, ...achado, aviso: ia.aviso ?? avisoDaLeitura(ia.leitura, esperado) };
   }
 
-  /** Recorta o fundo da foto e monta a foto e-commerce. Paga o recorte uma vez só por identificação. */
+  /** Monta a foto de e-commerce com o contorno que a IA marcou (sem ele, a foto inteira). Uma vez só por identificação. */
   async prepararImagem(id: number): Promise<string> {
     const identificacao = this.buscarAberta(id);
     if (identificacao.imagemEcommerce) return identificacao.imagemEcommerce;
     const emPreparo = this.imagensEmPreparo.get(id);
     if (emPreparo) return emPreparo;
 
-    const { recortador, compositor } = this.d;
-    if (!recortador || !compositor) {
-      throw new ErroIndisponivel('Recorte de fundo não configurado: a foto e-commerce fica para depois');
-    }
-    const preparo = this.gerarImagem(identificacao, recortador, compositor).finally(() =>
-      this.imagensEmPreparo.delete(id),
-    );
+    const preparo = this.gerarImagem(identificacao).finally(() => this.imagensEmPreparo.delete(id));
     this.imagensEmPreparo.set(id, preparo);
     return preparo;
   }
@@ -158,14 +146,15 @@ export class ServicoIdentificacao {
   confirmar(
     id: number,
     usuarioId: number,
-    pedido: { produtoId: number; ean: string; recusados?: CampoDaIa[] },
+    pedido: { produtoId: number; ean: string; recusados?: CampoRecusavel[] },
   ): { produto: CadastroProduto; alteracoes: AlteracaoProduto[] } {
     const identificacao = this.buscarAberta(id);
     const { previa, erro } = this.planejar(identificacao, pedido);
     if (erro) throw erro;
 
     const recusados = new Set<string>(pedido.recusados ?? []);
-    const aplicar = previa.alteracoes.filter((alteracao) => !(alteracao.origem === 'ia' && recusados.has(alteracao.campo)));
+    // O EAN vem do leitor e é a confirmação do repositor: não se recusa.
+    const aplicar = previa.alteracoes.filter((alteracao) => alteracao.campo === 'ean' || !recusados.has(alteracao.campo));
     const { produtoId } = pedido;
     const agora = this.agora().toISOString();
 
@@ -305,17 +294,12 @@ export class ServicoIdentificacao {
     return candidatos.size > 0 ? { resultado: 'candidatos', por: 'nome', produtos: [...candidatos.values()] } : NAO_ENCONTRADO;
   }
 
-  private async gerarImagem(
-    identificacao: Identificacao,
-    recortador: RecortadorFundoPorta,
-    compositor: CompositorEcommercePorta,
-  ): Promise<string> {
+  private async gerarImagem(identificacao: Identificacao): Promise<string> {
     const tipo = tipoPeloNome(identificacao.fotoArquivo);
     const conteudo = tipo ? this.d.fotos.ler(identificacao.fotoArquivo) : undefined;
     if (!tipo || !conteudo) throw new ErroNaoEncontrado('Foto da identificação não encontrada');
 
-    const recortada = await recortador.recortar({ conteudo, tipo });
-    const ecommerce = await compositor.compor(recortada);
+    const ecommerce = await this.d.compositor.compor({ conteudo, tipo }, identificacao.leitura?.contorno ?? null);
     const arquivo = novoNomeArquivoImagem('image/jpeg');
     this.d.imagens.gravar(arquivo, ecommerce);
     this.d.repositorioIdentificacao.gravarImagemEcommerce(identificacao.id, arquivo);
@@ -440,6 +424,8 @@ export function normalizarLeitura(lida: LeituraEmbalagem, categorias: readonly P
     termosBusca: [...new Set(lida.termosBusca.map(normalizarPadraoErp).filter(Boolean))].slice(0, MAXIMO_TERMOS_BUSCA),
     confianca: lida.confianca,
     mesmoProduto: lida.mesmoProduto,
+    // Sem produto na foto, não há o que recortar.
+    contorno: lida.ehProduto ? lida.contorno : null,
   };
 }
 

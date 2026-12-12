@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DadosPreco } from '~/composables/useColeta'
+import type { DadosPreco } from '~/composables/useRegistrarPreco'
 
 defineProps<{
   erros: Record<string, string>

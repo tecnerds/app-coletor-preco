@@ -51,10 +51,10 @@ const botao = (w: VueWrapper, rotulo: string) => w.findAll('button').find((b) =>
 
 describe('AssistenteCadastro', () => {
   describe('passo 1: foto', () => {
-    it('sem foto, pede para fotografar a frente do produto', async () => {
+    it('sem foto, pede para fotografar a frente sobre uma superfície clara', async () => {
       const { wrapper, texto } = await montar({})
-      expect(texto).toContain('Passo 1 de 3')
-      expect(texto).toContain('Fotografe a frente da embalagem de CAFE PILAO 500G')
+      expect(texto).toContain('Passo 1 de 2')
+      expect(texto).toContain('Fotografe a frente da embalagem de CAFE PILAO 500G, sobre uma superfície clara')
       const fotografar = wrapper.findComponent(BotaoFotografarProduto)
       expect(fotografar.props('rotulo')).toBe('Fotografar a frente')
 
@@ -68,7 +68,7 @@ describe('AssistenteCadastro', () => {
       expect(wrapper.findComponent({ name: 'VImg' }).props('src')).toBe('/api/imagens/cafe.jpg')
       expect(texto).toContain('CAFE PILAO 500G')
 
-      await botao(wrapper, 'Confirmo: é este produto')!.trigger('click')
+      await botao(wrapper, 'Sim, é este produto')!.trigger('click')
       expect(wrapper.emitted('confirmarFoto')).toHaveLength(1)
       expect(wrapper.findComponent(BotaoFotografarProduto).props('rotulo')).toBe('Fotografar de novo')
     })
@@ -76,26 +76,26 @@ describe('AssistenteCadastro', () => {
     it('preparando a foto, espera para confirmar', async () => {
       const { wrapper, texto } = await montar({ temFoto: true, preparandoImagem: true })
       expect(texto).toContain('Preparando a foto para e-commerce')
-      expect(botao(wrapper, 'Confirmo: é este produto')!.attributes('disabled')).toBeDefined()
+      expect(botao(wrapper, 'Sim, é este produto')!.attributes('disabled')).toBeDefined()
     })
 
     it('mostra o aviso da IA e, sem a foto e-commerce, deixa seguir', async () => {
       const { wrapper, texto } = await montar({
         temFoto: true,
         aviso: 'A foto não parece ser de CAFE PILAO 500G. Confira antes de continuar.',
-        erroImagem: 'Recorte de fundo não configurado: a foto e-commerce fica para depois',
+        erroImagem: 'Não foi possível ler a foto. Fotografe de novo.',
       })
       expect(texto).toContain('A foto não parece ser de CAFE PILAO 500G')
-      expect(texto).toContain('Recorte de fundo não configurado')
+      expect(texto).toContain('Não foi possível ler a foto')
       expect(texto).toContain('salvo sem a foto')
-      expect(botao(wrapper, 'Confirmo: é este produto')!.attributes('disabled')).toBeUndefined()
+      expect(botao(wrapper, 'Sim, é este produto')!.attributes('disabled')).toBeUndefined()
     })
   })
 
-  describe('passo 2: código de barras', () => {
+  describe('passo 2: código de barras e salvar', () => {
     it('escaneia com a câmera ou com o leitor USB/digitação', async () => {
       const { wrapper, texto } = await montar({ passo: 'codigo', temFoto: true })
-      expect(texto).toContain('Passo 2 de 3')
+      expect(texto).toContain('Passo 2 de 2')
       expect(texto).toContain('Escaneie o código de barras de CAFE PILAO 500G')
 
       wrapper.findComponent(LeitorCodigoBarras).vm.$emit('detectado', EAN)
@@ -103,21 +103,33 @@ describe('AssistenteCadastro', () => {
       expect(wrapper.emitted('ean')).toEqual([[EAN], [EAN]])
     })
 
-    it('mostra o código lido e as checagens para confirmar', async () => {
-      const { wrapper, texto } = await montar({ passo: 'codigo', temFoto: true, previa, ean: EAN })
+    it('na mesma tela: o código lido, as checagens e o que será preenchido; Salvar confirma', async () => {
+      const { wrapper, texto } = await montar({ passo: 'codigo', temFoto: true, previa, ean: EAN, recusados: ['subcategoria'] })
       expect(wrapper.findComponent(LeitorCodigoBarras).exists()).toBe(false)
       expect(texto).toContain(EAN)
       expect(texto).toContain('Confere com o código do ERP (7,89608E+12)')
       expect(texto).toContain('Não está em outro produto')
       expect(texto).toContain('Bate com o número impresso na foto')
+      expect(texto).toContain('Marca')
+      expect(texto).toContain('PILAO')
+      expect(texto).toContain('sugestão da IA')
+      expect(texto).toContain('Foto para e-commerce')
+      expect(wrapper.findComponent({ name: 'VImg' }).props('src')).toBe('/api/imagens/cafe.jpg')
 
-      await botao(wrapper, 'Confirmo o código de barras')!.trigger('click')
-      expect(wrapper.emitted('confirmarCodigo')).toHaveLength(1)
+      // O código de barras lido não se desmarca; as sugestões da IA e a foto, sim.
+      const caixas = wrapper.findAllComponents({ name: 'VCheckboxBtn' })
+      expect(caixas.map((caixa) => caixa.props('modelValue'))).toEqual([true, false, true])
+      caixas[0]!.vm.$emit('update:modelValue', false)
+      caixas[2]!.vm.$emit('update:modelValue', false)
+      expect(wrapper.emitted('alternar')).toEqual([['marca'], ['imagem']])
+
+      await botao(wrapper, 'Salvar')!.trigger('click')
+      expect(wrapper.emitted('salvar')).toHaveLength(1)
       await botao(wrapper, 'Ler de novo')!.trigger('click')
       expect(wrapper.emitted('lerDeNovo')).toHaveLength(1)
     })
 
-    it('código bloqueado mostra o motivo e não deixa confirmar', async () => {
+    it('código bloqueado mostra o motivo e não deixa salvar', async () => {
       const bloqueada: PreviaCadastro = {
         ...previa,
         checagens: { ...previa.checagens, erp: 'nao_confere' },
@@ -125,32 +137,33 @@ describe('AssistenteCadastro', () => {
       }
       const { wrapper, texto } = await montar({ passo: 'codigo', temFoto: true, previa: bloqueada, ean: '7891000100103' })
       expect(texto).toContain('O código de barras lido não confere com o do ERP (7,89608E+12)')
-      expect(botao(wrapper, 'Confirmo o código de barras')!.attributes('disabled')).toBeDefined()
+      expect(botao(wrapper, 'Salvar')!.attributes('disabled')).toBeDefined()
     })
-  })
 
-  describe('passo 3: revisão', () => {
-    it('lista o que será preenchido; as sugestões da IA podem ser recusadas', async () => {
-      const { wrapper, texto } = await montar({ passo: 'revisao', temFoto: true, previa, ean: EAN, recusados: ['subcategoria'] })
-      expect(texto).toContain('Passo 3 de 3')
-      expect(texto).toContain('Código de barras')
-      expect(texto).toContain(EAN)
-      expect(texto).toContain('Marca')
-      expect(texto).toContain('PILAO')
-      expect(texto).toContain('sugestão da IA')
-      expect(wrapper.findComponent({ name: 'VImg' }).props('src')).toBe('/api/imagens/cafe.jpg')
-      const caixas = wrapper.findAllComponents({ name: 'VCheckboxBtn' })
-      expect(caixas.map((caixa) => caixa.props('modelValue'))).toEqual([true, false])
+    it('nada para preencher: avisa e só fecha', async () => {
+      const completa: PreviaCadastro = { ...previa, checagens: { ...previa.checagens, cadastrado: 'igual' }, alteracoes: [] }
+      const { wrapper, texto } = await montar({ passo: 'codigo', temFoto: true, previa: completa, ean: EAN })
+      expect(texto).toContain('o cadastro já está completo')
+      expect(botao(wrapper, 'Salvar')).toBeUndefined()
+      await botao(wrapper, 'Fechar')!.trigger('click')
+      expect(wrapper.emitted('fechar')).toHaveLength(1)
+    })
 
-      caixas[0]!.vm.$emit('update:modelValue', false)
-      expect(wrapper.emitted('alternar')).toEqual([['marca']])
-      await botao(wrapper, 'Salvar')!.trigger('click')
-      expect(wrapper.emitted('salvar')).toHaveLength(1)
+    it('conferindo, mostra o progresso no lugar do leitor', async () => {
+      const { wrapper } = await montar({ passo: 'codigo', temFoto: true, conferindo: true })
+      expect(wrapper.findComponent({ name: 'VProgressLinear' }).exists()).toBe(true)
+      expect(wrapper.findComponent(LeitorCodigoBarras).exists()).toBe(false)
+    })
+
+    it('a foto pulada que falhou aparece no passo do código', async () => {
+      const { texto } = await montar({ passo: 'codigo', temFoto: true, erroImagem: 'Não foi possível ler a foto. Fotografe de novo.' })
+      expect(texto).toContain('Não foi possível ler a foto')
+      expect(texto).toContain('salvo sem a foto')
     })
 
     it('salvando, o botão fica ocupado; erro aparece', async () => {
       const { wrapper, texto } = await montar({
-        passo: 'revisao',
+        passo: 'codigo',
         temFoto: true,
         previa,
         ean: EAN,
@@ -160,19 +173,5 @@ describe('AssistenteCadastro', () => {
       expect(wrapper.findAllComponents({ name: 'VBtn' }).find((b) => b.text().includes('Salvar'))!.props('loading')).toBe(true)
       expect(texto).toContain('Este código de barras já é do produto REFRIG COCA COLA 2L')
     })
-  })
-
-  it('depois de salvar, mostra o que foi gravado e oferece desfazer', async () => {
-    const { wrapper, texto } = await montar({ passo: 'concluido', temFoto: true, alteracoesSalvas: previa.alteracoes })
-    expect(texto).toContain('Cadastro salvo: 4 campos preenchidos')
-    await botao(wrapper, 'Desfazer')!.trigger('click')
-    expect(wrapper.emitted('desfazer')).toHaveLength(1)
-    await botao(wrapper, 'Fechar')!.trigger('click')
-    expect(wrapper.emitted('fechar')).toHaveLength(1)
-  })
-
-  it('depois de desfazer, avisa', async () => {
-    const { texto } = await montar({ passo: 'desfeito', temFoto: true })
-    expect(texto).toContain('Alterações desfeitas')
   })
 })

@@ -62,7 +62,7 @@ frontend/
 ├── layouts/              default.vue (menu) · autenticacao.vue (login e cadastro)
 ├── pages/                Telas (roteadas pelo nome do arquivo)
 ├── components/           Apresentação: formulários, cartões, leitor de código
-├── composables/          Estado e regras (useColeta, useEstoque, useIdentificacao, useCompletarCadastro...)
+├── composables/          Estado e regras (useConsultaPreco, useRegistrarPreco, useIdentificacao, useCompletarCadastro, useEstoque...)
 ├── servicos/             Chamadas HTTP (recebem o $api); estoque.ts, movimentos.ts e importacao.ts no estoque
 ├── plugins/              01.sessao.ts (cookies ↔ estado) · 02.api.ts ($api)
 ├── middleware/           autenticacao.global.ts · loja-selecionada.ts
@@ -77,7 +77,7 @@ frontend/
 | Pasta | Responsabilidade |
 |---|---|
 | `pages/`, `components/` | Só apresentação. Sem regra de negócio e sem `fetch` |
-| `composables/` | Lógica e estado da tela (ex.: a máquina de estados de `useColeta`) |
+| `composables/` | Lógica e estado da tela (ex.: as etapas de `useConsultaPreco`) |
 | `servicos/` | Chamadas HTTP, sem estado. Recebem o `$api` como parâmetro |
 | `utils/` | Funções puras, sem Vue e sem Nuxt |
 | `plugins/` | Inicialização: restaura a sessão e cria o cliente `$api` |
@@ -97,46 +97,37 @@ frontend/
 | `/login` | autenticacao | Entra com e-mail e senha. Aceita `?redirecionar=` e `?expirou=1` |
 | `/cadastro` | autenticacao | Cria conta e entra logo em seguida |
 | `/loja` | default | Lista as lojas, filtra e escolhe a loja atual. "Nova loja" cria uma |
-| `/coletar` | default | Tela principal da coleta (exige loja escolhida) |
-| `/consultar` | default | **Preço** (tela inicial): busca por nome, código da loja ou código de barras e mostra o preço da loja atual em destaque, com as outras lojas abaixo. Não registra coleta e exige loja escolhida |
+| `/consultar` | default | **Preço** (tela inicial, exige loja escolhida): busca por nome, código da loja ou código de barras, mostra o preço da loja atual em destaque, com as outras lojas abaixo, e registra o preço. Aceita `?produto=ID` e `?ean=` para abrir um produto |
+| `/coletar` | | Redireciona para `/consultar` (com `?ean=`, abre o produto pelo código). Registrar preço passou para a tela Preço |
 | `/produtos` | | Redireciona para `/consultar` (a busca de produtos foi unificada com a de preço) |
-| `/produtos/[id]` | default | Dados do produto e último preço em cada loja, com o mais barato em destaque (aberto pela coleta e pelo histórico) |
-| `/historico` | default | Lista paginada das coletas ("Carregar mais"). Switch "Só a loja atual" |
-| `/perfil` | default | Nome, e-mail, loja atual (com "Trocar") e "Sair" |
-| `/estoque` | default | Saldos da loja própria atual, com busca e filtros (negativos, zerados). Botões para Entrada, Inventário e Importar vendas. Se a loja não for própria, oferece marcá-la |
+| `/produtos/[id]` | | Redireciona para `/consultar?produto=ID` |
+| `/historico` | default | **Minhas coletas**, aberta pelo Perfil: lista paginada das coletas ("Carregar mais"), com o switch "Só a loja atual". Tocar numa coleta abre o produto na tela Preço |
+| `/perfil` | default | Nome, e-mail, loja atual (com "Trocar" e, se não for própria, "Marcar como loja própria"), "Minhas coletas" e "Sair" |
+| `/estoque` | default | Saldos da loja própria atual, com busca e filtros (negativos, zerados). Botões para Entrada, Inventário e Importar vendas. Se a loja não for própria, só avisa e leva ao Perfil |
 | `/estoque/[produtoId]` | default | Extrato do produto: movimentos com saldo acumulado ("Carregar mais") |
 | `/estoque/entrada` | default | Registra compra: busca o produto por EAN (bipar, digitar ou leitor USB) ou por nome, depois quantidade, custo e documento |
 | `/estoque/inventario` | default | Contagem contínua: bipar, informar a quantidade contada e salvar. Mostra o saldo do sistema e a diferença antes de salvar |
 | `/estoque/importar` | default | Importa o JSON de vendas: prévia com totais e conflitos, confirmação só sem conflitos, e histórico de importações |
 | `/` | | Redireciona para a página inicial, `/consultar` (`PAGINA_INICIAL` em `utils/navegacao.ts`) |
 
-Estoque e importação só funcionam em **loja própria**. A marcação é feita no cadastro da loja (checkbox "Loja própria") ou pela tela `/estoque`, e aparece como chip "Própria" na lista de `/loja`.
-
-### Fluxo de coleta (`/coletar`)
-
-```
-bipar ou digitar o EAN → produto encontrado (mostra o cartão e o preço)
-                       → produto não encontrado (cadastro rápido) → preço → salvar
-```
-
-- **Celular:** o botão "Escanear código" abre o leitor em tela cheia. "Digitar o código" mostra o campo manual.
-- **Notebook:** o campo de EAN já abre em foco. Ele aceita leitor USB/Bluetooth, que funciona como teclado: digita o código e manda Enter. Enter dispara a busca. "Usar webcam" é a opção secundária.
-- Depois de salvar, o app mostra "Preço salvo". No notebook o foco volta ao EAN. No celular a câmera só reabre por toque, por causa do iOS.
-- A coleta é enviada sem `coletadoEm`: a data é definida pelo servidor.
+Estoque e importação só funcionam em **loja própria**. A marcação é feita no cadastro da loja (checkbox "Loja própria") ou no Perfil, e aparece como chip "Própria" na lista de `/loja`. O item Estoque só aparece no menu em loja própria.
 
 ### Preço (`/consultar`)
 
-Feita para o repositor responder ao cliente quanto custa um produto na loja.
+A tela única do repositor: responder ao cliente quanto custa um produto na loja e registrar o preço da gôndola.
 
 ```
+[Loja X · Trocar]
+[ Escanear ] [ Fotografar ]             (no notebook: campo em foco + Usar webcam + Fotografar produto)
 digitar nome, código da etiqueta ou EAN → lista com o preço da loja ao lado (GET /lojas/:id/precos)
                                         → tocar num produto → preço da loja grande + outras lojas
 escanear, ou digitar o EAN e dar Enter  → direto no produto (GET /produtos/ean/:ean/precos)
-                                        → não encontrado → "Busque pelo nome" + "Fotografar a frente" + "Cadastrar na coleta"
-"Fotografar produto" (foto da frente)   → a IA lê a embalagem (POST /lojas/:id/identificacoes)
+                                        → não encontrado → "Fotografar a frente" (acha pelo nome) ou "Cadastrar produto"
+"Fotografar" (foto da frente)           → a IA lê a embalagem (POST /lojas/:id/identificacoes)
                                         → achou pelo EAN impresso ou pela etiqueta → direto no produto
                                         → achou pelo nome → "É este produto?" (até 5) / "Nenhum destes" (busca já preenchida)
-produto com cadastro incompleto         → "Cadastro incompleto · Completar agora" → assistente em 3 passos
+leitor ao vivo                          → "Sem código? Fotografar o produto"
+produto aberto                          → foto · PREÇO GRANDE · [Registrar preço] · [Completar cadastro] · outras lojas
 ```
 
 - **Busca:**
@@ -147,25 +138,34 @@ produto com cadastro incompleto         → "Cadastro incompleto · Completar ag
 - **Produto:**
   - O preço da loja aparece grande (`CartaoPrecoLoja`), com os selos Promoção e Menor preço e a data da última coleta.
   - Sem coleta na loja, mostra "Sem preço registrado nesta loja".
-  - As outras lojas vêm abaixo (`CartaoUltimoPreco`), e "Atualizar preço" leva a `/coletar?ean=`.
+  - As outras lojas vêm abaixo (`CartaoUltimoPreco`).
+- **Registrar preço** (`FolhaAcao` + `FormularioPreco` + `useRegistrarPreco`):
+  - O botão fica logo abaixo do preço e abre uma folha de baixo no celular (diálogo no notebook) com o preço e "Em promoção".
+  - Vale para qualquer produto, com ou sem EAN: a coleta vai por `produtoId` (`POST /coletas`, sem `coletadoEm`; a data é do servidor).
+  - Ao salvar, o preço da loja, o selo de menor preço e o item da lista já mostram o valor novo, e aparece "Preço salvo".
+- **Cadastrar produto** (`FolhaAcao` + `FormularioProduto` + `useCadastrarProduto`):
+  - No código de barras não cadastrado, abre o formulário já com o código. Se outro repositor cadastrou antes (409), usa o produto que já existe.
+  - Ao salvar, abre o produto e já pede o preço.
 - **Foto do produto** (`ImagemProduto` + `useImagemProduto`, só exibição):
   - Ao abrir o produto, o app pede a foto (`GET /produtos/:id/imagem`). Se ainda não houver, a API tenta o Open Food Facts nessa hora, com limite diário.
   - A foto própria vem do cadastro completado pela câmera (ver abaixo) e já está pronta para e-commerce.
   - Na lista, cada produto com foto mostra a miniatura; sem foto, um ícone de embalagem.
   - As imagens vêm de `/api/imagens/...`, sem token.
 - **Fotografar produto** (`BotaoFotografarProduto` + `useIdentificacao`, `ListaCandidatos`):
-  - No celular fica logo abaixo de "Escanear código de barras"; no notebook, ao lado de "Usar webcam".
+  - No celular fica ao lado de "Escanear"; no notebook, ao lado de "Usar webcam". O leitor ao vivo também oferece "Sem código? Fotografar o produto".
   - O botão abre a câmera nativa (`capture="environment"`). A foto é reduzida para JPEG de até 1600 px (`reduzirFoto` em `utils/imagem.ts`) antes do envio.
   - Sem IA, a API avisa, e o repositor segue pelo código de barras ou pela busca.
   - Digitar uma busca substitui o resultado da foto.
-- **Completar o cadastro** (`CartaoCadastroIncompleto` + `AssistenteCadastro` + `useCompletarCadastro`):
-  - Ao abrir o produto, o app pede `GET /produtos/:id/cadastro`. Se faltar EAN, marca, categoria, subcategoria ou foto, aparece o cartão "Cadastro incompleto".
-  - **Passo 1, foto:** o repositor fotografa a frente da embalagem. Se o produto foi achado pela foto, ela é reaproveitada e a IA não é chamada de novo. O app mostra a foto de e-commerce (1200×1200, fundo branco) e o repositor confirma "é este produto". Sem o recorte configurado, o cadastro segue sem a foto.
-  - **Passo 2, código de barras:** o repositor escaneia com o mesmo leitor ao vivo, ou digita. O app mostra o EAN grande e as checagens da API: dígito verificador, ERP, outro produto e o número impresso na foto. Um bloqueio impede a confirmação e diz o motivo.
-  - **Passo 3, revisão:** lista o que será preenchido, só nos campos vazios. As sugestões da IA (marca, categoria e subcategoria) podem ser desmarcadas. "Salvar" grava tudo junto.
-  - Depois de salvar, o produto aberto já mostra o EAN e a foto novos. "Desfazer" volta o que foi gravado.
+- **Completar o cadastro** (`BotaoCompletarCadastro` + `AssistenteCadastro` + `useCompletarCadastro`), com dupla confirmação, foto e código de barras, em 2 passos:
+  - Ao abrir o produto, o app pede `GET /produtos/:id/cadastro`. Se faltar EAN, marca, categoria, subcategoria ou foto, aparece "Completar cadastro · Falta ..." **abaixo** do preço e de Registrar preço, sem tirar o destaque do preço.
+  - **Passo 1, foto:** o repositor fotografa a frente da embalagem, sobre uma superfície clara. Se o produto foi achado pela foto, ela é reaproveitada e a IA não é chamada de novo. O app mostra a foto de e-commerce (1200×1200, fundo branco, recortada pelo contorno que a IA marcou) e o repositor toca em "Sim, é este produto". **Se ele já tinha tocado no produto em "É este produto?", este passo é pulado.**
+  - **Passo 2, código de barras e salvar:** o repositor escaneia com o mesmo leitor ao vivo, ou digita. Na mesma tela aparecem:
+    - o EAN grande e as checagens da API: dígito verificador, ERP, outro produto e o número impresso na foto;
+    - o que será preenchido, só nos campos vazios. A marca, a categoria, a subcategoria e a foto têm caixa para desmarcar.
+    "Salvar" confirma o código e grava tudo junto. Um bloqueio desabilita o Salvar e diz o motivo.
+  - Depois de salvar, o assistente fecha, o produto aberto já mostra o EAN e a foto novos, e o aviso "Cadastro salvo" oferece **Desfazer**.
 - **Leitura:**
-  - **Celular:** o botão "Escanear código de barras" fica sempre no topo, e o campo não abre o teclado sozinho.
+  - **Celular:** os botões "Escanear" e "Fotografar" ficam lado a lado no topo, e o campo não abre o teclado sozinho.
   - **Notebook:** o campo abre em foco para o leitor USB. Depois do Enter ele é limpo para o próximo código.
 - **Respostas atrasadas:** `useConsultaPreco` as descarta, então ao bipar ou digitar em sequência só vale a última.
 
@@ -177,7 +177,7 @@ produto com cadastro incompleto         → "Cadastro incompleto · Completar ag
 | 960px ou mais | menu lateral permanente (`v-navigation-drawer`) e diálogos modais |
 
 - A safe-area do iPhone (notch e indicador de início) é medida por `composables/useAreaSegura.ts`, que lê `env(safe-area-inset-*)` por meio de uma sonda no DOM. O layout `default.vue` usa esses valores na barra superior e na inferior.
-- O menu tem 5 itens: Preço, Coletar, Estoque, Histórico e Perfil. Eles ficam em `utils/navegacao.ts` e valem para as duas barras.
+- O menu tem 3 itens: Preço, Estoque (só em loja própria) e Perfil. "Minhas coletas" fica no Perfil. Os itens vêm de `itensNavegacao(lojaPropria)` em `utils/navegacao.ts` e valem para as duas barras.
 
 ## Leitor de código de barras
 
@@ -240,17 +240,18 @@ npm run dev:https
 - [ ] **Câmera:** pede permissão; usa a traseira; lê EAN-13, EAN-8 e UPC; com permissão negada, leva ao campo manual; abrir e fechar o leitor várias vezes funciona.
 - [ ] **Teclado:** teclado decimal no preço e numérico no EAN; sem zoom automático; o botão "Salvar" não fica coberto.
 - [ ] **Safe-area:** a barra inferior não fica sob o indicador de início, e o topo não fica sob o notch.
-- [ ] **Uma mão:** o fluxo de coleta inteiro é alcançável com o polegar.
+- [ ] **Uma mão:** escanear, ver o preço e registrar o preço (folha de baixo) com o polegar.
 - [ ] **Sessão expirada:** volta ao login com o aviso e, depois de entrar, retorna à rota original.
 - [ ] **PWA:** "Adicionar à Tela de Início" abre em modo standalone; é preciso entrar de novo; a câmera funciona nesse modo.
-- [ ] **Fluxo completo:** bipar → produto novo → cadastrar → preço → salvar → próximo item.
+- [ ] **Fluxo completo:** escanear → produto → Registrar preço → salvar → "Preço salvo" → escanear o próximo. Código não cadastrado → Cadastrar produto → já pede o preço.
 - [ ] **Fotografar produto:** a câmera traseira abre; um produto com EAN impresso abre direto; um produto sem EAN mostra "É este produto?".
-- [ ] **Completar cadastro:** foto → "Confirmo: é este produto" → escanear → "Confirmo o código de barras" → Salvar → o EAN e a foto aparecem → Desfazer.
+- [ ] **Completar cadastro:** foto sobre superfície clara → "Sim, é este produto" → escanear → conferir checagens e caixas → Salvar → o EAN e a foto aparecem → "Desfazer" no aviso. Escolhendo o produto em "É este produto?", o assistente abre direto no código de barras.
+- [ ] **Foto de e-commerce:** o fundo fica branco e o produto inteiro aparece, sem bordas cortadas; se não ficou boa, desmarque "Foto para e-commerce" antes de salvar.
 
 ### Checklist no notebook (Chrome e Safari do macOS; 1366×768 e 1920×1080)
 
-- [ ] **Layout:** menu lateral visível; conteúdo centralizado; detalhe do produto em duas colunas; diálogos modais.
-- [ ] **Teclado:** o campo de EAN abre em foco; digitar e dar Enter busca; Tab segue uma ordem lógica; depois de salvar, o foco volta ao EAN.
+- [ ] **Layout:** menu lateral visível; conteúdo centralizado; Registrar preço e Cadastrar produto em diálogo.
+- [ ] **Teclado:** o campo de busca abre em foco; código de barras + Enter abre o produto e limpa o campo; Tab segue uma ordem lógica; no Registrar preço, o campo de preço já abre em foco.
 - [ ] **Leitor USB** (se houver): ler o código preenche e busca sozinho.
 - [ ] **Webcam:** funciona em `http://localhost:3001`.
 - [ ] **Largura menor que 960px:** o layout troca para o de celular sem quebrar.

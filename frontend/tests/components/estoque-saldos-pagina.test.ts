@@ -54,23 +54,13 @@ describe('página /estoque', () => {
   describe('loja não própria', () => {
     beforeEach(() => useLojaAtual().definir({ id: 3, nome: 'Minha Loja', rede: null, propria: false }))
 
-    it('avisa e não carrega saldos', async () => {
+    it('só avisa, com o caminho para o Perfil, e não carrega saldos', async () => {
       const wrapper = await montar()
       expect(wrapper.text()).toContain('Estoque só existe para loja própria')
+      expect(botao(wrapper, 'Abrir o Perfil')!.props('to')).toBe('/perfil')
       expect(botao(wrapper, 'Entrada')).toBeUndefined()
+      expect(botao(wrapper, 'Marcar')).toBeUndefined()
       expect(estoque.listarSaldos).not.toHaveBeenCalled()
-    })
-
-    it('Marcar como loja própria faz o PATCH e passa a mostrar o estoque', async () => {
-      vi.mocked(lojas.atualizarLoja).mockResolvedValue({
-        id: 3, nome: 'Minha Loja', rede: null, cidade: null, endereco: null, propria: true, criadoEm: '',
-      })
-      const wrapper = await montar()
-      await botao(wrapper, 'Marcar Minha Loja como loja própria')!.trigger('click')
-      await flushPromises()
-      expect(lojas.atualizarLoja).toHaveBeenCalledWith(expect.anything(), 3, { propria: true })
-      expect(wrapper.text()).not.toContain('Estoque só existe')
-      expect(wrapper.text()).toContain('Produto 1')
     })
 
     it('Trocar loja leva a /loja', async () => {

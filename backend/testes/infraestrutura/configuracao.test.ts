@@ -29,31 +29,30 @@ describe('lerConfiguracao', () => {
     expect(() => lerConfiguracao({ PORTA: '3000', IMAGENS_LIMITE_DIARIO: '-1' })).toThrow(/IMAGENS_LIMITE_DIARIO/);
   });
 
-  it('identificação pela foto: Claude Opus 5.5, até 300 chamadas por dia, fotos originais à parte e sem recorte sem chave', () => {
+  it('identificação pela foto: Claude Opus 5.5, até 300 chamadas por dia e fotos originais à parte', () => {
     const configuracao = lerConfiguracao({ PORTA: '3000' });
 
     expect(configuracao).toMatchObject({
       modeloIa: 'claude-opus-5-5',
       limiteDiarioIa: 300,
       pastaFotosIdentificacao: 'dados/fotos-identificacao',
-      chavePhotoroom: null,
     });
+    // Sem serviço de recorte pago: a foto de e-commerce sai da própria foto, tratada no servidor.
+    expect(configuracao).not.toHaveProperty('chavePhotoroom');
   });
 
-  it('lê do ambiente o modelo, o limite da IA, a pasta das fotos e a chave do Photoroom', () => {
+  it('lê do ambiente o modelo, o limite da IA e a pasta das fotos', () => {
     const configuracao = lerConfiguracao({
       PORTA: '3000',
       MODELO_IA: 'claude-sonnet-5-5',
       IA_LIMITE_DIARIO: '0',
       PASTA_FOTOS_IDENTIFICACAO: '/srv/fotos',
-      PHOTOROOM_API_KEY: 'sandbox_abc',
     });
 
     expect(configuracao).toMatchObject({
       modeloIa: 'claude-sonnet-5-5',
       limiteDiarioIa: 0,
       pastaFotosIdentificacao: '/srv/fotos',
-      chavePhotoroom: 'sandbox_abc',
     });
     expect(() => lerConfiguracao({ PORTA: '3000', IA_LIMITE_DIARIO: '1,5' })).toThrow(/IA_LIMITE_DIARIO/);
   });

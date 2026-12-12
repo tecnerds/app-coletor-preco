@@ -19,5 +19,5 @@ export class ErroConflito extends ErroAplicacao {}
 /** Credenciais ou token inválidos (HTTP 401). */
 export class ErroNaoAutorizado extends ErroAplicacao {}
 
-/** Serviço externo (IA, recorte de fundo) não configurado ou fora do ar (HTTP 503). */
+/** Serviço externo (a IA) não configurado ou fora do ar (HTTP 503). */
 export class ErroIndisponivel extends ErroAplicacao {}

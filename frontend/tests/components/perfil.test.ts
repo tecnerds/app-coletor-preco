@@ -4,11 +4,13 @@ import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import PerfilPagina from '~/pages/perfil.vue'
 import * as autenticacao from '~/servicos/autenticacao'
+import * as lojas from '~/servicos/lojas'
 
 const { navegarPara, tela } = vi.hoisted(() => ({ navegarPara: vi.fn(), tela: { mobile: false } }))
 mockNuxtImport('navigateTo', () => navegarPara)
 mockNuxtImport('useDisplay', () => () => ({ mobile: ref(tela.mobile) }))
 vi.mock('~/servicos/autenticacao', () => ({ entrar: vi.fn(), cadastrar: vi.fn(), obterPerfil: vi.fn() }))
+vi.mock('~/servicos/lojas', () => ({ listarLojas: vi.fn(), criarLoja: vi.fn(), obterLoja: vi.fn(), atualizarLoja: vi.fn() }))
 
 const ana = { id: 1, nome: 'Ana Souza', email: 'ana@x.com', criadoEm: '2026-01-01T00:00:00.000Z' }
 
@@ -28,6 +30,48 @@ describe('página /perfil', () => {
     useState('usuario').value = ana
     useLojaAtual().limpar()
     vi.mocked(autenticacao.obterPerfil).mockReset().mockResolvedValue(ana)
+    vi.mocked(lojas.atualizarLoja).mockReset()
+  })
+
+  it('Minhas coletas leva ao histórico de preços registrados', async () => {
+    const wrapper = await montar()
+    const item = wrapper.findAllComponents({ name: 'VListItem' }).find((i) => i.text().includes('Minhas coletas'))!
+    expect(item.props('to')).toBe('/historico')
+  })
+
+  describe('loja própria', () => {
+    it('loja concorrente oferece marcar como própria, o que libera o Estoque no menu', async () => {
+      useLojaAtual().definir({ id: 3, nome: 'Mercado Central', rede: null, propria: false })
+      vi.mocked(lojas.atualizarLoja).mockResolvedValue({
+        id: 3, nome: 'Mercado Central', rede: null, cidade: null, endereco: null, propria: true, criadoEm: '',
+      })
+      const wrapper = await montar()
+
+      await botao(wrapper, 'Marcar como loja própria')!.trigger('click')
+      await flushPromises()
+
+      expect(lojas.atualizarLoja).toHaveBeenCalledWith(expect.anything(), 3, { propria: true })
+      expect(useLojaAtual().ehPropria.value).toBe(true)
+      expect(botao(wrapper, 'Marcar como loja própria')).toBeUndefined()
+      expect(wrapper.text()).toContain('Loja própria: com estoque')
+    })
+
+    it('erro ao marcar mostra a mensagem', async () => {
+      useLojaAtual().definir({ id: 3, nome: 'Mercado Central', rede: null, propria: false })
+      vi.mocked(lojas.atualizarLoja).mockRejectedValue(new TypeError('Failed to fetch'))
+      const wrapper = await montar()
+
+      await botao(wrapper, 'Marcar como loja própria')!.trigger('click')
+      await flushPromises()
+
+      expect(wrapper.text()).toContain('Sem conexão com o servidor')
+      expect(useLojaAtual().ehPropria.value).toBe(false)
+    })
+
+    it('sem loja, não oferece marcar', async () => {
+      const wrapper = await montar()
+      expect(botao(wrapper, 'Marcar como loja própria')).toBeUndefined()
+    })
   })
 
   it('mostra nome e e-mail do usuário sem recarregar o perfil', async () => {

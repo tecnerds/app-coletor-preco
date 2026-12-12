@@ -290,6 +290,12 @@ export type ConferenciaErp = 'confere' | 'nao_confere' | 'sem_referencia';
 export type ConfiancaLeitura = 'alta' | 'media' | 'baixa';
 
 /** O que a IA leu na foto da frente da embalagem. */
+/** Ponto em pixels de uma foto, com a origem no canto de cima, à esquerda. */
+export interface Ponto {
+  x: number;
+  y: number;
+}
+
 export interface LeituraEmbalagem {
   /** Se a foto mostra mesmo um produto. */
   ehProduto: boolean;
@@ -307,6 +313,8 @@ export interface LeituraEmbalagem {
   confianca: ConfiancaLeitura;
   /** Se a foto é do produto esperado; null quando não havia produto esperado. */
   mesmoProduto: boolean | null;
+  /** Contorno da frente da embalagem, em pixels da foto já endireitada; null quando não há. */
+  contorno: Ponto[] | null;
 }
 
 export type SituacaoIdentificacao = 'aberta' | 'confirmada' | 'desfeita';

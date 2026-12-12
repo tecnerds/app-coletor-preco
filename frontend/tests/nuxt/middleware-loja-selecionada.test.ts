@@ -6,7 +6,7 @@ import middleware from '~/middleware/loja-selecionada'
 const { navegarPara } = vi.hoisted(() => ({ navegarPara: vi.fn((destino: unknown) => destino) }))
 mockNuxtImport('navigateTo', () => navegarPara)
 
-const rota = { path: '/coletar', fullPath: '/coletar' } as RouteLocationNormalized
+const rota = { path: '/consultar', fullPath: '/consultar' } as RouteLocationNormalized
 
 describe('middleware loja-selecionada', () => {
   beforeEach(() => {

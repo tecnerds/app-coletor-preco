@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CAMPOS_RECUSAVEIS } from '../service/servico-identificacao.js';
 
 // Mensagens de validação do Zod em português.
 z.config(z.locales.pt());
@@ -142,5 +143,5 @@ export const esquemaPedidoCadastro = z.object({
 });
 
 export const esquemaConfirmacaoCadastro = esquemaPedidoCadastro.extend({
-  recusados: z.array(z.enum(['marca', 'categoria', 'subcategoria'])).max(3).optional(),
+  recusados: z.array(z.enum(CAMPOS_RECUSAVEIS)).max(CAMPOS_RECUSAVEIS.length).optional(),
 });

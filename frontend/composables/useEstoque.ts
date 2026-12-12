@@ -1,5 +1,4 @@
 import * as servicoEstoque from '~/servicos/estoque'
-import * as servicoLojas from '~/servicos/lojas'
 import type { FiltroSaldos, SaldoProduto, SituacaoSaldo } from '~/types/estoque'
 import { traduzirErroApi } from '~/utils/erros'
 
@@ -10,11 +9,10 @@ export type FiltroSituacao = Exclude<SituacaoSaldo, 'positivo'> | null
 
 /** Saldos da loja atual, com busca (debounce), filtro de situação e paginação "carregar mais". */
 export function useEstoque() {
-  const { loja, definir } = useLojaAtual()
+  const { loja } = useLojaAtual()
   const itens = ref<SaldoProduto[]>([])
   const temMais = ref(false)
   const carregando = ref(false)
-  const marcando = ref(false)
   const erro = ref('')
   const texto = ref('')
   const situacao = ref<FiltroSituacao>(null)
@@ -65,23 +63,10 @@ export function useEstoque() {
     return carregar()
   }
 
-  async function marcarLojaComoPropria() {
-    if (!loja.value) return
-    erro.value = ''
-    marcando.value = true
-    try {
-      definir(await servicoLojas.atualizarLoja(useNuxtApp().$api, loja.value.id, { propria: true }))
-    } catch (e) {
-      erro.value = traduzirErroApi(e).mensagem
-    } finally {
-      marcando.value = false
-    }
-  }
-
   onScopeDispose(() => clearTimeout(temporizador))
 
   return {
-    itens, temMais, carregando, marcando, erro, texto, situacao,
-    carregar, carregarMais, buscar, filtrarPorSituacao, marcarLojaComoPropria,
+    itens, temMais, carregando, erro, texto, situacao,
+    carregar, carregarMais, buscar, filtrarPorSituacao,
   }
 }

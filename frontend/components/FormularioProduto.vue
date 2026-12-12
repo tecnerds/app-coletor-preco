@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { SubmitEventPromise } from 'vuetify'
-import type { DadosProduto } from '~/composables/useColeta'
+import type { DadosProduto } from '~/composables/useCadastrarProduto'
 
 const props = defineProps<{
   ean: string

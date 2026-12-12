@@ -45,11 +45,18 @@ describe('página /historico', () => {
     expect(wrapper.text()).toContain('Mercado Central')
   })
 
-  it('clicar num item leva a /produtos/:produtoId', async () => {
+  it('é Minhas coletas, aberta pelo Perfil, com Voltar', async () => {
+    const wrapper = await montar()
+    expect(wrapper.text()).toContain('Minhas coletas')
+    const voltar = wrapper.findAllComponents({ name: 'VBtn' }).find((b) => b.text().includes('Voltar'))!
+    expect(voltar.props('to')).toBe('/perfil')
+  })
+
+  it('tocar numa coleta abre o produto na tela Preço', async () => {
     vi.mocked(servico.listarColetas).mockResolvedValue([coleta(1, 42)])
     const wrapper = await montar()
     await wrapper.find('.v-list-item').trigger('click')
-    expect(navegarPara).toHaveBeenCalledWith('/produtos/42')
+    expect(navegarPara).toHaveBeenCalledWith('/consultar?produto=42')
   })
 
   it('mostra o estado vazio', async () => {

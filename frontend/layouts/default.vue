@@ -3,8 +3,9 @@ import { itensNavegacao } from '~/utils/navegacao'
 
 const { mobile } = useDisplay()
 const { usuario } = useAutenticacao()
-const { loja } = useLojaAtual()
+const { loja, ehPropria } = useLojaAtual()
 const { topo, base } = useAreaSegura()
+const itens = computed(() => itensNavegacao(ehPropria.value))
 
 const ALTURA_BARRA_TOPO = 48
 const ALTURA_BARRA_INFERIOR = 56
@@ -18,7 +19,7 @@ const ALTURA_BARRA_INFERIOR = 56
   <v-navigation-drawer v-if="!mobile" permanent>
     <v-list nav>
       <v-list-item
-        v-for="item in itensNavegacao"
+        v-for="item in itens"
         :key="item.para"
         :to="item.para"
         :prepend-icon="item.icone"
@@ -47,7 +48,7 @@ const ALTURA_BARRA_INFERIOR = 56
     :height="ALTURA_BARRA_INFERIOR + base"
     class="layout-padrao__barra-inferior"
   >
-    <v-btn v-for="item in itensNavegacao" :key="item.para" :to="item.para" :prepend-icon="item.icone">
+    <v-btn v-for="item in itens" :key="item.para" :to="item.para" :prepend-icon="item.icone">
       {{ item.titulo }}
     </v-btn>
   </v-bottom-navigation>
@@ -64,8 +65,8 @@ const ALTURA_BARRA_INFERIOR = 56
 .layout-padrao__barra-inferior {
   padding-bottom: env(safe-area-inset-bottom);
 }
-/* O Vuetify impõe 80px de largura mínima por item: com 6 itens num iPhone (~390px) a barra rolava de lado
-   e cortava as pontas. Aqui todos dividem a largura por igual e o rótulo vira "…" se não couber. */
+/* O Vuetify impõe 80px de largura mínima por item. Aqui todos dividem a largura por igual e o rótulo vira "…"
+   se não couber. */
 .layout-padrao__barra-inferior :deep(.v-bottom-navigation__content > .v-btn) {
   flex: 1 1 0;
   min-width: 0;

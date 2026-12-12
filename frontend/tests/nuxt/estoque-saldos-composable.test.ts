@@ -111,27 +111,4 @@ describe('useEstoque', () => {
     await useEstoque().carregar()
     expect(estoque.listarSaldos).not.toHaveBeenCalled()
   })
-
-  describe('marcarLojaComoPropria', () => {
-    beforeEach(() => useLojaAtual().definir({ id: 3, nome: 'Minha Loja', rede: null, propria: false }))
-
-    it('faz PATCH e atualiza a loja atual', async () => {
-      vi.mocked(lojas.atualizarLoja).mockResolvedValue({
-        id: 3, nome: 'Minha Loja', rede: null, cidade: null, endereco: null, propria: true, criadoEm: '',
-      })
-      const e = useEstoque()
-      await e.marcarLojaComoPropria()
-      expect(lojas.atualizarLoja).toHaveBeenCalledWith(expect.anything(), 3, { propria: true })
-      expect(useLojaAtual().ehPropria.value).toBe(true)
-      expect(e.erro.value).toBe('')
-    })
-
-    it('em caso de erro mantém a loja e mostra a mensagem', async () => {
-      vi.mocked(lojas.atualizarLoja).mockRejectedValue(new TypeError('x'))
-      const e = useEstoque()
-      await e.marcarLojaComoPropria()
-      expect(useLojaAtual().ehPropria.value).toBe(false)
-      expect(e.erro.value).toContain('Sem conexão com o servidor')
-    })
-  })
 })

@@ -24,6 +24,7 @@ import {
   PASTA_FOTOS_IDENTIFICACAO_PADRAO,
   PASTA_IMAGENS_PADRAO,
 } from './infraestrutura/configuracao.js';
+import { CompositorEcommerceSharp } from './infraestrutura/compositor-ecommerce.js';
 import { CatalogoOpenFoodFacts } from './infraestrutura/open-food-facts.js';
 import { GerenciadorToken } from './infraestrutura/token.js';
 import { TransacaoSqlite } from './infraestrutura/transacao-sqlite.js';
@@ -39,11 +40,7 @@ import { RepositorioProduto } from './repository/repositorio-produto.js';
 import { RepositorioUsuario } from './repository/repositorio-usuario.js';
 import { ServicoAutenticacao } from './service/servico-autenticacao.js';
 import { ServicoColeta } from './service/servico-coleta.js';
-import type {
-  CompositorEcommercePorta,
-  LeitorEmbalagemPorta,
-  RecortadorFundoPorta,
-} from './service/portas/identificacao.js';
+import type { CompositorEcommercePorta, LeitorEmbalagemPorta } from './service/portas/identificacao.js';
 import type { ArmazenamentoImagensPorta, CatalogoImagensPorta } from './service/portas/imagens.js';
 import { ServicoEstoque } from './service/servico-estoque.js';
 import { ServicoIdentificacao } from './service/servico-identificacao.js';
@@ -71,11 +68,10 @@ export interface OpcoesImagens {
   agora?: () => Date;
 }
 
-/** Identificação pela foto: a IA, o recorte de fundo e onde ficam as fotos originais (privadas). */
+/** Identificação pela foto: a IA, quem monta a foto de e-commerce e onde ficam as fotos originais (privadas). */
 export interface OpcoesIdentificacao {
   leitor: LeitorEmbalagemPorta | null;
-  recortador: RecortadorFundoPorta | null;
-  compositor: CompositorEcommercePorta | null;
+  compositor: CompositorEcommercePorta;
   fotos: ArmazenamentoImagensPorta;
   limiteDiarioIa: number;
 }
@@ -89,11 +85,10 @@ export function criarServicos(
     armazenamento: new ArmazenamentoImagensDisco(PASTA_IMAGENS_PADRAO),
     limiteDiario: LIMITE_DIARIO_IMAGENS_PADRAO,
   },
-  // Sem IA nem recorte por padrão (scripts de linha de comando); o servidor passa os de verdade.
+  // Sem IA por padrão (scripts de linha de comando); o servidor passa a de verdade.
   identificacao: OpcoesIdentificacao = {
     leitor: null,
-    recortador: null,
-    compositor: null,
+    compositor: new CompositorEcommerceSharp(),
     fotos: new ArmazenamentoImagensDisco(PASTA_FOTOS_IDENTIFICACAO_PADRAO),
     limiteDiarioIa: 0,
   },

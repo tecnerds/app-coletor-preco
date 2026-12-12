@@ -1,7 +1,7 @@
 import type {
   AlteracaoCadastro,
   CadastroProduto,
-  CampoDaIa,
+  CampoRecusavel,
   Identificacao,
   PreviaCadastro,
   SituacaoCadastro,
@@ -21,7 +21,7 @@ export function identificarPorFoto(api: ClienteApi, lojaId: number, foto: Blob, 
   })
 }
 
-/** Recorta o fundo e monta a foto para e-commerce (1200x1200, fundo branco). */
+/** Monta a foto para e-commerce (1200x1200, fundo branco) com o contorno do produto que a IA marcou. */
 export function prepararImagemEcommerce(api: ClienteApi, identificacaoId: number) {
   return api<{ imagem: string }>(`/identificacoes/${identificacaoId}/imagem`, { method: 'POST' })
 }
@@ -34,7 +34,7 @@ export function previaCadastro(api: ClienteApi, identificacaoId: number, pedido:
 export function confirmarCadastro(
   api: ClienteApi,
   identificacaoId: number,
-  pedido: { produtoId: number; ean: string; recusados: CampoDaIa[] },
+  pedido: { produtoId: number; ean: string; recusados: CampoRecusavel[] },
 ) {
   return api<{ produto: CadastroProduto; alteracoes: AlteracaoCadastro[] }>(
     `/identificacoes/${identificacaoId}/confirmar`,

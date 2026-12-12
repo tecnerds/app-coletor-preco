@@ -1,16 +1,24 @@
 import * as identificacoes from '~/servicos/identificacoes'
-import type { AlteracaoCadastro, CadastroProduto, CampoDaIa, PreviaCadastro, SituacaoCadastro } from '~/types/api'
+import type { AlteracaoCadastro, CadastroProduto, CampoRecusavel, PreviaCadastro, SituacaoCadastro } from '~/types/api'
 import { traduzirErroApi } from '~/utils/erros'
 import { LADO_FOTO_IDENTIFICACAO, reduzirFoto } from '~/utils/imagem'
 
-export type PassoCadastro = 'foto' | 'codigo' | 'revisao' | 'concluido' | 'desfeito'
+export type PassoCadastro = 'foto' | 'codigo'
+
+/** O último cadastro salvo, que o aviso "Cadastro salvo" deixa desfazer. */
+export interface CadastroSalvo {
+  identificacaoId: number
+  produto: CadastroProduto
+  alteracoes: AlteracaoCadastro[]
+}
 
 /**
  * Completar o cadastro do produto com dupla confirmação do repositor:
- * 1. a foto da frente ("é este produto"), que vira a foto de e-commerce;
- * 2. o código de barras lido pelo leitor, conferido pela API com o ERP e com os outros produtos;
- * 3. a revisão do que será preenchido (só campos vazios), com as sugestões da IA que podem ser recusadas.
- * Depois de salvar, dá para desfazer.
+ * 1. a foto da frente ("é este produto"), que vira a foto de e-commerce. Pulada quando ele já tocou
+ *    no produto na lista "É este produto?";
+ * 2. o código de barras lido, conferido pela API (ERP, outros produtos, número impresso), na mesma tela
+ *    do que será preenchido (só campos vazios). Salvar confirma o código.
+ * Depois de salvar, o assistente fecha e o último cadastro salvo pode ser desfeito.
  */
 export function useCompletarCadastro() {
   const { loja } = useLojaAtual()
@@ -27,14 +35,15 @@ export function useCompletarCadastro() {
   const ean = ref('')
   const previa = ref<PreviaCadastro | null>(null)
   const conferindo = ref(false)
-  const recusados = ref<CampoDaIa[]>([])
+  const recusados = ref<CampoRecusavel[]>([])
   const salvando = ref(false)
-  const resultado = ref<{ produto: CadastroProduto; alteracoes: AlteracaoCadastro[] } | null>(null)
+  const salvo = ref<CadastroSalvo | null>(null)
   const desfazendo = ref(false)
   const erro = ref('')
   // Só a resposta do produto/assistente aberto por último vale.
   let ultimaSituacao = 0
   let rodada = 0
+  let preparo: Promise<void> | null = null
 
   async function carregarSituacao(id: number) {
     const numero = ++ultimaSituacao
@@ -42,7 +51,7 @@ export function useCompletarCadastro() {
       const encontrada = await identificacoes.obterSituacaoCadastro(useNuxtApp().$api, id)
       if (numero === ultimaSituacao) situacao.value = encontrada
     } catch {
-      // Sem a situação, o cartão de cadastro incompleto só não aparece.
+      // Sem a situação, o botão de completar o cadastro só não aparece.
       if (numero === ultimaSituacao) situacao.value = null
     }
   }
@@ -52,9 +61,13 @@ export function useCompletarCadastro() {
     situacao.value = null
   }
 
-  /** Abre o assistente; com a identificação que achou o produto, reaproveita a foto (sem chamar a IA de novo). */
-  function iniciar(id: number, identificacao: number | null = null) {
+  /**
+   * Abre o assistente. Com a identificação que achou o produto, reaproveita a foto (sem chamar a IA de novo);
+   * se o repositor já escolheu o produto pela foto, a foto vale como confirmada e o assistente vai ao código.
+   */
+  function iniciar(id: number, identificacao: number | null = null, opcoes: { fotoConfirmada?: boolean } = {}) {
     rodada++
+    preparo = null
     produtoId.value = id
     identificacaoId.value = identificacao
     aviso.value = ''
@@ -65,10 +78,8 @@ export function useCompletarCadastro() {
     lerDeNovo()
     recusados.value = []
     salvando.value = false
-    resultado.value = null
-    desfazendo.value = false
     erro.value = ''
-    passo.value = 'foto'
+    passo.value = identificacao !== null && opcoes.fotoConfirmada ? 'codigo' : 'foto'
     aberto.value = true
     if (identificacao !== null) void prepararImagem()
   }
@@ -100,20 +111,24 @@ export function useCompletarCadastro() {
     }
   }
 
-  /** Recorta o fundo e monta a foto de e-commerce; sem ela, o cadastro segue sem a foto. */
-  async function prepararImagem() {
-    if (identificacaoId.value === null) return
+  /** Monta a foto de e-commerce a partir da foto da frente; sem ela, o cadastro segue sem a foto. */
+  function prepararImagem() {
+    if (identificacaoId.value === null) return Promise.resolve()
+    const id = identificacaoId.value
     const numero = rodada
     erroImagem.value = ''
     preparandoImagem.value = true
-    try {
-      const { imagem } = await identificacoes.prepararImagemEcommerce(useNuxtApp().$api, identificacaoId.value)
-      if (numero === rodada) imagemPrevia.value = imagem
-    } catch (e) {
-      if (numero === rodada) erroImagem.value = traduzirErroApi(e).mensagem
-    } finally {
-      if (numero === rodada) preparandoImagem.value = false
-    }
+    preparo = (async () => {
+      try {
+        const { imagem } = await identificacoes.prepararImagemEcommerce(useNuxtApp().$api, id)
+        if (numero === rodada) imagemPrevia.value = imagem
+      } catch (e) {
+        if (numero === rodada) erroImagem.value = traduzirErroApi(e).mensagem
+      } finally {
+        if (numero === rodada) preparandoImagem.value = false
+      }
+    })()
+    return preparo
   }
 
   /** Primeira confirmação: a foto é deste produto. */
@@ -131,6 +146,9 @@ export function useCompletarCadastro() {
     erro.value = ''
     conferindo.value = true
     try {
+      // A foto de e-commerce só entra no que será preenchido depois de pronta.
+      if (preparo) await preparo
+      if (numero !== rodada) return
       const conferida = await identificacoes.previaCadastro(useNuxtApp().$api, identificacaoId.value, {
         produtoId: produtoId.value,
         ean: ean.value,
@@ -149,56 +167,55 @@ export function useCompletarCadastro() {
     conferindo.value = false
   }
 
-  /** Segunda confirmação: o código de barras lido é o deste produto. */
-  function confirmarCodigo() {
-    if (!previa.value || previa.value.bloqueio) return
-    passo.value = 'revisao'
-  }
-
-  function alternarSugestao(campo: CampoDaIa) {
+  function alternarSugestao(campo: CampoRecusavel) {
     recusados.value = recusados.value.includes(campo)
       ? recusados.value.filter((recusado) => recusado !== campo)
       : [...recusados.value, campo]
   }
 
-  async function salvar() {
-    if (identificacaoId.value === null || produtoId.value === null || !ean.value) return
-    const numero = rodada
+  /** Segunda confirmação: salva com o código de barras conferido. Devolve se salvou. */
+  async function salvar(): Promise<boolean> {
+    const identificacao = identificacaoId.value
     const id = produtoId.value
+    if (identificacao === null || id === null || !previa.value || previa.value.bloqueio) return false
+    const numero = rodada
     erro.value = ''
     salvando.value = true
     try {
-      const salvo = await identificacoes.confirmarCadastro(useNuxtApp().$api, identificacaoId.value, {
+      const gravado = await identificacoes.confirmarCadastro(useNuxtApp().$api, identificacao, {
         produtoId: id,
         ean: ean.value,
         recusados: recusados.value,
       })
-      if (numero !== rodada) return
-      resultado.value = salvo
-      passo.value = 'concluido'
+      if (numero !== rodada) return false
+      salvo.value = { identificacaoId: identificacao, ...gravado }
+      aberto.value = false
       await carregarSituacao(id)
+      return true
     } catch (e) {
       if (numero === rodada) erro.value = traduzirErroApi(e).mensagem
+      return false
     } finally {
       if (numero === rodada) salvando.value = false
     }
   }
 
-  async function desfazer() {
-    if (identificacaoId.value === null || produtoId.value === null) return
-    const numero = rodada
-    const id = produtoId.value
+  /** Desfaz o último cadastro salvo. Devolve se desfez; senão, o motivo fica em erro. */
+  async function desfazer(): Promise<boolean> {
+    const ultimo = salvo.value
+    if (!ultimo) return false
     erro.value = ''
     desfazendo.value = true
     try {
-      await identificacoes.desfazerCadastro(useNuxtApp().$api, identificacaoId.value)
-      if (numero !== rodada) return
-      passo.value = 'desfeito'
-      await carregarSituacao(id)
+      await identificacoes.desfazerCadastro(useNuxtApp().$api, ultimo.identificacaoId)
+      salvo.value = null
+      await carregarSituacao(ultimo.produto.id)
+      return true
     } catch (e) {
-      if (numero === rodada) erro.value = traduzirErroApi(e).mensagem
+      erro.value = traduzirErroApi(e).mensagem
+      return false
     } finally {
-      if (numero === rodada) desfazendo.value = false
+      desfazendo.value = false
     }
   }
 
@@ -222,7 +239,7 @@ export function useCompletarCadastro() {
     conferindo,
     recusados,
     salvando,
-    resultado,
+    salvo,
     desfazendo,
     erro,
     carregarSituacao,
@@ -232,7 +249,6 @@ export function useCompletarCadastro() {
     confirmarFoto,
     lerEan,
     lerDeNovo,
-    confirmarCodigo,
     alternarSugestao,
     salvar,
     desfazer,

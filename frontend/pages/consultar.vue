@@ -5,10 +5,13 @@ import {
   mdiClose,
   mdiMagnify,
   mdiPackageVariantClosed,
+  mdiStorefront,
   mdiTagOffOutline,
   mdiTagSearchOutline,
   mdiWebcam,
 } from '@mdi/js'
+import type { DadosProduto } from '~/composables/useCadastrarProduto'
+import type { DadosPreco } from '~/composables/useRegistrarPreco'
 import type { CadastroProduto, PrecoNaLoja } from '~/types/api'
 import { eanValido } from '~/utils/ean'
 import { enderecoImagem } from '~/utils/imagem'
@@ -17,6 +20,8 @@ import { formatarPreco } from '~/utils/preco'
 definePageMeta({ middleware: 'loja-selecionada' })
 
 const { mobile } = useDisplay()
+const route = useRoute()
+const router = useRouter()
 const { loja } = useLojaAtual()
 const {
   etapa,
@@ -34,6 +39,9 @@ const {
   pesquisar,
   consultarCodigo,
   abrir,
+  abrirPorId,
+  abrirCadastrado,
+  registrarPrecoDaLoja,
   voltar,
 } = useConsultaPreco()
 const { imagem, carregando: carregandoImagem, carregar: carregarImagem, limpar: limparImagem } = useImagemProduto()
@@ -45,6 +53,24 @@ const {
   fotografar: identificarPelaFoto,
   limpar: limparIdentificacao,
 } = useIdentificacao()
+const {
+  aberto: registrandoPreco,
+  salvando: salvandoPreco,
+  erros: errosPreco,
+  mensagemErro: erroPreco,
+  abrir: abrirRegistroPreco,
+  salvar: salvarPreco,
+} = useRegistrarPreco()
+const {
+  aberto: cadastrandoProduto,
+  ean: eanNovo,
+  salvando: salvandoProduto,
+  erros: errosProduto,
+  mensagemErro: erroProduto,
+  abrir: abrirCadastroProduto,
+  fechar: fecharCadastroProduto,
+  salvar: salvarProduto,
+} = useCadastrarProduto()
 const {
   situacao,
   aberto: assistenteAberto,
@@ -60,7 +86,7 @@ const {
   conferindo,
   recusados,
   salvando,
-  resultado,
+  salvo,
   desfazendo,
   erro: erroCadastro,
   carregarSituacao,
@@ -70,18 +96,28 @@ const {
   confirmarFoto,
   lerEan,
   lerDeNovo,
-  confirmarCodigo,
   alternarSugestao,
   salvar,
   desfazer,
   fechar: fecharCadastro,
 } = useCompletarCadastro()
 
+interface Aviso {
+  texto: string
+  cor: 'success' | 'info' | 'error'
+  /** Oferece desfazer o último cadastro salvo. */
+  desfazer?: boolean
+}
+
 const busca = ref('')
 const campoBusca = ref<{ focus: () => void } | null>(null)
 const leitorAberto = ref(false)
+const aviso = ref<Aviso | null>(null)
+// Cada aviso novo recomeça a contagem do snackbar.
+const numeroAviso = ref(0)
 // A foto que achou o produto aberto: o assistente de cadastro a reaproveita, sem chamar a IA de novo.
-const identificacaoDoProduto = ref<{ id: number; produtoId: number } | null>(null)
+// escolhido: o repositor tocou no produto em "É este produto?", o que já confirma a foto.
+const identificacaoDoProduto = ref<{ id: number; produtoId: number; escolhido: boolean } | null>(null)
 
 watch(busca, (texto) => {
   // Digitar uma busca substitui o resultado da foto.
@@ -93,6 +129,8 @@ watch(
   () => produto.value?.id,
   (id) => {
     if (identificacaoDoProduto.value?.produtoId !== id) identificacaoDoProduto.value = null
+    // Desfazer vale só enquanto o produto salvo está aberto.
+    if (aviso.value?.desfazer) aviso.value = null
     if (id === undefined) {
       limparImagem()
       limparSituacao()
@@ -107,10 +145,25 @@ const pendencias = computed(() =>
   situacao.value && situacao.value.produto.id === produto.value?.id ? situacao.value.pendencias : [],
 )
 
-// No notebook o campo já abre em foco (leitor USB funciona como teclado); no celular não, para não abrir o teclado.
 onMounted(() => {
+  // No notebook o campo já abre em foco (leitor USB funciona como teclado); no celular não, para não abrir o teclado.
   if (!mobile.value) campoBusca.value?.focus()
+  abrirPelaRota()
 })
+
+/** ?produto= vem de Minhas coletas; ?ean=, do endereço antigo da coleta. A query é limpa para não repetir ao recarregar. */
+function abrirPelaRota() {
+  const { produto: id, ean } = route.query
+  if (typeof id === 'string' && /^\d+$/.test(id)) void abrirPorId(Number(id))
+  else if (typeof ean === 'string') void consultarCodigo(ean)
+  else return
+  void router.replace({ query: {} })
+}
+
+function mostrarAviso(novo: Aviso) {
+  numeroAviso.value++
+  aviso.value = novo
+}
 
 const subtituloItem = (item: PrecoNaLoja) =>
   [item.codigo ? `Cód. ${item.codigo}` : null, item.produto.ean ? `EAN ${item.produto.ean}` : null].filter(Boolean).join(' · ')
@@ -131,21 +184,22 @@ function aoDetectar(codigo: string) {
 
 /** Foto da frente: a API acha o produto pelo EAN impresso, pelo código da etiqueta ou pelo nome. */
 async function aoFotografar(arquivo: File) {
+  leitorAberto.value = false
   busca.value = ''
   voltar()
   const encontrada = await identificarPelaFoto(arquivo)
   const unico = encontrada?.resultado === 'encontrado' ? encontrada.produtos[0] : undefined
-  if (encontrada && unico) abrirIdentificado(encontrada.id, unico)
+  if (encontrada && unico) abrirIdentificado(encontrada.id, unico, false)
 }
 
-function abrirIdentificado(id: number, item: PrecoNaLoja) {
-  identificacaoDoProduto.value = { id, produtoId: item.produto.id }
+function abrirIdentificado(id: number, item: PrecoNaLoja, escolhido: boolean) {
+  identificacaoDoProduto.value = { id, produtoId: item.produto.id, escolhido }
   limparIdentificacao()
   void abrir(item)
 }
 
 function aoEscolherCandidato(item: PrecoNaLoja) {
-  if (identificacao.value) abrirIdentificado(identificacao.value.id, item)
+  if (identificacao.value) abrirIdentificado(identificacao.value.id, item, true)
 }
 
 /** Nenhum candidato serviu: segue pela busca, já com o que a IA leu na embalagem. */
@@ -153,20 +207,42 @@ function aoRecusarCandidatos() {
   busca.value = buscaSugerida.value
 }
 
+async function aoSalvarPreco(dados: DadosPreco) {
+  const id = produto.value?.id
+  if (id === undefined) return
+  const novo = await salvarPreco(id, dados)
+  if (!novo) return
+  if (produto.value?.id === id) registrarPrecoDaLoja(novo)
+  mostrarAviso({ texto: 'Preço salvo', cor: 'success' })
+}
+
+/** Produto cadastrado: abre na tela e já pede o preço. */
+async function aoSalvarProduto(dados: DadosProduto) {
+  const cadastrado = await salvarProduto(dados)
+  if (!cadastrado) return
+  void abrirCadastrado(cadastrado)
+  abrirRegistroPreco()
+}
+
 function aoCompletarCadastro() {
   if (!produto.value) return
-  const daFoto = identificacaoDoProduto.value?.produtoId === produto.value.id ? identificacaoDoProduto.value.id : null
-  iniciarCadastro(produto.value.id, daFoto)
+  const daFoto = identificacaoDoProduto.value?.produtoId === produto.value.id ? identificacaoDoProduto.value : null
+  iniciarCadastro(produto.value.id, daFoto?.id ?? null, { fotoConfirmada: daFoto?.escolhido ?? false })
 }
 
 async function aoSalvarCadastro() {
-  await salvar()
-  if (passo.value === 'concluido') atualizarProdutoAberto(resultado.value?.produto)
+  if (!(await salvar())) return
+  atualizarProdutoAberto(salvo.value?.produto)
+  mostrarAviso({ texto: 'Cadastro salvo', cor: 'success', desfazer: true })
 }
 
 async function aoDesfazerCadastro() {
-  await desfazer()
-  if (passo.value === 'desfeito') atualizarProdutoAberto(situacao.value?.produto)
+  if (await desfazer()) {
+    atualizarProdutoAberto(situacao.value?.produto)
+    mostrarAviso({ texto: 'Alterações desfeitas', cor: 'info' })
+  } else {
+    mostrarAviso({ texto: erroCadastro.value, cor: 'error', desfazer: true })
+  }
 }
 
 /** O EAN, a marca e a foto gravados (ou desfeitos) já aparecem no produto aberto. */
@@ -186,31 +262,34 @@ async function aoUsarManual() {
 
 <template>
   <div class="pagina-estreita">
-    <div class="mb-4">
-      <h1 class="text-h5 font-weight-bold">Preço</h1>
-      <p class="text-body-2 text-medium-emphasis">Loja: {{ loja?.nome }}</p>
+    <div class="d-flex align-center ga-1 mb-4">
+      <h1 class="text-h5 font-weight-bold me-auto">Preço</h1>
+      <v-chip :prepend-icon="mdiStorefront" class="loja-atual">
+        <span class="text-truncate">{{ loja?.nome }}</span>
+      </v-chip>
+      <v-btn variant="text" to="/loja">Trocar</v-btn>
     </div>
 
-    <v-btn
-      v-if="mobile"
-      color="primary"
-      size="x-large"
-      block
-      :prepend-icon="mdiBarcodeScan"
-      class="mb-4"
-      @click="leitorAberto = true"
-    >
-      Escanear código de barras
-    </v-btn>
-    <BotaoFotografarProduto
-      v-if="mobile"
-      variant="tonal"
-      size="large"
-      block
-      class="mb-4"
-      :carregando="identificando"
-      @foto="aoFotografar"
-    />
+    <div v-if="mobile" class="d-flex ga-2 mb-4">
+      <v-btn
+        color="primary"
+        size="x-large"
+        class="flex-1-1-0"
+        :prepend-icon="mdiBarcodeScan"
+        @click="leitorAberto = true"
+      >
+        Escanear
+      </v-btn>
+      <BotaoFotografarProduto
+        rotulo="Fotografar"
+        color="primary"
+        variant="tonal"
+        size="x-large"
+        class="flex-1-1-0"
+        :carregando="identificando"
+        @foto="aoFotografar"
+      />
+    </div>
 
     <v-text-field
       ref="campoBusca"
@@ -310,13 +389,14 @@ async function aoUsarManual() {
     <template v-else-if="etapa === 'produto' && produto">
       <v-btn variant="text" :prepend-icon="mdiArrowLeft" class="mb-2" @click="voltar">Voltar</v-btn>
       <ImagemProduto :imagem="imagem" :carregando="carregandoImagem" />
-      <CartaoCadastroIncompleto v-if="pendencias.length > 0" :pendencias="pendencias" @completar="aoCompletarCadastro" />
       <CartaoPrecoLoja
         :produto="produto"
         :codigo="codigoLoja"
         :preco="precoDaLoja"
         :menor-preco="ehMenorPreco(precoDaLoja?.preco)"
       />
+      <v-btn color="primary" size="x-large" block class="mb-4" @click="abrirRegistroPreco">Registrar preço</v-btn>
+      <BotaoCompletarCadastro v-if="pendencias.length > 0" :pendencias="pendencias" @completar="aoCompletarCadastro" />
 
       <v-progress-linear v-if="carregandoPrecos" indeterminate class="mb-4" />
       <template v-if="outrasLojas.length > 0">
@@ -328,21 +408,11 @@ async function aoUsarManual() {
           :destaque="ehMenorPreco(ultimoPreco.preco)"
         />
       </template>
-
-      <v-btn
-        v-if="produto.ean"
-        variant="text"
-        :prepend-icon="mdiBarcodeScan"
-        class="mt-2"
-        :to="`/coletar?ean=${produto.ean}`"
-      >
-        Atualizar preço
-      </v-btn>
     </template>
 
     <v-alert v-else-if="etapa === 'nao_encontrado'" type="warning" variant="tonal" class="mb-4">
-      <p>Produto não encontrado (código {{ codigoNaoEncontrado }}).</p>
-      <p>Busque pelo nome do produto ou fotografe a frente da embalagem.</p>
+      <p class="font-weight-medium">Produto não encontrado (código {{ codigoNaoEncontrado }}).</p>
+      <p>Fotografe a frente da embalagem para achar pelo nome, ou cadastre o produto.</p>
       <div class="d-flex flex-wrap ga-2 mt-2">
         <BotaoFotografarProduto
           rotulo="Fotografar a frente"
@@ -351,7 +421,7 @@ async function aoUsarManual() {
           :carregando="identificando"
           @foto="aoFotografar"
         />
-        <v-btn variant="text" :to="`/coletar?ean=${codigoNaoEncontrado}`">Cadastrar na coleta</v-btn>
+        <v-btn variant="text" @click="abrirCadastroProduto(codigoNaoEncontrado)">Cadastrar produto</v-btn>
       </div>
     </v-alert>
 
@@ -363,9 +433,35 @@ async function aoUsarManual() {
         </v-toolbar>
         <v-card-text>
           <LeitorCodigoBarras v-if="leitorAberto" @detectado="aoDetectar" @usar-manual="aoUsarManual" />
+          <BotaoFotografarProduto
+            rotulo="Sem código? Fotografar o produto"
+            variant="text"
+            block
+            class="mt-2"
+            :carregando="identificando"
+            @foto="aoFotografar"
+          />
         </v-card-text>
       </v-card>
     </v-dialog>
+
+    <FolhaAcao v-model="registrandoPreco" titulo="Registrar preço">
+      <p v-if="produto" class="text-subtitle-1 font-weight-medium mb-3">{{ produto.nome }}</p>
+      <v-alert v-if="erroPreco" type="error" variant="tonal" class="mb-3">{{ erroPreco }}</v-alert>
+      <FormularioPreco v-if="registrandoPreco" :erros="errosPreco" :carregando="salvandoPreco" @salvar="aoSalvarPreco" />
+    </FolhaAcao>
+
+    <FolhaAcao v-model="cadastrandoProduto" titulo="Cadastrar produto">
+      <v-alert v-if="erroProduto" type="error" variant="tonal" class="mb-3">{{ erroProduto }}</v-alert>
+      <FormularioProduto
+        v-if="cadastrandoProduto"
+        :ean="eanNovo"
+        :erros="errosProduto"
+        :carregando="salvandoProduto"
+        @salvar="aoSalvarProduto"
+        @cancelar="fecharCadastroProduto"
+      />
+    </FolhaAcao>
 
     <v-dialog v-model="assistenteAberto" :fullscreen="mobile" max-width="560" persistent>
       <v-card>
@@ -389,22 +485,31 @@ async function aoUsarManual() {
             :conferindo="conferindo"
             :recusados="recusados"
             :salvando="salvando"
-            :alteracoes-salvas="resultado?.alteracoes ?? []"
-            :desfazendo="desfazendo"
             :erro="erroCadastro"
             @foto="fotografarParaCadastro"
             @confirmar-foto="confirmarFoto"
             @ean="lerEan"
             @ler-de-novo="lerDeNovo"
-            @confirmar-codigo="confirmarCodigo"
             @alternar="alternarSugestao"
             @salvar="aoSalvarCadastro"
-            @desfazer="aoDesfazerCadastro"
             @fechar="fecharCadastro"
           />
         </v-card-text>
       </v-card>
     </v-dialog>
+
+    <v-snackbar
+      :key="numeroAviso"
+      :model-value="!!aviso"
+      :timeout="aviso?.desfazer ? 8000 : 2500"
+      :color="aviso?.cor"
+      @update:model-value="(aberto: boolean) => { if (!aberto) aviso = null }"
+    >
+      {{ aviso?.texto }}
+      <template v-if="aviso?.desfazer" #actions>
+        <v-btn variant="text" :loading="desfazendo" @click="aoDesfazerCadastro">Desfazer</v-btn>
+      </template>
+    </v-snackbar>
   </div>
 </template>
 
@@ -412,5 +517,10 @@ async function aoUsarManual() {
 .pagina-estreita {
   max-width: 720px;
   margin-inline: auto;
+}
+/* Nome de loja comprido encolhe com "…" em vez de empurrar o Trocar para fora da tela. */
+.loja-atual {
+  min-width: 0;
+  max-width: 55%;
 }
 </style>

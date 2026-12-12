@@ -12,7 +12,7 @@ export type EtapaConsulta = 'lista' | 'abrindo' | 'produto' | 'nao_encontrado'
 /**
  * Consulta de preço na loja atual, para o repositor responder ao cliente:
  * lista por nome, código da loja ou EAN (já com o preço da loja) → produto com o preço da loja em destaque
- * e o das outras lojas. Não registra coleta.
+ * e o das outras lojas. O preço registrado na tela (useRegistrarPreco) entra aqui por registrarPrecoDaLoja.
  */
 export function useConsultaPreco() {
   const { loja } = useLojaAtual()
@@ -137,6 +137,41 @@ export function useConsultaPreco() {
     }
   }
 
+  /** Abre o produto pelo id (vindo de Minhas coletas): o produto e o preço em cada loja. */
+  async function abrirPorId(id: number) {
+    const numero = iniciarConsulta()
+    etapa.value = 'abrindo'
+    const api = useNuxtApp().$api
+    try {
+      const [encontrado, todos] = await Promise.all([produtos.obterProduto(api, id), produtos.listarUltimosPrecos(api, id)])
+      if (numero !== ultimaConsulta) return
+      produto.value = encontrado
+      precosProduto.value = todos
+      etapa.value = 'produto'
+    } catch (e) {
+      if (numero !== ultimaConsulta) return
+      const traduzido = traduzirErroApi(e)
+      mensagemErro.value = traduzido.status === 404 ? 'Produto não encontrado' : traduzido.mensagem
+      etapa.value = 'lista'
+    }
+  }
+
+  /** Produto que o repositor acabou de cadastrar (ou que outro repositor cadastrou antes dele). */
+  function abrirCadastrado(cadastrado: Produto) {
+    return abrir({ produto: cadastrado, codigo: null, preco: null, emPromocao: false, coletadoEm: null, imagem: null })
+  }
+
+  /** O preço que o repositor acabou de registrar nesta loja aparece no produto aberto e na lista. */
+  function registrarPrecoDaLoja(novo: UltimoPreco) {
+    precosProduto.value = [...precosProduto.value.filter((p) => p.lojaId !== novo.lojaId), novo]
+    const id = produto.value?.id
+    resultados.value = resultados.value.map((item) =>
+      item.produto.id === id
+        ? { ...item, preco: novo.preco, emPromocao: novo.emPromocao, coletadoEm: novo.coletadoEm }
+        : item,
+    )
+  }
+
   /** Volta para a lista, mantendo a busca, e descarta consultas pendentes. */
   function voltar() {
     iniciarConsulta()
@@ -159,6 +194,9 @@ export function useConsultaPreco() {
     pesquisar,
     consultarCodigo,
     abrir,
+    abrirPorId,
+    abrirCadastrado,
+    registrarPrecoDaLoja,
     voltar,
   }
 }

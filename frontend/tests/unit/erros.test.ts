@@ -32,10 +32,10 @@ describe('traduzirErroApi', () => {
       'Erro no servidor. Tente de novo.',
     )
   })
-  it('503 da API (serviço externo indisponível, como IA ou recorte) mostra o motivo que ela deu', () => {
+  it('503 da API (serviço externo indisponível, como a IA) mostra o motivo que ela deu', () => {
     expect(
-      traduzirErroApi({ status: 503, data: { erro: 'Os créditos do serviço de recorte de fundo acabaram' } }).mensagem,
-    ).toBe('Os créditos do serviço de recorte de fundo acabaram')
+      traduzirErroApi({ status: 503, data: { erro: 'Os créditos da IA acabaram' } }).mensagem,
+    ).toBe('Os créditos da IA acabaram')
     expect(traduzirErroApi({ status: 503 }).mensagem).toBe('Erro no servidor. Tente de novo.')
   })
   it('sem corpo usa mensagem genérica de erro', () => {

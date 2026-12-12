@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { mdiHistory } from '@mdi/js'
+import { mdiArrowLeft, mdiHistory } from '@mdi/js'
 
 const { loja } = useLojaAtual()
 const { itens, temMais, carregando, erro, carregar, carregarMais, filtrarPorLoja } = useHistorico()
@@ -15,7 +15,8 @@ function alternarFiltro(ativo: boolean | null) {
 
 <template>
   <div>
-    <h1 class="text-h5 font-weight-bold mb-2">Histórico</h1>
+    <v-btn variant="text" :prepend-icon="mdiArrowLeft" to="/perfil" class="mb-2">Voltar</v-btn>
+    <h1 class="text-h5 font-weight-bold mb-2">Minhas coletas</h1>
 
     <v-switch
       v-if="loja"
@@ -37,7 +38,7 @@ function alternarFiltro(ativo: boolean | null) {
         v-for="coleta in itens"
         :key="coleta.id"
         :coleta="coleta"
-        @click="navigateTo(`/produtos/${coleta.produtoId}`)"
+        @click="navigateTo(`/consultar?produto=${coleta.produtoId}`)"
       />
     </v-list>
     <EstadoVazio

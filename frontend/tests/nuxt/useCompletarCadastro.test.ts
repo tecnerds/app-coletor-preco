@@ -105,8 +105,24 @@ describe('useCompletarCadastro', () => {
       c.iniciar(8, 21)
       await vi.waitFor(() => expect(c.imagemPrevia.value).toBe('/imagens/cafe.jpg'))
 
+      expect(c.passo.value).toBe('foto')
       expect(identificacoes.identificarPorFoto).not.toHaveBeenCalled()
       expect(c.identificacaoId.value).toBe(21)
+    })
+
+    it('o produto já escolhido na lista "É este produto?" pula a foto e vai direto ao código de barras', async () => {
+      const c = useCompletarCadastro()
+
+      c.iniciar(8, 21, { fotoConfirmada: true })
+
+      expect(c.passo.value).toBe('codigo')
+      await vi.waitFor(() => expect(c.imagemPrevia.value).toBe('/imagens/cafe.jpg'))
+    })
+
+    it('sem foto, não dá para pular a foto', () => {
+      const c = useCompletarCadastro()
+      c.iniciar(8, null, { fotoConfirmada: true })
+      expect(c.passo.value).toBe('foto')
     })
 
     it('mostra o aviso da IA quando a foto não parece ser do produto', async () => {
@@ -122,17 +138,17 @@ describe('useCompletarCadastro', () => {
       expect(c.aviso.value).toMatch(/não parece ser/)
     })
 
-    it('sem o recorte de fundo, avisa e deixa seguir sem a foto e-commerce', async () => {
+    it('se a foto de e-commerce falhar, avisa e deixa seguir sem ela', async () => {
       vi.mocked(identificacoes.prepararImagemEcommerce).mockRejectedValue({
-        status: 503,
-        data: { erro: 'Recorte de fundo não configurado: a foto e-commerce fica para depois' },
+        status: 400,
+        data: { erro: 'Não foi possível ler a foto. Fotografe de novo.' },
       })
       const c = useCompletarCadastro()
       c.iniciar(8)
       await c.fotografar(arquivo)
 
       expect(c.imagemPrevia.value).toBeNull()
-      expect(c.erroImagem.value).toMatch(/Recorte de fundo/)
+      expect(c.erroImagem.value).toMatch(/Fotografe de novo/)
       c.confirmarFoto()
       expect(c.passo.value).toBe('codigo')
     })
@@ -145,7 +161,7 @@ describe('useCompletarCadastro', () => {
     })
   })
 
-  describe('passo 2: código de barras', () => {
+  describe('passo 2: código de barras e salvar', () => {
     async function noPassoCodigo() {
       const c = useCompletarCadastro()
       c.iniciar(8, 21)
@@ -162,22 +178,28 @@ describe('useCompletarCadastro', () => {
       expect(identificacoes.previaCadastro).toHaveBeenCalledWith(expect.anything(), 21, { produtoId: 8, ean: EAN })
       expect(c.ean.value).toBe(EAN)
       expect(c.previa.value).toEqual(previa)
-      c.confirmarCodigo()
-      expect(c.passo.value).toBe('revisao')
+      expect(c.passo.value).toBe('codigo')
     })
 
-    it('código bloqueado não passa para a revisão', async () => {
-      vi.mocked(identificacoes.previaCadastro).mockResolvedValue({
-        ...previa,
-        checagens: { ...checagensOk, erp: 'nao_confere' },
-        bloqueio: 'O código de barras lido não confere com o do ERP (7,89608E+12)',
-      })
-      const c = await noPassoCodigo()
+    it('pulando a foto, a conferência espera a foto de e-commerce ficar pronta (ela entra no que será preenchido)', async () => {
+      let terminarFoto: (valor: { imagem: string }) => void = () => {}
+      vi.mocked(identificacoes.prepararImagemEcommerce).mockReturnValue(
+        new Promise((resolver) => {
+          terminarFoto = resolver
+        }),
+      )
+      const c = useCompletarCadastro()
+      c.iniciar(8, 21, { fotoConfirmada: true })
 
-      await c.lerEan('7891000100103')
-      c.confirmarCodigo()
+      const conferencia = c.lerEan(EAN)
+      await Promise.resolve()
+      expect(c.conferindo.value).toBe(true)
+      expect(identificacoes.previaCadastro).not.toHaveBeenCalled()
 
-      expect(c.passo.value).toBe('codigo')
+      terminarFoto({ imagem: '/imagens/cafe.jpg' })
+      await conferencia
+      expect(identificacoes.previaCadastro).toHaveBeenCalledTimes(1)
+      expect(c.previa.value).toEqual(previa)
     })
 
     it('ler de novo apaga a conferência anterior', async () => {
@@ -189,72 +211,118 @@ describe('useCompletarCadastro', () => {
       expect(c.previa.value).toBeNull()
       expect(c.ean.value).toBe('')
     })
-  })
 
-  describe('passo 3: revisão, salvar e desfazer', () => {
-    async function naRevisao() {
-      const c = useCompletarCadastro()
-      c.iniciar(8, 21)
-      await vi.waitFor(() => expect(c.preparandoImagem.value).toBe(false))
-      c.confirmarFoto()
+    it('salvar confirma o código e grava o que o repositor não desmarcou (inclusive a foto); o assistente fecha', async () => {
+      const c = await noPassoCodigo()
       await c.lerEan(EAN)
-      c.confirmarCodigo()
-      return c
-    }
-
-    it('salva com as sugestões da IA que o repositor não recusou e atualiza a situação', async () => {
-      const c = await naRevisao()
       c.alternarSugestao('marca')
       expect(c.recusados.value).toEqual(['marca'])
       c.alternarSugestao('marca')
-      c.alternarSugestao('categoria')
+      c.alternarSugestao('imagem')
 
-      await c.salvar()
+      expect(await c.salvar()).toBe(true)
 
       expect(identificacoes.confirmarCadastro).toHaveBeenCalledWith(expect.anything(), 21, {
         produtoId: 8,
         ean: EAN,
-        recusados: ['categoria'],
+        recusados: ['imagem'],
       })
-      expect(c.passo.value).toBe('concluido')
-      expect(c.resultado.value?.alteracoes).toHaveLength(3)
+      expect(c.aberto.value).toBe(false)
+      expect(c.salvo.value).toEqual({
+        identificacaoId: 21,
+        produto: { ...cafe, ean: EAN, marca: 'PILAO' },
+        alteracoes: previa.alteracoes,
+      })
       expect(identificacoes.obterSituacaoCadastro).toHaveBeenCalledWith(expect.anything(), 8)
     })
 
-    it('erro ao salvar fica na revisão com a mensagem', async () => {
+    it('código bloqueado não salva', async () => {
+      vi.mocked(identificacoes.previaCadastro).mockResolvedValue({
+        ...previa,
+        checagens: { ...checagensOk, erp: 'nao_confere' },
+        bloqueio: 'O código de barras lido não confere com o do ERP (7,89608E+12)',
+      })
+      const c = await noPassoCodigo()
+      await c.lerEan('7891000100103')
+
+      expect(await c.salvar()).toBe(false)
+
+      expect(identificacoes.confirmarCadastro).not.toHaveBeenCalled()
+      expect(c.aberto.value).toBe(true)
+    })
+
+    it('sem a conferência do código, não salva', async () => {
+      const c = await noPassoCodigo()
+      expect(await c.salvar()).toBe(false)
+      expect(identificacoes.confirmarCadastro).not.toHaveBeenCalled()
+    })
+
+    it('erro ao salvar mantém o assistente aberto com a mensagem', async () => {
       vi.mocked(identificacoes.confirmarCadastro).mockRejectedValue({
         status: 409,
         data: { erro: 'Este código de barras já é do produto REFRIG COCA COLA 2L' },
       })
-      const c = await naRevisao()
+      const c = await noPassoCodigo()
+      await c.lerEan(EAN)
 
-      await c.salvar()
+      expect(await c.salvar()).toBe(false)
 
-      expect(c.passo.value).toBe('revisao')
+      expect(c.aberto.value).toBe(true)
+      expect(c.salvo.value).toBeNull()
       expect(c.erro.value).toMatch(/REFRIG COCA COLA 2L/)
     })
+  })
 
-    it('desfazer volta o cadastro e atualiza a situação', async () => {
-      const c = await naRevisao()
+  describe('desfazer (no aviso "Cadastro salvo")', () => {
+    async function salvo() {
+      const c = useCompletarCadastro()
+      c.iniciar(8, 21, { fotoConfirmada: true })
+      await c.lerEan(EAN)
       await c.salvar()
+      return c
+    }
 
-      await c.desfazer()
+    it('desfaz o último cadastro salvo e atualiza a situação', async () => {
+      const c = await salvo()
+
+      expect(await c.desfazer()).toBe(true)
 
       expect(identificacoes.desfazerCadastro).toHaveBeenCalledWith(expect.anything(), 21)
-      expect(c.passo.value).toBe('desfeito')
+      expect(c.salvo.value).toBeNull()
       expect(identificacoes.obterSituacaoCadastro).toHaveBeenCalledTimes(2)
     })
 
-    it('fechar esconde o assistente; iniciar de novo começa do zero', async () => {
-      const c = await naRevisao()
-      c.fechar()
-      expect(c.aberto.value).toBe(false)
+    it('erro ao desfazer devolve a mensagem e mantém o salvo para tentar de novo', async () => {
+      vi.mocked(identificacoes.desfazerCadastro).mockRejectedValue(new TypeError('Failed to fetch'))
+      const c = await salvo()
 
-      c.iniciar(9)
-      expect(c.passo.value).toBe('foto')
-      expect(c.previa.value).toBeNull()
-      expect(c.recusados.value).toEqual([])
-      expect(c.imagemPrevia.value).toBeNull()
+      expect(await c.desfazer()).toBe(false)
+
+      expect(c.erro.value).not.toBe('')
+      expect(c.salvo.value).not.toBeNull()
     })
+
+    it('sem nada salvo, não chama a API', async () => {
+      const c = useCompletarCadastro()
+      expect(await c.desfazer()).toBe(false)
+      expect(identificacoes.desfazerCadastro).not.toHaveBeenCalled()
+    })
+  })
+
+  it('fechar esconde o assistente; iniciar de novo começa do zero', async () => {
+    const c = useCompletarCadastro()
+    c.iniciar(8, 21)
+    await vi.waitFor(() => expect(c.preparandoImagem.value).toBe(false))
+    c.confirmarFoto()
+    await c.lerEan(EAN)
+    c.alternarSugestao('marca')
+    c.fechar()
+    expect(c.aberto.value).toBe(false)
+
+    c.iniciar(9)
+    expect(c.passo.value).toBe('foto')
+    expect(c.previa.value).toBeNull()
+    expect(c.recusados.value).toEqual([])
+    expect(c.imagemPrevia.value).toBeNull()
   })
 })
