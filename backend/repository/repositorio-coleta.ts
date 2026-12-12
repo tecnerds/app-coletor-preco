@@ -6,6 +6,7 @@ import type {
   ColetaPreco,
   FiltroColetas,
   NovaColetaPreco,
+  OrigemColeta,
   PrecoNaLoja,
   UltimoPrecoPorLoja,
 } from '../service/tipos.js';
@@ -20,6 +21,7 @@ interface LinhaColeta {
   em_promocao: number;
   coletado_em: string;
   coletado_por: number;
+  origem: OrigemColeta;
   criado_em: string;
 }
 
@@ -57,12 +59,19 @@ export class RepositorioColeta implements RepositorioColetaPorta {
   private readonly sqlListar: StatementSync;
   private readonly sqlUltimosPorLoja: StatementSync;
   private readonly sqlPesquisarPrecosDaLoja: StatementSync;
+  private readonly sqlAnterior: StatementSync;
 
   constructor(banco: Banco) {
     this.sqlInserir = banco.prepare(`
-      INSERT INTO coletas_preco (produto_id, loja_id, preco_centavos, em_promocao, coletado_em, coletado_por)
-      VALUES (:produtoId, :lojaId, :precoCentavos, :emPromocao, :coletadoEm, :coletadoPor)
+      INSERT INTO coletas_preco (produto_id, loja_id, preco_centavos, em_promocao, coletado_em, coletado_por, origem)
+      VALUES (:produtoId, :lojaId, :precoCentavos, :emPromocao, :coletadoEm, :coletadoPor, :origem)
       RETURNING *`);
+
+    this.sqlAnterior = banco.prepare(`
+      SELECT * FROM coletas_preco
+      WHERE produto_id = :produtoId AND loja_id = :lojaId AND coletado_em < :antesDe
+      ORDER BY coletado_em DESC, id DESC
+      LIMIT 1`);
 
     // Filtros opcionais com SQL fixo: parâmetro NULL desliga a condição.
     this.sqlListar = banco.prepare(`
@@ -140,6 +149,11 @@ export class RepositorioColeta implements RepositorioColetaPorta {
     return paraColeta(linha as unknown as LinhaColeta);
   }
 
+  anterior(produtoId: number, lojaId: number, antesDe: string): ColetaPreco | undefined {
+    const linha = this.sqlAnterior.get({ produtoId, lojaId, antesDe }) as unknown as LinhaColeta | undefined;
+    return linha && paraColeta(linha);
+  }
+
   listar(filtro: FiltroColetas): ColetaDetalhada[] {
     const linhas = this.sqlListar.all({
       produtoId: filtro.produtoId ?? null,
@@ -211,6 +225,7 @@ function paraColeta(linha: LinhaColeta): ColetaPreco {
     emPromocao: linha.em_promocao === 1,
     coletadoEm: linha.coletado_em,
     coletadoPor: linha.coletado_por,
+    origem: linha.origem,
     criadoEm: linha.criado_em,
   };
 }

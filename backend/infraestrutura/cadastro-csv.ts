@@ -1,4 +1,5 @@
 import { eanOuNulo } from '../service/ean.js';
+import { codigoDoErp } from '../service/erp.js';
 import { ErroValidacao } from '../service/erros.js';
 import type { ArquivoImportacao, DadosProdutoErp, ProdutoImportado } from '../service/tipos.js';
 
@@ -54,9 +55,4 @@ function lerAtivos<Coluna extends string>(
       return (coluna: Coluna) => (campos[nomes.indexOf(coluna)] ?? '').trim();
     })
     .filter((campo) => campo('ativo' as Coluna).toUpperCase() === 'S');
-}
-
-// O Excel tira os zeros à esquerda; no ERP o código tem 6 dígitos.
-function codigoDoErp(plu: string): string {
-  return plu.padStart(6, '0');
 }

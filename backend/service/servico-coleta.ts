@@ -34,6 +34,7 @@ export class ServicoColeta {
       emPromocao: dados.emPromocao ?? false,
       coletadoEm: resolverData(dados.coletadoEm, this.agora(), 'da coleta'),
       coletadoPor: usuarioId,
+      origem: 'manual',
     });
   }
 

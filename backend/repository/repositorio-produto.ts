@@ -48,7 +48,8 @@ export class RepositorioProduto implements RepositorioProdutoPorta {
          marca = CASE WHEN :mudaMarca THEN :marca ELSE marca END,
          categoria = CASE WHEN :mudaCategoria THEN :categoria ELSE categoria END,
          subcategoria = CASE WHEN :mudaSubcategoria THEN :subcategoria ELSE subcategoria END,
-         codigo_barras_erp = CASE WHEN :mudaCodigoBarrasErp THEN :codigoBarrasErp ELSE codigo_barras_erp END
+         codigo_barras_erp = CASE WHEN :mudaCodigoBarrasErp THEN :codigoBarrasErp ELSE codigo_barras_erp END,
+         ncm = CASE WHEN :mudaNcm THEN :ncm ELSE ncm END
        WHERE id = :id`,
     );
     this.sqlListarCategorias = banco.prepare(
@@ -109,6 +110,8 @@ export class RepositorioProduto implements RepositorioProdutoPorta {
         subcategoria: campos.subcategoria ?? null,
         mudaCodigoBarrasErp: muda('codigoBarrasErp'),
         codigoBarrasErp: campos.codigoBarrasErp ?? null,
+        mudaNcm: muda('ncm'),
+        ncm: campos.ncm ?? null,
       });
     } catch (erro) {
       if (ehViolacaoUnica(erro)) throw new ErroConflito('Já existe um produto com este EAN');

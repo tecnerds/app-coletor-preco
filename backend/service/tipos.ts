@@ -18,9 +18,11 @@ export interface Loja {
   endereco: string | null;
   /** Loja própria: só ela tem estoque e importação de vendas. */
   propria: boolean;
+  /** CNPJ (14 dígitos), gravado na primeira importação de NFC-e da loja. */
+  cnpj: string | null;
   criadoEm: string;
 }
-export type NovaLoja = Omit<Loja, 'id' | 'criadoEm' | 'propria'> & { propria?: boolean };
+export type NovaLoja = Omit<Loja, 'id' | 'criadoEm' | 'propria' | 'cnpj'> & { propria?: boolean };
 
 export interface Produto {
   id: number;
@@ -43,7 +45,7 @@ export interface CadastroProduto extends Produto {
 }
 
 /** Campos do cadastro que podem ser preenchidos depois de criado o produto. */
-export type CampoCadastro = 'ean' | 'marca' | 'categoria' | 'subcategoria' | 'codigoBarrasErp';
+export type CampoCadastro = 'ean' | 'marca' | 'categoria' | 'subcategoria' | 'codigoBarrasErp' | 'ncm';
 export type CamposCadastro = Partial<Pick<CadastroProduto, CampoCadastro>>;
 
 /** Par categoria/subcategoria das listas do ERP. */
@@ -60,6 +62,9 @@ export interface ResultadoCompletarErp {
   preenchidos: { categoria: number; subcategoria: number; codigoBarrasErp: number };
 }
 
+/** De onde veio o preço: coleta na gôndola, importação de vendas ou NFC-e (o preço do caixa). */
+export type OrigemColeta = 'manual' | 'importacao' | 'nfce';
+
 export interface ColetaPreco {
   id: number;
   produtoId: number;
@@ -68,6 +73,7 @@ export interface ColetaPreco {
   emPromocao: boolean;
   coletadoEm: string;
   coletadoPor: number;
+  origem: OrigemColeta;
   criadoEm: string;
 }
 export type NovaColetaPreco = Omit<ColetaPreco, 'id' | 'criadoEm'>;
@@ -342,9 +348,9 @@ export type NovaIdentificacao = Pick<
   'lojaId' | 'usuarioId' | 'fotoArquivo' | 'iaChamada' | 'leitura' | 'produtoId' | 'criadoEm'
 >;
 
-export type CampoAlterado = 'ean' | 'marca' | 'categoria' | 'subcategoria' | 'imagem';
-/** Quem forneceu o valor: o leitor de código de barras, a IA ou o repositor (a foto). */
-export type OrigemAlteracao = 'leitor' | 'ia' | 'repositor';
+export type CampoAlterado = 'ean' | 'marca' | 'categoria' | 'subcategoria' | 'imagem' | 'ncm';
+/** Quem forneceu o valor: o leitor de código de barras, a IA, o repositor (a foto) ou a NFC-e da loja. */
+export type OrigemAlteracao = 'leitor' | 'ia' | 'repositor' | 'nfce';
 
 export interface AlteracaoPlanejada {
   campo: CampoAlterado;
@@ -360,10 +366,14 @@ export interface AlteracaoProduto extends AlteracaoPlanejada {
   usuarioId: number;
   /** Foto que havia antes (só no campo imagem), para desfazer. */
   imagemAnterior: ImagemProduto | null;
+  /** Chave da NFC-e de onde veio o valor (origem nfce). */
+  nfceChave: string | null;
   criadoEm: string;
   desfeitaEm: string | null;
 }
-export type NovaAlteracaoProduto = Omit<AlteracaoProduto, 'id' | 'desfeitaEm'>;
+export type NovaAlteracaoProduto = Omit<AlteracaoProduto, 'id' | 'desfeitaEm' | 'nfceChave'> & {
+  nfceChave?: string | null;
+};
 
 export type PorOndeAchou = 'ean' | 'codigo' | 'nome' | 'escolhido';
 

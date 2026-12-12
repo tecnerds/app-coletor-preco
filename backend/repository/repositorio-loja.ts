@@ -10,6 +10,7 @@ interface LinhaLoja {
   cidade: string | null;
   endereco: string | null;
   propria: number;
+  cnpj: string | null;
   criado_em: string;
 }
 
@@ -18,6 +19,8 @@ export class RepositorioLoja implements RepositorioLojaPorta {
   private readonly sqlListar: StatementSync;
   private readonly sqlBuscarPorId: StatementSync;
   private readonly sqlAtualizar: StatementSync;
+  private readonly sqlDefinirCnpj: StatementSync;
+  private readonly sqlBuscarPorCnpj: StatementSync;
 
   constructor(banco: Banco) {
     this.sqlInserir = banco.prepare(
@@ -27,6 +30,8 @@ export class RepositorioLoja implements RepositorioLojaPorta {
     this.sqlAtualizar = banco.prepare('UPDATE lojas SET propria = :propria WHERE id = :id RETURNING *');
     this.sqlListar = banco.prepare('SELECT * FROM lojas ORDER BY nome, id');
     this.sqlBuscarPorId = banco.prepare('SELECT * FROM lojas WHERE id = ?');
+    this.sqlDefinirCnpj = banco.prepare('UPDATE lojas SET cnpj = ? WHERE id = ?');
+    this.sqlBuscarPorCnpj = banco.prepare('SELECT * FROM lojas WHERE cnpj = ?');
   }
 
   inserir(nova: NovaLoja): Loja {
@@ -46,6 +51,15 @@ export class RepositorioLoja implements RepositorioLojaPorta {
     const linha = this.sqlBuscarPorId.get(id) as unknown as LinhaLoja | undefined;
     return linha && paraLoja(linha);
   }
+
+  definirCnpj(id: number, cnpj: string): void {
+    this.sqlDefinirCnpj.run(cnpj, id);
+  }
+
+  buscarPorCnpj(cnpj: string): Loja | undefined {
+    const linha = this.sqlBuscarPorCnpj.get(cnpj) as unknown as LinhaLoja | undefined;
+    return linha && paraLoja(linha);
+  }
 }
 
 function paraLoja(linha: LinhaLoja): Loja {
@@ -56,6 +70,7 @@ function paraLoja(linha: LinhaLoja): Loja {
     cidade: linha.cidade,
     endereco: linha.endereco,
     propria: linha.propria === 1,
+    cnpj: linha.cnpj,
     criadoEm: linha.criado_em,
   };
 }

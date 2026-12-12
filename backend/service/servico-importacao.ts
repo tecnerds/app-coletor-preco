@@ -207,6 +207,7 @@ export class ServicoImportacao {
         emPromocao: false,
         coletadoEm: venda.data,
         coletadoPor: usuarioId,
+        origem: 'importacao',
       });
     }
 

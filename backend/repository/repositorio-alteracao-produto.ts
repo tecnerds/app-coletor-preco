@@ -13,6 +13,7 @@ interface LinhaAlteracao {
   identificacao_id: number | null;
   usuario_id: number;
   imagem_anterior: string | null;
+  nfce_chave: string | null;
   criado_em: string;
   desfeita_em: string | null;
 }
@@ -25,9 +26,11 @@ export class RepositorioAlteracaoProduto implements RepositorioAlteracaoProdutoP
   constructor(banco: Banco) {
     this.sqlInserir = banco.prepare(
       `INSERT INTO alteracoes_produto
-         (produto_id, campo, valor_anterior, valor_novo, origem, identificacao_id, usuario_id, imagem_anterior, criado_em)
+         (produto_id, campo, valor_anterior, valor_novo, origem, identificacao_id, usuario_id, imagem_anterior,
+          nfce_chave, criado_em)
        VALUES
-         (:produtoId, :campo, :valorAnterior, :valorNovo, :origem, :identificacaoId, :usuarioId, :imagemAnterior, :criadoEm)
+         (:produtoId, :campo, :valorAnterior, :valorNovo, :origem, :identificacaoId, :usuarioId, :imagemAnterior,
+          :nfceChave, :criadoEm)
        RETURNING *`,
     );
     this.sqlListarDaIdentificacao = banco.prepare(
@@ -40,6 +43,7 @@ export class RepositorioAlteracaoProduto implements RepositorioAlteracaoProdutoP
     const linha = this.sqlInserir.get({
       ...nova,
       imagemAnterior: nova.imagemAnterior && JSON.stringify(nova.imagemAnterior),
+      nfceChave: nova.nfceChave ?? null,
     });
     return paraAlteracao(linha as unknown as LinhaAlteracao);
   }
@@ -64,6 +68,7 @@ function paraAlteracao(linha: LinhaAlteracao): AlteracaoProduto {
     identificacaoId: linha.identificacao_id,
     usuarioId: linha.usuario_id,
     imagemAnterior: linha.imagem_anterior === null ? null : JSON.parse(linha.imagem_anterior),
+    nfceChave: linha.nfce_chave,
     criadoEm: linha.criado_em,
     desfeitaEm: linha.desfeita_em,
   };

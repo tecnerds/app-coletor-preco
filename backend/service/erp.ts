@@ -32,6 +32,11 @@ export function eanConfereComErp(ean: string, codigoErp: string | null): Confere
   return dobroDaDiferenca <= unidade ? 'confere' : 'nao_confere';
 }
 
+/** Código do produto como o ERP grava: 6 dígitos com zeros à esquerda (o Excel tira os zeros do PLU). */
+export function codigoDoErp(codigo: string): string {
+  return codigo.trim().padStart(6, '0');
+}
+
 /** Escreve como o cadastro do ERP: maiúsculas, sem acento, espaços simples e até 60 caracteres. */
 export function normalizarPadraoErp(texto: string): string {
   return texto

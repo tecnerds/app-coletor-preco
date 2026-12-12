@@ -1,3 +1,4 @@
+import type { ItemVendido, NfceGravada, NovaNfce } from '../nfce.js';
 import type {
   AlteracaoProduto,
   ColetaDetalhada,
@@ -42,6 +43,8 @@ export interface RepositorioLojaPorta {
   listar(): Loja[];
   atualizar(id: number, campos: { propria: boolean }): Loja | undefined;
   buscarPorId(id: number): Loja | undefined;
+  definirCnpj(id: number, cnpj: string): void;
+  buscarPorCnpj(cnpj: string): Loja | undefined;
 }
 
 export interface RepositorioProdutoPorta {
@@ -58,6 +61,8 @@ export interface RepositorioProdutoPorta {
 
 export interface RepositorioColetaPorta {
   inserir(nova: NovaColetaPreco): ColetaPreco;
+  /** Última coleta do produto na loja antes deste instante, de qualquer origem. */
+  anterior(produtoId: number, lojaId: number, antesDe: string): ColetaPreco | undefined;
   listar(filtro: FiltroColetas): ColetaDetalhada[];
   ultimosPorLoja(produtoId: number): UltimoPrecoPorLoja[];
   /** Produtos cujo nome contém todos os termos, ou com este código da loja/EAN, com o último preço na loja. */
@@ -105,6 +110,16 @@ export interface RepositorioIdentificacaoPorta {
   marcarDesfeita(id: number): void;
   /** Identificações em que a IA foi chamada depois deste instante (limite diário). */
   contarChamadasIaDesde(inicio: string): number;
+}
+
+export interface RepositorioNfcePorta {
+  /** Loja e situação da nota, se ela já foi importada. */
+  buscar(chave: string): NfceGravada | undefined;
+  /** Grava a nota com os itens e os pagamentos. */
+  inserir(nova: NovaNfce): void;
+  marcarCancelada(chave: string, canceladaEm: string): void;
+  /** Produto e quantidade de cada item da nota, para devolver ao estoque no cancelamento. */
+  itensVendidos(chave: string): ItemVendido[];
 }
 
 export interface RepositorioAlteracaoProdutoPorta {
