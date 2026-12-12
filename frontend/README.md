@@ -27,12 +27,12 @@ Frontend Nuxt 4 + Vuetify 3 do Coletor de Preço, para o Safari do iPhone 17e e 
 
 | Ordem | Onde | Comando | Porta |
 |---|---|---|---|
-| 1 | `backend/` (API, com `PORTA=3000` no `.env`) | `npm install` e `npm run dev` | 3000 |
+| 1 | `backend/` (API, com `PORTA=8000` no `.env`) | `npm install` e `npm run dev` | 8000 |
 | 2 | `frontend/` | `npm install` e `npm run dev` | 3001 |
 | 3 | navegador | abrir `http://localhost:3001` | |
 
 - O `npm install` em `frontend/` roda `nuxt prepare` (script `postinstall`).
-- A rota `server/api/[...].ts` repassa `/api/**` para a API (`server/utils/proxy-api.ts`). O destino vem de `runtimeConfig.apiUrl`: `API_URL`, ou `http://localhost:3000` por padrão. Como o navegador chama `/api` no mesmo host do Nuxt, não há CORS.
+- A rota `server/api/[...].ts` repassa `/api/**` para a API (`server/utils/proxy-api.ts`). O destino vem de `runtimeConfig.apiUrl`: `API_URL`, ou `http://localhost:8000` por padrão. Como o navegador chama `/api` no mesmo host do Nuxt, não há CORS.
 - O proxy remove os cabeçalhos de conexão da API (`Connection`, `Keep-Alive`). Com HTTPS o dev server usa HTTP/2, que recusa esses cabeçalhos.
 - O proxy repassa sem alterar os corpos em gzip (o lote de NFC-e, com `Content-Encoding: gzip`) e os binários (o `.xls` da conferência, com `application/vnd.ms-excel`).
 - Para apontar para outra API: `API_URL=http://outra-maquina:3000 npm run dev`.
