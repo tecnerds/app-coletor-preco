@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { formatarDataHora, formatarDataRelativa } from '../../utils/datas'
+import { formatarDataHora, formatarDataRelativa, formatarIdade, idadeDoPreco } from '../../utils/datas'
 
 beforeAll(() => {
   process.env.TZ = 'America/Sao_Paulo'
@@ -37,5 +37,40 @@ describe('formatarDataRelativa', () => {
   })
   it('48 h ou mais: data dd/mm/aaaa', () => {
     expect(formatarDataRelativa('2026-11-20T15:00:00.000Z', agora)).toBe('20/11/2026')
+  })
+})
+
+const DIA = 24 * H
+
+describe('formatarIdade (há quanto tempo o preço foi coletado)', () => {
+  it('até 48 h fala como a data relativa', () => {
+    expect(formatarIdade(antes(30_000), agora)).toBe('agora há pouco')
+    expect(formatarIdade(antes(3 * H), agora)).toBe('há 3 h')
+    expect(formatarIdade(antes(30 * H), agora)).toBe('ontem')
+  })
+
+  it.each([
+    [2 * DIA, 'há 2 dias'],
+    [29 * DIA, 'há 29 dias'],
+    [30 * DIA, 'há 1 mês'],
+    [75 * DIA, 'há 2 meses'],
+    [364 * DIA, 'há 12 meses'],
+    [365 * DIA, 'há 1 ano'],
+    [800 * DIA, 'há 2 anos'],
+  ])('%i ms atrás: %s', (ms, texto) => {
+    expect(formatarIdade(antes(ms), agora)).toBe(texto)
+  })
+})
+
+describe('idadeDoPreco (selo verde, âmbar ou vermelho)', () => {
+  it.each([
+    [0, 'recente'],
+    [7 * DIA + 12 * H, 'recente'],
+    [8 * DIA, 'atencao'],
+    [30 * DIA + 23 * H, 'atencao'],
+    [31 * DIA, 'antigo'],
+    [-5 * MIN, 'recente'],
+  ])('%i ms atrás: %s', (ms, nivel) => {
+    expect(idadeDoPreco(antes(ms), agora)).toBe(nivel)
   })
 })

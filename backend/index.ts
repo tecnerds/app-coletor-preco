@@ -40,7 +40,11 @@ import { RepositorioProduto } from './repository/repositorio-produto.js';
 import { RepositorioUsuario } from './repository/repositorio-usuario.js';
 import { ServicoAutenticacao } from './service/servico-autenticacao.js';
 import { ServicoColeta } from './service/servico-coleta.js';
-import type { CompositorEcommercePorta, LeitorEmbalagemPorta } from './service/portas/identificacao.js';
+import type {
+  CompositorEcommercePorta,
+  LeitorEmbalagemPorta,
+  RecortadorFundoPorta,
+} from './service/portas/identificacao.js';
 import type { ArmazenamentoImagensPorta, CatalogoImagensPorta } from './service/portas/imagens.js';
 import { ServicoEstoque } from './service/servico-estoque.js';
 import { ServicoIdentificacao } from './service/servico-identificacao.js';
@@ -72,6 +76,8 @@ export interface OpcoesImagens {
 export interface OpcoesIdentificacao {
   leitor: LeitorEmbalagemPorta | null;
   compositor: CompositorEcommercePorta;
+  /** Recorte de fundo (Photoroom); sem ele, a foto de e-commerce sai pelo contorno da IA. */
+  recortador?: RecortadorFundoPorta | null;
   fotos: ArmazenamentoImagensPorta;
   limiteDiarioIa: number;
 }
@@ -136,6 +142,7 @@ export function criarServicos(
       repositorioAlteracao: new RepositorioAlteracaoProduto(banco),
       transacao,
       ...identificacao,
+      recortador: identificacao.recortador ?? null,
       imagens: imagens.armazenamento,
       agora: imagens.agora,
     }),

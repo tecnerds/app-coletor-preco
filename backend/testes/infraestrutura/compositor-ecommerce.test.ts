@@ -88,3 +88,51 @@ describe('CompositorEcommerceSharp', () => {
     await expect(new CompositorEcommerceSharp().compor(quebrada, null)).rejects.toThrow(ErroValidacao);
   });
 });
+
+/** PNG transparente com um retângulo vermelho fora do centro, como volta do recorte de fundo (Photoroom). */
+async function recorteDeTeste(): Promise<Uint8Array> {
+  const retangulo = await sharp({
+    create: { width: 100, height: 50, channels: 4, background: { r: 220, g: 0, b: 0, alpha: 1 } },
+  })
+    .png()
+    .toBuffer();
+  const png = await sharp({
+    create: { width: 400, height: 300, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+  })
+    .composite([{ input: retangulo, left: 280, top: 20 }])
+    .png()
+    .toBuffer();
+  return new Uint8Array(png);
+}
+
+describe('CompositorEcommerceSharp.comporRecorte (fundo já removido pelo Photoroom)', () => {
+  it('centraliza o produto num quadrado branco de 1200x1200 em JPEG, ocupando 85% do lado maior', async () => {
+    const jpeg = await new CompositorEcommerceSharp().comporRecorte(await recorteDeTeste());
+
+    expect(detectarTipoImagem(jpeg)).toBe('image/jpeg');
+    const pixel = await lerPixels(jpeg);
+    expect([pixel(0, 0), pixel(1199, 0), pixel(0, 1199), pixel(1199, 1199)].every(branco)).toBe(true);
+    expect(vermelho(pixel(600, 600))).toBe(true);
+    // 100x50 vira 1020x510: 90 px brancos dos lados e 345 px em cima e embaixo.
+    expect(branco(pixel(80, 600)) && !branco(pixel(100, 600))).toBe(true);
+    expect(branco(pixel(600, 335)) && !branco(pixel(600, 355))).toBe(true);
+  });
+
+  it('não guarda metadados (EXIF) e grava em sRGB', async () => {
+    const metadados = await sharp(await new CompositorEcommerceSharp().comporRecorte(await recorteDeTeste())).metadata();
+
+    expect(metadados.exif).toBeUndefined();
+    expect(metadados.space).toBe('srgb');
+  });
+
+  it('recusa recorte sem produto (todo transparente) ou que não é imagem', async () => {
+    const vazio = await sharp({
+      create: { width: 50, height: 50, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+    })
+      .png()
+      .toBuffer();
+
+    await expect(new CompositorEcommerceSharp().comporRecorte(new Uint8Array(vazio))).rejects.toThrow(ErroValidacao);
+    await expect(new CompositorEcommerceSharp().comporRecorte(new Uint8Array([1, 2, 3]))).rejects.toThrow(ErroValidacao);
+  });
+});

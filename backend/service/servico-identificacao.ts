@@ -8,7 +8,7 @@ import {
   ErroValidacao,
 } from './erros.js';
 import { detectarTipoImagem, novoNomeArquivoImagem, tipoPeloNome } from './imagem.js';
-import type { CompositorEcommercePorta, LeitorEmbalagemPorta } from './portas/identificacao.js';
+import type { CompositorEcommercePorta, LeitorEmbalagemPorta, RecortadorFundoPorta } from './portas/identificacao.js';
 import type { ArmazenamentoImagensPorta, ArquivoImagem } from './portas/imagens.js';
 import type {
   RepositorioAlteracaoProdutoPorta,
@@ -30,6 +30,7 @@ import type {
   LeituraEmbalagem,
   ParCategoria,
   PendenciaCadastro,
+  Ponto,
   PrecoNaLoja,
   PreviaCadastro,
   ResultadoIdentificacao,
@@ -63,6 +64,8 @@ export interface DependenciasIdentificacao {
   /** Null quando a IA não está configurada. */
   leitor: LeitorEmbalagemPorta | null;
   compositor: CompositorEcommercePorta;
+  /** Recorte de fundo (Photoroom); null sem PHOTOROOM_API_KEY. Quando falha, vale o contorno da IA. */
+  recortador: RecortadorFundoPorta | null;
   /** Fotos originais: pasta que não é servida. */
   fotos: ArmazenamentoImagensPorta;
   /** Pasta pública (/imagens), onde fica a foto e-commerce. */
@@ -125,7 +128,10 @@ export class ServicoIdentificacao {
     return { identificacao, ...achado, aviso: ia.aviso ?? avisoDaLeitura(ia.leitura, esperado) };
   }
 
-  /** Monta a foto de e-commerce com o contorno que a IA marcou (sem ele, a foto inteira). Uma vez só por identificação. */
+  /**
+   * Monta a foto de e-commerce, uma vez só por identificação: pelo recorte de fundo (Photoroom) e, se ele
+   * faltar ou falhar, pelo contorno que a IA marcou (sem contorno, a foto inteira).
+   */
   async prepararImagem(id: number): Promise<string> {
     const identificacao = this.buscarAberta(id);
     if (identificacao.imagemEcommerce) return identificacao.imagemEcommerce;
@@ -299,11 +305,24 @@ export class ServicoIdentificacao {
     const conteudo = tipo ? this.d.fotos.ler(identificacao.fotoArquivo) : undefined;
     if (!tipo || !conteudo) throw new ErroNaoEncontrado('Foto da identificação não encontrada');
 
-    const ecommerce = await this.d.compositor.compor({ conteudo, tipo }, identificacao.leitura?.contorno ?? null);
+    const ecommerce = await this.montarEcommerce({ conteudo, tipo }, identificacao.leitura?.contorno ?? null);
     const arquivo = novoNomeArquivoImagem('image/jpeg');
     this.d.imagens.gravar(arquivo, ecommerce);
     this.d.repositorioIdentificacao.gravarImagemEcommerce(identificacao.id, arquivo);
     return arquivo;
+  }
+
+  /** Recorte de fundo primeiro; se ele estiver fora do ar, sem créditos ou não achar o produto, o contorno da IA. */
+  private async montarEcommerce(foto: ArquivoImagem, contorno: Ponto[] | null): Promise<Uint8Array> {
+    const { recortador, compositor } = this.d;
+    if (recortador) {
+      try {
+        return await compositor.comporRecorte(await recortador.recortar(foto));
+      } catch (erro) {
+        if (!(erro instanceof ErroIndisponivel || erro instanceof ErroValidacao)) throw erro;
+      }
+    }
+    return compositor.compor(foto, contorno);
   }
 
   /** Checagens do EAN lido e os campos vazios que seriam preenchidos; `erro` diz por que não dá para salvar. */

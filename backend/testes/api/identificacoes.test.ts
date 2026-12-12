@@ -12,7 +12,11 @@ import {
   type LeitorEmbalagemFalso,
   leitura,
   type CompositorEcommerceFalso,
+  type OpcoesContextoDeTeste,
+  PNG_DE_TESTE,
+  RecortadorFundoFalso,
 } from '../auxiliares.js';
+import { ErroIndisponivel, ErroValidacao } from '../../service/erros.js';
 
 const URL_IMAGEM = /^\/imagens\/[0-9a-f-]{36}\.jpg$/;
 const EAN_COCA = '7894900701517';
@@ -56,7 +60,8 @@ describe('identificar o produto pela foto e completar o cadastro', () => {
     return body.id;
   }
 
-  beforeEach(async () => {
+  /** App com o cadastro de teste importado; os testes do Photoroom montam de novo, com o recorte falso. */
+  async function preparar(opcoes: OpcoesContextoDeTeste = {}) {
     ({
       app,
       banco,
@@ -65,7 +70,7 @@ describe('identificar o produto pela foto e completar o cadastro', () => {
       compositor,
       catalogoImagens: catalogo,
       armazenamentoImagens: imagensPublicas,
-    } = criarContextoDeTeste({ limiteDiarioIa: 3 }));
+    } = criarContextoDeTeste({ limiteDiarioIa: 3, ...opcoes }));
     token = await cadastrarEEntrar(app);
     const usuarioId = (banco.prepare('SELECT id FROM usuarios').get() as { id: number }).id;
     lojaId = servicos.lojas.criar({ nome: 'Minha loja', propria: true }).id;
@@ -97,6 +102,10 @@ describe('identificar o produto pela foto e completar o cadastro', () => {
     ids.cafe = idPeloNome('CAFE PILAO 500G');
     ids.coca = idPeloNome('REFRIG COCA COLA 2L');
     ids.cocaZero = idPeloNome('REFRIG COCA COLA ZERO 2L');
+  }
+
+  beforeEach(async () => {
+    await preparar();
   });
 
   it('exige login', async () => {
@@ -279,6 +288,61 @@ describe('identificar o produto pela foto e completar o cadastro', () => {
       expect(resposta.status).toBe(200);
       expect(resposta.body.imagem).toMatch(URL_IMAGEM);
       expect(compositor.chamadas[0]?.contorno).toBeNull();
+    });
+
+    describe('com o Photoroom (PHOTOROOM_API_KEY)', () => {
+      let recortador: RecortadorFundoFalso;
+
+      beforeEach(async () => {
+        recortador = new RecortadorFundoFalso();
+        await preparar({ recortador });
+        leitor.resposta = leitura({ contorno: CONTORNO });
+      });
+
+      it('recorta o fundo pelo Photoroom, sem usar o contorno da IA', async () => {
+        const { body } = await fotografar(`?produtoId=${ids.cafe}`);
+
+        const resposta = await prepararImagem(body.id);
+
+        expect(resposta.status).toBe(200);
+        expect(resposta.body.imagem).toMatch(URL_IMAGEM);
+        expect(recortador.chamadas).toEqual([{ conteudo: new Uint8Array(JPEG_DE_TESTE), tipo: 'image/jpeg' }]);
+        expect(compositor.recortes).toEqual([PNG_DE_TESTE]);
+        expect(compositor.chamadas).toHaveLength(0);
+      });
+
+      it('também recorta quando a IA está fora do ar', async () => {
+        leitor.resposta = 'indisponivel';
+        const { body } = await fotografar(`?produtoId=${ids.cafe}`);
+
+        expect((await prepararImagem(body.id)).status).toBe(200);
+        expect(compositor.recortes).toHaveLength(1);
+        expect(compositor.chamadas).toHaveLength(0);
+      });
+
+      it.each([
+        ['fora do ar ou sem créditos', new ErroIndisponivel('Os créditos do serviço de recorte de fundo acabaram')],
+        ['sem achar o produto na foto', new ErroValidacao('O serviço não conseguiu recortar o produto desta foto.')],
+      ])('se o Photoroom falhar (%s), a foto sai pelo contorno da IA', async (_motivo, erro) => {
+        recortador.resposta = erro;
+        const { body } = await fotografar(`?produtoId=${ids.cafe}`);
+
+        const resposta = await prepararImagem(body.id);
+
+        expect(resposta.status).toBe(200);
+        expect(resposta.body.imagem).toMatch(URL_IMAGEM);
+        expect(compositor.chamadas).toEqual([
+          { foto: { conteudo: new Uint8Array(JPEG_DE_TESTE), tipo: 'image/jpeg' }, contorno: CONTORNO },
+        ]);
+      });
+
+      it('recorte vazio (todo transparente) também cai no contorno da IA', async () => {
+        compositor.falhaRecorte = new ErroValidacao('Não foi possível achar o produto na foto.');
+        const { body } = await fotografar(`?produtoId=${ids.cafe}`);
+
+        expect((await prepararImagem(body.id)).status).toBe(200);
+        expect(compositor.chamadas[0]?.contorno).toEqual(CONTORNO);
+      });
     });
   });
 

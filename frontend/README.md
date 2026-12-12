@@ -120,14 +120,15 @@ A tela única do repositor: responder ao cliente quanto custa um produto na loja
 [Loja X · Trocar]
 [ Escanear ] [ Fotografar ]             (no notebook: campo em foco + Usar webcam + Fotografar produto)
 digitar nome, código da etiqueta ou EAN → lista com o preço da loja ao lado (GET /lojas/:id/precos)
-                                        → tocar num produto → preço da loja grande + outras lojas
+                                        → tocar num produto → foto grande + preço da loja + comparação entre lojas
 escanear, ou digitar o EAN e dar Enter  → direto no produto (GET /produtos/ean/:ean/precos)
                                         → não encontrado → "Fotografar a frente" (acha pelo nome) ou "Cadastrar produto"
 "Fotografar" (foto da frente)           → a IA lê a embalagem (POST /lojas/:id/identificacoes)
                                         → achou pelo EAN impresso ou pela etiqueta → direto no produto
                                         → achou pelo nome → "É este produto?" (até 5) / "Nenhum destes" (busca já preenchida)
 leitor ao vivo                          → "Sem código? Fotografar o produto"
-produto aberto                          → foto · PREÇO GRANDE · [Registrar preço] · [Completar cadastro] · outras lojas
+produto aberto                          → foto (toque amplia) · marca e nome · PREÇO · selo de idade · [Registrar preço]
+                                          · ficha do cadastro · [Completar cadastro] · comparação entre lojas
 ```
 
 - **Busca:**
@@ -136,20 +137,33 @@ produto aberto                          → foto · PREÇO GRANDE · [Registrar 
   - O resultado exato vem primeiro.
   - A busca espera 300 ms depois da digitação.
 - **Produto:**
-  - O preço da loja aparece grande (`CartaoPrecoLoja`), com os selos Promoção e Menor preço e a data da última coleta.
+  - **Layout:** no celular, uma coluna (foto, depois o painel). No notebook, duas: a foto fixa à esquerda e o painel à direita, numa página de até 960px.
+  - **Painel** (`CartaoPrecoLoja`), de cima para baixo:
+    - a marca e o nome;
+    - o preço da loja como etiqueta de gôndola: R$ pequeno e centavos no alto, e o leitor de tela lê o valor inteiro;
+    - o selo Promoção;
+    - o selo de idade da coleta, sempre com ícone e texto: verde até 7 dias, âmbar até 30 e vermelho depois, com "Confira na gôndola e registre o de hoje";
+    - o resumo da comparação: "Menor preço entre N lojas" ou "R$ X acima do menor preço (loja)";
+    - Registrar preço;
+    - no rodapé, a ficha do cadastro (EAN, código da loja, unidade, categoria).
   - Sem coleta na loja, mostra "Sem preço registrado nesta loja".
-  - As outras lojas vêm abaixo (`CartaoUltimoPreco`).
+  - **Comparação entre lojas** (`ComparativoLojas`, com os cálculos em `compararPrecos`, `utils/comparacao-precos.ts`), quando 2 ou mais lojas têm preço:
+    - uma faixa do menor ao maior preço, com um marcador por loja e esta loja em destaque. O marcador diz a loja, o preço e quando foi coletado (tooltip e leitor de tela);
+    - a lista em ordem de preço, que traz os mesmos valores sem depender da faixa: a diferença para esta loja e os selos "Menor preço" e "Promoção". A linha desta loja fica destacada.
+    - As cores da faixa foram validadas para contraste e daltonismo, nos temas claro e escuro.
 - **Registrar preço** (`FolhaAcao` + `FormularioPreco` + `useRegistrarPreco`):
   - O botão fica logo abaixo do preço e abre uma folha de baixo no celular (diálogo no notebook) com o preço e "Em promoção".
   - Vale para qualquer produto, com ou sem EAN: a coleta vai por `produtoId` (`POST /coletas`, sem `coletadoEm`; a data é do servidor).
-  - Ao salvar, o preço da loja, o selo de menor preço e o item da lista já mostram o valor novo, e aparece "Preço salvo".
+  - Ao salvar, o preço da loja, a comparação entre lojas e o item da lista já mostram o valor novo, e aparece "Preço salvo".
 - **Cadastrar produto** (`FolhaAcao` + `FormularioProduto` + `useCadastrarProduto`):
   - No código de barras não cadastrado, abre o formulário já com o código. Se outro repositor cadastrou antes (409), usa o produto que já existe.
   - Ao salvar, abre o produto e já pede o preço.
 - **Foto do produto** (`ImagemProduto` + `useImagemProduto`, só exibição):
   - Ao abrir o produto, o app pede a foto (`GET /produtos/:id/imagem`). Se ainda não houver, a API tenta o Open Food Facts nessa hora, com limite diário.
   - A foto própria vem do cadastro completado pela câmera (ver abaixo) e já está pronta para e-commerce.
-  - Na lista, cada produto com foto mostra a miniatura; sem foto, um ícone de embalagem.
+  - A foto fica grande, numa vitrine quadrada branca. Tocar nela amplia (tela cheia no celular).
+  - Sem foto, aparece "Sem foto" numa caixa mais baixa no celular. Se a foto estiver pendente no cadastro, "Adicionar foto" abre o assistente.
+  - Na lista, cada produto com foto mostra a miniatura inteira, sem cortar, em fundo branco; sem foto, um ícone de embalagem. O nome ocupa até duas linhas.
   - As imagens vêm de `/api/imagens/...`, sem token.
 - **Fotografar produto** (`BotaoFotografarProduto` + `useIdentificacao`, `ListaCandidatos`):
   - No celular fica ao lado de "Escanear"; no notebook, ao lado de "Usar webcam". O leitor ao vivo também oferece "Sem código? Fotografar o produto".
@@ -158,7 +172,7 @@ produto aberto                          → foto · PREÇO GRANDE · [Registrar 
   - Digitar uma busca substitui o resultado da foto.
 - **Completar o cadastro** (`BotaoCompletarCadastro` + `AssistenteCadastro` + `useCompletarCadastro`), com dupla confirmação, foto e código de barras, em 2 passos:
   - Ao abrir o produto, o app pede `GET /produtos/:id/cadastro`. Se faltar EAN, marca, categoria, subcategoria ou foto, aparece "Completar cadastro · Falta ..." **abaixo** do preço e de Registrar preço, sem tirar o destaque do preço.
-  - **Passo 1, foto:** o repositor fotografa a frente da embalagem, sobre uma superfície clara. Se o produto foi achado pela foto, ela é reaproveitada e a IA não é chamada de novo. O app mostra a foto de e-commerce (1200×1200, fundo branco, recortada pelo contorno que a IA marcou) e o repositor toca em "Sim, é este produto". **Se ele já tinha tocado no produto em "É este produto?", este passo é pulado.**
+  - **Passo 1, foto:** o repositor fotografa a frente da embalagem, sobre uma superfície clara. Se o produto foi achado pela foto, ela é reaproveitada e a IA não é chamada de novo. O app mostra a foto de e-commerce (1200×1200, fundo branco, recortada pelo Photoroom ou, se ele faltar ou falhar, pelo contorno que a IA marcou) e o repositor toca em "Sim, é este produto". **Se ele já tinha tocado no produto em "É este produto?", este passo é pulado.**
   - **Passo 2, código de barras e salvar:** o repositor escaneia com o mesmo leitor ao vivo, ou digita. Na mesma tela aparecem:
     - o EAN grande e as checagens da API: dígito verificador, ERP, outro produto e o número impresso na foto;
     - o que será preenchido, só nos campos vazios. A marca, a categoria, a subcategoria e a foto têm caixa para desmarcar.
@@ -166,6 +180,8 @@ produto aberto                          → foto · PREÇO GRANDE · [Registrar 
   - Depois de salvar, o assistente fecha, o produto aberto já mostra o EAN e a foto novos, e o aviso "Cadastro salvo" oferece **Desfazer**.
 - **Leitura:**
   - **Celular:** os botões "Escanear" e "Fotografar" ficam lado a lado no topo, e o campo não abre o teclado sozinho.
+    - Com um produto aberto, o campo de busca sai para a foto e o preço caberem na primeira tela. "Voltar" o traz de volta.
+    - "Digitar o código", no leitor, também volta para a busca.
   - **Notebook:** o campo abre em foco para o leitor USB. Depois do Enter ele é limpo para o próximo código.
 - **Respostas atrasadas:** `useConsultaPreco` as descarta, então ao bipar ou digitar em sequência só vale a última.
 

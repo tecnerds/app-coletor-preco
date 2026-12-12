@@ -2,6 +2,7 @@ import * as precos from '~/servicos/precos'
 import * as produtos from '~/servicos/produtos'
 import type { PrecoNaLoja, Produto, UltimoPreco } from '~/types/api'
 import type { ClienteApi } from '~/utils/cliente-api'
+import { compararPrecos } from '~/utils/comparacao-precos'
 import { eanValido } from '~/utils/ean'
 import { traduzirErroApi } from '~/utils/erros'
 
@@ -33,11 +34,8 @@ export function useConsultaPreco() {
 
   const precoDaLoja = computed(() => precosProduto.value.find((p) => p.lojaId === loja.value?.id) ?? null)
   const outrasLojas = computed(() => precosProduto.value.filter((p) => p.lojaId !== loja.value?.id))
-  /** Menor preço entre as lojas; null quando não há o que comparar. */
-  const menorPreco = computed(() => {
-    if (precosProduto.value.length < 2) return null
-    return precosProduto.value.reduce((menor, p) => (Number(p.preco) < Number(menor.preco) ? p : menor)).preco
-  })
+  /** O preço desta loja comparado com o das outras; null quando não há o que comparar. */
+  const comparacao = computed(() => compararPrecos(precosProduto.value, loja.value?.id ?? null))
 
   async function executarBusca(api: ClienteApi, lojaId: number, texto: string, numero: number) {
     try {
@@ -187,7 +185,7 @@ export function useConsultaPreco() {
     codigoLoja,
     precoDaLoja,
     outrasLojas,
-    menorPreco,
+    comparacao,
     carregandoPrecos,
     codigoNaoEncontrado,
     mensagemErro,

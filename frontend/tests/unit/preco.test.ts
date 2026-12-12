@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatarPreco, normalizarPreco } from '../../utils/preco'
+import { formatarPreco, normalizarPreco, partesDoPreco } from '../../utils/preco'
 
 describe('normalizarPreco', () => {
   it.each([
@@ -25,5 +25,16 @@ describe('formatarPreco', () => {
   it('formata em reais', () => {
     expect(formatarPreco('5.89').replace(/\s/g, ' ')).toBe('R$ 5,89')
     expect(formatarPreco('1234.50').replace(/\s/g, ' ')).toBe('R$ 1.234,50')
+  })
+})
+
+describe('partesDoPreco (etiqueta de gôndola: R$ pequeno, centavos no alto)', () => {
+  it.each([
+    ['15.99', { moeda: 'R$', inteiros: '15', centavos: '99' }],
+    ['1234.5', { moeda: 'R$', inteiros: '1.234', centavos: '50' }],
+    ['0.99', { moeda: 'R$', inteiros: '0', centavos: '99' }],
+    ['7', { moeda: 'R$', inteiros: '7', centavos: '00' }],
+  ])('%s', (preco, partes) => {
+    expect(partesDoPreco(preco)).toEqual(partes)
   })
 })

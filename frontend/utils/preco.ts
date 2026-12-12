@@ -30,3 +30,20 @@ const formatadorReal = new Intl.NumberFormat('pt-BR', { style: 'currency', curre
 export function formatarPreco(preco: string): string {
   return formatadorReal.format(Number(preco))
 }
+
+export interface PartesPreco {
+  moeda: string
+  inteiros: string
+  centavos: string
+}
+
+/** '1234.5' → { moeda: 'R$', inteiros: '1.234', centavos: '50' }: o preço da etiqueta de gôndola, em partes. */
+export function partesDoPreco(preco: string): PartesPreco {
+  const partes = formatadorReal.formatToParts(Number(preco))
+  const juntar = (...tipos: Intl.NumberFormatPartTypes[]) =>
+    partes
+      .filter((parte) => tipos.includes(parte.type))
+      .map((parte) => parte.value)
+      .join('')
+  return { moeda: juntar('currency'), inteiros: juntar('integer', 'group'), centavos: juntar('fraction') }
+}

@@ -37,8 +37,33 @@ describe('lerConfiguracao', () => {
       limiteDiarioIa: 300,
       pastaFotosIdentificacao: 'dados/fotos-identificacao',
     });
-    // Sem serviço de recorte pago: a foto de e-commerce sai da própria foto, tratada no servidor.
-    expect(configuracao).not.toHaveProperty('chavePhotoroom');
+  });
+
+  it('sem PHOTOROOM_API_KEY, a foto de e-commerce sai só pelo contorno da IA', () => {
+    expect(lerConfiguracao({ PORTA: '3000' }).chavePhotoroom).toBeNull();
+    expect(lerConfiguracao({ PORTA: '3000', PHOTOROOM_API_KEY: '  ' }).chavePhotoroom).toBeNull();
+  });
+
+  it('lê a chave do Photoroom e avisa no log quando é sandbox (foto com marca-d’água)', () => {
+    const avisos: string[] = [];
+    const espiao = vi.spyOn(console, 'warn').mockImplementation((linha: string) => {
+      avisos.push(linha);
+    });
+    try {
+      expect(lerConfiguracao({ PORTA: '3000', SEGREDO_JWT: 'x', PHOTOROOM_API_KEY: 'chave-paga' }).chavePhotoroom).toBe(
+        'chave-paga',
+      );
+      expect(avisos).toEqual([]);
+
+      const sandbox = lerConfiguracao({ PORTA: '3000', SEGREDO_JWT: 'x', PHOTOROOM_API_KEY: ' sandbox_abc ' });
+
+      expect(sandbox.chavePhotoroom).toBe('sandbox_abc');
+      expect(avisos).toHaveLength(1);
+      expect(JSON.parse(avisos[0] ?? '{}')).toMatchObject({ level: 'warn', event: 'config.photoroom_sandbox' });
+      expect(avisos[0]).not.toContain('sandbox_abc');
+    } finally {
+      espiao.mockRestore();
+    }
   });
 
   it('lê do ambiente o modelo, o limite da IA e a pasta das fotos', () => {

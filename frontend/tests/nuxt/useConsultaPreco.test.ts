@@ -138,7 +138,12 @@ describe('useConsultaPreco', () => {
       expect(c.produto.value).toEqual(leite)
       expect(c.precoDaLoja.value).toEqual(precosLeite[1])
       expect(c.outrasLojas.value.map((p) => p.lojaNome)).toEqual(['Atacadão', 'Carrefour'])
-      expect(c.menorPreco.value).toBe('4.49')
+      expect(c.comparacao.value?.itens.map((item) => item.preco.lojaNome)).toEqual([
+        'Atacadão',
+        LOJA.nome,
+        'Carrefour',
+      ])
+      expect(c.comparacao.value?.resumo).toEqual({ situacao: 'acima', diferenca: '0.50', lojaMenor: 'Atacadão' })
     })
 
     it('sem coleta nesta loja, precoDaLoja fica null', async () => {
@@ -149,11 +154,11 @@ describe('useConsultaPreco', () => {
       expect(c.outrasLojas.value).toHaveLength(1)
     })
 
-    it('menorPreco só existe quando há mais de um preço para comparar', async () => {
+    it('a comparação entre lojas só existe quando há mais de um preço', async () => {
       vi.mocked(produtos.consultarPrecoPorEan).mockResolvedValue({ produto: leite, precos: [precosLeite[1]!] })
       const c = useConsultaPreco()
       await c.consultarCodigo(EAN)
-      expect(c.menorPreco.value).toBeNull()
+      expect(c.comparacao.value).toBeNull()
     })
 
     it('código inválido avisa e não chama a API', async () => {
@@ -295,7 +300,7 @@ describe('useConsultaPreco', () => {
   describe('registrarPrecoDaLoja (depois de Registrar preço)', () => {
     const novo: UltimoPreco = { ...preco(LOJA.id, LOJA.nome, '3.99'), emPromocao: true, coletadoEm: '2026-12-11T15:00:00.000Z' }
 
-    it('troca o preço desta loja no produto aberto e recalcula o menor preço', async () => {
+    it('troca o preço desta loja no produto aberto e refaz a comparação', async () => {
       const c = useConsultaPreco()
       await c.consultarCodigo(EAN)
 
@@ -303,7 +308,7 @@ describe('useConsultaPreco', () => {
 
       expect(c.precoDaLoja.value).toEqual(novo)
       expect(c.outrasLojas.value.map((p) => p.lojaNome)).toEqual(['Atacadão', 'Carrefour'])
-      expect(c.menorPreco.value).toBe('3.99')
+      expect(c.comparacao.value?.resumo).toEqual({ situacao: 'menor', lojas: 3, empate: false })
     })
 
     it('produto sem preço nesta loja passa a ter', async () => {

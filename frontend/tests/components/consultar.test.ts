@@ -4,7 +4,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import ConsultarPagina from '~/pages/consultar.vue'
 import CartaoPrecoLoja from '~/components/CartaoPrecoLoja.vue'
-import CartaoUltimoPreco from '~/components/CartaoUltimoPreco.vue'
+import ComparativoLojas from '~/components/ComparativoLojas.vue'
 import AssistenteCadastro from '~/components/AssistenteCadastro.vue'
 import BotaoFotografarProduto from '~/components/BotaoFotografarProduto.vue'
 import BotaoCompletarCadastro from '~/components/BotaoCompletarCadastro.vue'
@@ -126,6 +126,8 @@ const botaoComLink = (w: Wrapper, destino: string) =>
   w.findAllComponents({ name: 'VBtn' }).find((b) => b.props('to') === destino)
 // O primeiro input de texto (o botão de foto tem um input de arquivo escondido).
 const campoBusca = (w: Wrapper) => w.find('input:not([type="file"])')
+const campoDeBusca = (w: Wrapper) =>
+  w.findAllComponents({ name: 'VTextField' }).find((c) => c.props('label') === 'Nome, código ou código de barras')
 const itemDaLista = (w: Wrapper, nome: string) => w.findAll('.v-list-item').find((item) => item.text().includes(nome))
 const folha = (w: Wrapper, titulo: string) => w.findAllComponents(FolhaAcao).find((f) => f.props('titulo') === titulo)!
 const botaoNaTela = (rotulo: string) =>
@@ -236,10 +238,13 @@ describe('página /consultar (Preço)', () => {
       const cartao = wrapper.findComponent(CartaoPrecoLoja)
       expect(cartao.props('preco')).toMatchObject({ lojaId: LOJA.id, preco: '11.99' })
       expect(cartao.props('codigo')).toBe('002482')
-      expect(cartao.props('menorPreco')).toBe(false)
-      const outras = wrapper.findAllComponents(CartaoUltimoPreco)
-      expect(outras.map((c) => c.props('ultimoPreco').lojaNome)).toEqual(['Atacadão', 'Carrefour'])
-      expect(outras.map((c) => c.props('destaque'))).toEqual([true, false])
+      expect(cartao.props('resumo')).toEqual({ situacao: 'acima', diferenca: '1.00', lojaMenor: 'Atacadão' })
+      const comparativo = wrapper.findComponent(ComparativoLojas)
+      expect(comparativo.props('comparacao').itens.map((item: { preco: UltimoPreco }) => item.preco.lojaNome)).toEqual([
+        'Atacadão',
+        LOJA.nome,
+        'Carrefour',
+      ])
       expect(itemDaLista(wrapper, 'CAFE PIMPINELA 250G GOLDEN')).toBeUndefined()
     })
 
@@ -250,7 +255,7 @@ describe('página /consultar (Preço)', () => {
       await itemDaLista(wrapper, 'CAFE PIMPINELA 250G GOLDEN')!.trigger('click')
       await flushPromises()
       expect(texto(wrapper)).toContain('Sem preço registrado nesta loja')
-      expect(wrapper.findAllComponents(CartaoUltimoPreco)).toHaveLength(0)
+      expect(wrapper.findComponent(ComparativoLojas).exists()).toBe(false)
     })
 
     it('Voltar retorna à lista com a mesma busca', async () => {
@@ -272,6 +277,8 @@ describe('página /consultar (Preço)', () => {
 
       expect(produtos.consultarPrecoPorEan).toHaveBeenCalledWith(expect.anything(), EAN)
       expect(wrapper.findComponent(CartaoPrecoLoja).props('preco')).toMatchObject({ preco: '11.99' })
+      // No notebook a busca fica na tela com o produto aberto: o leitor USB digita o próximo código nela.
+      expect(campoDeBusca(wrapper)).toBeDefined()
       expect((campoBusca(wrapper).element as HTMLInputElement).value).toBe('')
     })
 
@@ -294,7 +301,7 @@ describe('página /consultar (Preço)', () => {
       })
       expect(folha(wrapper, 'Registrar preço').props('modelValue')).toBe(false)
       expect(wrapper.findComponent(CartaoPrecoLoja).props('preco')).toMatchObject({ preco: '10.50', emPromocao: true })
-      expect(wrapper.findComponent(CartaoPrecoLoja).props('menorPreco')).toBe(true)
+      expect(wrapper.findComponent(CartaoPrecoLoja).props('resumo')).toEqual({ situacao: 'menor', lojas: 3, empate: false })
       expect(document.body.textContent).toContain('Preço salvo')
     })
 
@@ -433,6 +440,32 @@ describe('página /consultar (Preço)', () => {
       expect(wrapper.findComponent(LeitorCodigoBarras).exists()).toBe(false)
       await vi.waitFor(() => expect(document.activeElement).toBe(campoBusca(wrapper).element))
     })
+
+    it('com o produto aberto, a busca sai para o preço caber na tela; Escanear fica e Voltar traz a busca', async () => {
+      const wrapper = await montar(true)
+      await enviarCodigo(wrapper, EAN)
+
+      expect(wrapper.findComponent(CartaoPrecoLoja).exists()).toBe(true)
+      expect(campoDeBusca(wrapper)).toBeUndefined()
+      expect(botao(wrapper, 'Escanear')).toBeDefined()
+
+      await botao(wrapper, 'Voltar')!.trigger('click')
+      await flushPromises()
+      expect(campoDeBusca(wrapper)).toBeDefined()
+    })
+
+    it('com o produto aberto, "Digitar o código" no leitor volta para a busca e a foca', async () => {
+      const wrapper = await montar(true)
+      await enviarCodigo(wrapper, EAN)
+      await botao(wrapper, 'Escanear')!.trigger('click')
+      await flushPromises()
+
+      wrapper.findComponent(LeitorCodigoBarras).vm.$emit('usar-manual')
+      await flushPromises()
+
+      expect(wrapper.findComponent(CartaoPrecoLoja).exists()).toBe(false)
+      await vi.waitFor(() => expect(document.activeElement).toBe(campoBusca(wrapper).element))
+    })
   })
 
   describe('identificar pela foto e completar o cadastro', () => {
@@ -540,6 +573,40 @@ describe('página /consultar (Preço)', () => {
       // A foto tirada no assistente vai com o produto, para a IA conferir.
       expect(identificacoes.identificarPorFoto).toHaveBeenCalledWith(expect.anything(), LOJA.id, fotoReduzida, cafe.id)
       expect(wrapper.findComponent(AssistenteCadastro).props('imagemPrevia')).toBe('/imagens/cafe-ecommerce.jpg')
+    })
+
+    it('o painel mostra a categoria do cadastro; a foto fica grande e, se faltar, Adicionar foto abre o assistente', async () => {
+      vi.mocked(identificacoes.obterSituacaoCadastro).mockResolvedValue({
+        produto: cadastroCafe,
+        imagemEcommerce: null,
+        pendencias: ['ean', 'imagem'],
+      })
+      const wrapper = await montar(false)
+      await digitar(wrapper, 'cafe')
+      await itemDaLista(wrapper, 'CAFE PIMPINELA 250G GOLDEN')!.trigger('click')
+      await flushPromises()
+
+      expect(wrapper.findComponent(CartaoPrecoLoja).props()).toMatchObject({ categoria: 'MERCEARIA', subcategoria: 'CAFE' })
+      const foto = wrapper.findComponent(ImagemProduto)
+      expect(foto.props()).toMatchObject({ nome: cafe.nome, podeAdicionar: true })
+      foto.vm.$emit('adicionar')
+      await flushPromises()
+
+      expect(wrapper.findComponent(AssistenteCadastro).props()).toMatchObject({ passo: 'foto', nomeProduto: cafe.nome })
+    })
+
+    it('com a foto já no cadastro, não oferece Adicionar foto', async () => {
+      vi.mocked(identificacoes.obterSituacaoCadastro).mockResolvedValue({
+        produto: cadastroCafe,
+        imagemEcommerce: '/imagens/cafe.jpg',
+        pendencias: ['ean'],
+      })
+      const wrapper = await montar(false)
+      await digitar(wrapper, 'cafe')
+      await itemDaLista(wrapper, 'CAFE PIMPINELA 250G GOLDEN')!.trigger('click')
+      await flushPromises()
+
+      expect(wrapper.findComponent(ImagemProduto).props('podeAdicionar')).toBe(false)
     })
 
     it('produto achado pela foto sem escolha: o assistente reaproveita a foto e pede para confirmar', async () => {

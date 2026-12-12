@@ -21,7 +21,7 @@ export function identificarPorFoto(api: ClienteApi, lojaId: number, foto: Blob, 
   })
 }
 
-/** Monta a foto para e-commerce (1200x1200, fundo branco) com o contorno do produto que a IA marcou. */
+/** Monta a foto para e-commerce (1200x1200, fundo branco): recorte do Photoroom ou, se ele faltar ou falhar, o contorno que a IA marcou. */
 export function prepararImagemEcommerce(api: ClienteApi, identificacaoId: number) {
   return api<{ imagem: string }>(`/identificacoes/${identificacaoId}/imagem`, { method: 'POST' })
 }

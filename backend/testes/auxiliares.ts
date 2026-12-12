@@ -7,6 +7,7 @@ import type {
   CompositorEcommercePorta,
   ContextoLeitura,
   LeitorEmbalagemPorta,
+  RecortadorFundoPorta,
 } from '../service/portas/identificacao.js';
 import type {
   ArmazenamentoImagensPorta,
@@ -74,13 +75,34 @@ export class LeitorEmbalagemFalso implements LeitorEmbalagemPorta {
   }
 }
 
-/** Compositor falso: anota a foto e o contorno de cada chamada e devolve um JPEG fixo. */
+/** Compositor falso: anota cada foto com contorno e cada recorte recebidos e devolve um JPEG fixo. */
 export class CompositorEcommerceFalso implements CompositorEcommercePorta {
   readonly chamadas: { foto: ArquivoImagem; contorno: Ponto[] | null }[] = [];
+  readonly recortes: Uint8Array[] = [];
+  /** Erro ao montar a partir do recorte (ex.: recorte todo transparente). */
+  falhaRecorte: Error | null = null;
 
   async compor(foto: ArquivoImagem, contorno: Ponto[] | null): Promise<Uint8Array> {
     this.chamadas.push({ foto, contorno });
     return JPEG_DE_TESTE;
+  }
+
+  async comporRecorte(png: Uint8Array): Promise<Uint8Array> {
+    this.recortes.push(png);
+    if (this.falhaRecorte) throw this.falhaRecorte;
+    return JPEG_DE_TESTE;
+  }
+}
+
+/** Photoroom falso: devolve um PNG fixo (ou falha com o erro configurado) e anota cada foto enviada. */
+export class RecortadorFundoFalso implements RecortadorFundoPorta {
+  readonly chamadas: ArquivoImagem[] = [];
+  resposta: Uint8Array | Error = PNG_DE_TESTE;
+
+  async recortar(foto: ArquivoImagem): Promise<Uint8Array> {
+    this.chamadas.push(foto);
+    if (this.resposta instanceof Error) throw this.resposta;
+    return this.resposta;
   }
 }
 
@@ -88,6 +110,8 @@ export interface OpcoesContextoDeTeste {
   agora?: () => Date;
   limiteDiarioImagens?: number;
   limiteDiarioIa?: number;
+  /** Recorte de fundo (Photoroom); sem ele, como sem PHOTOROOM_API_KEY, a foto sai pelo contorno da IA. */
+  recortador?: RecortadorFundoPorta | null;
 }
 
 /** Monta app, banco e serviços reais sobre um banco SQLite em memória, sem acesso à internet nem ao disco. */
@@ -119,6 +143,7 @@ export function criarContextoDeTeste(opcoes: OpcoesContextoDeTeste = {}): {
     {
       leitor,
       compositor,
+      recortador: opcoes.recortador ?? null,
       fotos: fotosIdentificacao,
       limiteDiarioIa: opcoes.limiteDiarioIa ?? 300,
     },

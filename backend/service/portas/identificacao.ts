@@ -14,9 +14,18 @@ export interface LeitorEmbalagemPorta {
 }
 
 /**
- * Monta a foto de e-commerce a partir da foto do celular: o que fica fora do contorno vira branco e o
- * produto vai para o centro de um JPEG quadrado. Sem contorno, usa a foto inteira.
+ * Remove o fundo da foto (Photoroom) e devolve o PNG transparente, já cortado na borda do produto.
+ * Falha com ErroIndisponivel quando o serviço não responde ou recusa (chave, créditos) e com
+ * ErroValidacao quando não acha o produto na foto.
  */
+export interface RecortadorFundoPorta {
+  recortar(foto: ArquivoImagem): Promise<Uint8Array>;
+}
+
+/** Monta a foto de e-commerce: o produto no centro de um JPEG quadrado de fundo branco. */
 export interface CompositorEcommercePorta {
+  /** A partir da foto do celular: o que fica fora do contorno vira branco. Sem contorno, usa a foto inteira. */
   compor(foto: ArquivoImagem, contorno: Ponto[] | null): Promise<Uint8Array>;
+  /** A partir do PNG transparente do recorte de fundo. Falha com ErroValidacao se o recorte estiver vazio. */
+  comporRecorte(png: Uint8Array): Promise<Uint8Array>;
 }

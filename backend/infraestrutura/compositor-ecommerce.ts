@@ -24,10 +24,10 @@ interface Regiao {
 }
 
 /**
- * Foto de e-commerce a partir da foto do celular, sem serviço externo: o contorno que a IA marcou vira
- * máscara (o que fica fora dele fica branco), o produto é recortado, ganha nitidez leve e vai para o
- * centro de um quadrado branco de 1200x1200, em JPEG sRGB sem metadados.
- * Sem contorno, a foto inteira é encaixada no quadrado.
+ * Foto de e-commerce: o produto no centro de um quadrado branco de 1200x1200, em JPEG sRGB sem metadados.
+ * - compor: a partir da foto do celular, sem serviço externo. O contorno que a IA marcou vira máscara (o que
+ *   fica fora dele fica branco) e o produto é recortado, com nitidez leve. Sem contorno, vai a foto inteira.
+ * - comporRecorte: a partir do PNG transparente do recorte de fundo (Photoroom).
  */
 export class CompositorEcommerceSharp implements CompositorEcommercePorta {
   async compor(foto: ArquivoImagem, contorno: Ponto[] | null): Promise<Uint8Array> {
@@ -37,14 +37,33 @@ export class CompositorEcommerceSharp implements CompositorEcommercePorta {
     } catch {
       throw new ErroValidacao('Não foi possível ler a foto. Fotografe de novo.');
     }
-
-    const jpeg = await sharp({ create: { width: LADO, height: LADO, channels: 3, background: '#ffffff' } })
-      .composite([{ input: produto, gravity: 'center' }])
-      .toColourspace('srgb')
-      .jpeg({ quality: 85, mozjpeg: true })
-      .toBuffer();
-    return new Uint8Array(jpeg);
+    return centralizarNoQuadrado(produto);
   }
+
+  async comporRecorte(png: Uint8Array): Promise<Uint8Array> {
+    let produto: Buffer;
+    try {
+      // Canal alfa todo zerado: o recorte não achou produto nenhum.
+      const alfa = (await sharp(png).stats()).channels[3];
+      if (alfa && alfa.max === 0) throw new Error('recorte vazio');
+      const tamanho = Math.round(LADO * OCUPACAO);
+      produto = await sharp(png).trim().resize(tamanho, tamanho, { fit: 'inside' }).png().toBuffer();
+    } catch {
+      // Recorte vazio (todo transparente) ou arquivo que não é imagem.
+      throw new ErroValidacao('Não foi possível achar o produto na foto. Fotografe de novo, mais de perto.');
+    }
+    return centralizarNoQuadrado(produto);
+  }
+}
+
+/** O produto (já do tamanho que ocupa) no centro do quadrado branco, em JPEG sRGB sem metadados. */
+async function centralizarNoQuadrado(produto: Buffer): Promise<Uint8Array> {
+  const jpeg = await sharp({ create: { width: LADO, height: LADO, channels: 3, background: '#ffffff' } })
+    .composite([{ input: produto, gravity: 'center' }])
+    .toColourspace('srgb')
+    .jpeg({ quality: 85, mozjpeg: true })
+    .toBuffer();
+  return new Uint8Array(jpeg);
 }
 
 /** O produto sobre branco, recortado e já do tamanho que ocupa no quadrado (PNG). */

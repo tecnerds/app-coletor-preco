@@ -31,16 +31,20 @@ Na primeira execução, o banco é criado em `dados/coletor.db`. Ao abrir o banc
 | `MODELO_IA`       | não               | `claude-opus-5-5`             | Modelo do Claude que lê a foto    |
 | `IA_LIMITE_DIARIO` | não              | `300`                         | Identificações pela IA a cada 24 h (`0` desliga a IA) |
 | `PASTA_FOTOS_IDENTIFICACAO` | não     | `dados/fotos-identificacao`   | Fotos originais tiradas pelo app (privadas, não são servidas) |
+| `PHOTOROOM_API_KEY` | não             | —                             | Chave do Photoroom, que tira o fundo da foto de e-commerce (sem ela, vale o contorno da IA) |
 
 O `.env` é opcional: sem ele, a API usa as variáveis do ambiente.
 
-### Credencial da IA
+### Credenciais da IA e do recorte de fundo
 
 - **IA (Claude):** no seu computador, o jeito mais simples é entrar com `ant auth login` (abre o navegador; usa uma conta do Claude Console, que é separada do Claude.ai), sem criar chave. Em servidor, ou se preferir, crie uma chave no Console e coloque em `ANTHROPIC_API_KEY`.
   - Se o Claude Code avisar que o `/login` dele está expirando ou expirou, rode `/login` antes. Senão ele pode passar a usar esse login do Console sem perguntar, e o uso vai para a conta do Console.
+- **Recorte de fundo (Photoroom):** coloque a chave em `PHOTOROOM_API_KEY`.
+  - Uma chave que começa com `sandbox_` é gratuita, mas põe a marca-d'água "Photoroom" em toda foto. Ao subir, a API avisa no log (`config.photoroom_sandbox`). Para tirar a marca, troque por uma chave de produção; o código não muda.
+  - Quando o Photoroom falha (fora do ar, chave recusada, créditos esgotados ou produto não achado), a foto sai pelo contorno da IA, e o log `recorte.photoroom_falhou` diz o motivo.
 - **Sem a IA, o app continua funcionando:**
   - a identificação fica só pelo código de barras e pela busca;
-  - a foto de e-commerce usa a foto inteira, centralizada no quadrado branco, sem tirar o fundo.
+  - a foto de e-commerce sai pelo Photoroom, se houver chave; senão, usa a foto inteira, centralizada no quadrado branco, sem tirar o fundo.
 
 ## Scripts
 
@@ -128,7 +132,7 @@ A documentação interativa fica em `/docs` (Swagger) e o JSON em `/openapi.json
 | GET    | `/produtos/:id/imagem`                       | Foto do produto; se não houver, busca no Open Food Facts (ver abaixo) |
 | GET    | `/produtos/:id/cadastro`                     | Categoria, subcategoria, código do ERP e o que falta no cadastro |
 | POST   | `/lojas/:id/identificacoes?produtoId=`       | Foto da frente da embalagem (corpo = JPEG, PNG ou WebP, até 4 MB): acha o produto |
-| POST   | `/identificacoes/:id/imagem`                 | Prepara a foto de e-commerce (contorno da IA + 1200×1200, fundo branco) |
+| POST   | `/identificacoes/:id/imagem`                 | Prepara a foto de e-commerce (Photoroom ou contorno da IA + 1200×1200, fundo branco) |
 | POST   | `/identificacoes/:id/previa`                 | Confere o EAN lido e mostra o que será preenchido |
 | POST   | `/identificacoes/:id/confirmar`              | Grava o cadastro (só campos vazios)     |
 | POST   | `/identificacoes/:id/desfazer`               | Desfaz o que a confirmação gravou       |
@@ -170,12 +174,14 @@ A documentação interativa fica em `/docs` (Swagger) e o JSON em `/openapi.json
 - Sem IA (sem credencial, fora do ar ou com `IA_LIMITE_DIARIO` atingido), a resposta traz um `aviso`. Nesse caso o repositor procura pelo código de barras ou pelo nome.
 
 **Completar o cadastro** (dupla confirmação do repositor):
-1. **Foto:** `POST /identificacoes/:id/imagem` prepara a foto de e-commerce no próprio servidor (sharp), a partir da foto do celular:
-   - o contorno que a IA marcou vira uma máscara, um pouco expandida e com a borda suavizada, para não cortar o produto;
-   - o que fica fora do contorno vira branco, e a foto é recortada em volta do produto;
-   - só uma nitidez leve: contraste e cor não são mexidos, para a cor da marca não mudar;
-   - a imagem é centralizada num quadrado branco de 1200×1200 (o produto ocupa 85%) e sai em JPEG sRGB, sem metadados;
-   - sem contorno (IA desligada ou contorno inválido, como menos de 3 pontos ou área muito pequena), vai a foto inteira.
+1. **Foto:** `POST /identificacoes/:id/imagem` prepara a foto de e-commerce a partir da foto do celular, uma vez só por identificação:
+   - **com `PHOTOROOM_API_KEY`**, o Photoroom tira o fundo, com a borda exata do produto;
+   - **se o Photoroom faltar ou falhar**, o próprio servidor (sharp) usa o contorno que a IA já marcou na identificação, sem nova chamada:
+     - o contorno vira uma máscara, um pouco expandida e com a borda suavizada, para não cortar o produto;
+     - o que fica fora do contorno vira branco, e a foto é recortada em volta do produto;
+     - só uma nitidez leve: contraste e cor não são mexidos, para a cor da marca não mudar;
+     - sem contorno (IA desligada ou contorno inválido, como menos de 3 pontos ou área muito pequena), vai a foto inteira;
+   - nos dois casos, o produto é centralizado num quadrado branco de 1200×1200 (ocupando 85%) e sai em JPEG sRGB, sem metadados.
    O contorno é **experimental**: a borda pode sair aproximada, em geral a 1–3% do tamanho da foto. A IA é orientada a, na dúvida, marcar um pouco para fora: sobra um fio de fundo junto da borda em vez de cortar o produto. Por isso o app pede a foto sobre uma superfície clara, e o repositor pode desmarcar a foto ao salvar. O repositor confirma que é o produto.
 2. **Código de barras:** o EAN lido pelo leitor vai para `POST /identificacoes/:id/previa`, que confere:
    - o dígito verificador;
@@ -195,6 +201,7 @@ A documentação interativa fica em `/docs` (Swagger) e o JSON em `/openapi.json
 **Fotos e custo:**
 - A foto original fica em `PASTA_FOTOS_IDENTIFICACAO` e não é servida; só a de e-commerce vai para `/imagens`.
 - Cada identificação faz uma chamada à IA, com saída estruturada, esforço `medium`, prompt de sistema em cache e fallback do servidor em caso de recusa.
-- A foto de e-commerce custa pouco: o contorno vem na mesma chamada da identificação (umas centenas de tokens de saída, menos de 1 centavo de dólar por foto), e o tratamento da imagem é local.
+- O contorno da IA custa pouco: vem na mesma chamada da identificação (umas centenas de tokens de saída, menos de 1 centavo de dólar por foto), e o tratamento da imagem é local.
+- O Photoroom cobra à parte por foto recortada no plano pago (a chave sandbox é grátis, com marca-d'água). Como a foto original fica guardada, dá para refazer depois as fotos de e-commerce com outra chave.
 - O prompt de sistema tem cerca de 25 mil tokens, por causa da lista de categorias do ERP. Ele fica em cache por 5 minutos: a primeira foto depois de 5 minutos sem uso grava o cache (cerca de US$ 0,15 com o Opus 5.5); as seguintes, dentro dos 5 minutos, custam cerca de US$ 0,02 cada. O log `ia.leitura` mostra os tokens de cada chamada.
 - As tabelas `identificacoes` e `alteracoes_produto` vêm da migração `004-cadastro-ia.sql`.
