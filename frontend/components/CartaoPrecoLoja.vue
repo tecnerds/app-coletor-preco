@@ -1,19 +1,23 @@
 <script setup lang="ts">
 import {
   mdiAlertCircleOutline,
+  mdiAlertOutline,
   mdiArrowUpThin,
   mdiBarcode,
   mdiCheckCircleOutline,
   mdiClockOutline,
+  mdiInformationOutline,
   mdiPound,
   mdiShapeOutline,
   mdiTagOutline,
   mdiTrophyOutline,
 } from '@mdi/js'
 import type { Produto, UltimoPreco } from '~/types/api'
+import type { CaixaProduto } from '~/types/caixa'
 import type { ResumoComparacao } from '~/utils/comparacao-precos'
 import { formatarDataRelativa, formatarIdade, idadeDoPreco } from '~/utils/datas'
 import { formatarPreco, partesDoPreco } from '~/utils/preco'
+import { formatarQuantidade } from '~/utils/quantidade'
 
 /** Painel do produto: marca, nome, o preço desta loja como etiqueta de gôndola e, no rodapé, os dados do cadastro. */
 const props = defineProps<{
@@ -26,6 +30,9 @@ const props = defineProps<{
   subcategoria?: string | null
   /** Esta loja comparada com as outras; null quando não há o que comparar. */
   resumo?: ResumoComparacao | null
+  /** O que o caixa vendeu (NFC-e); só vale na loja própria. */
+  caixa?: CaixaProduto | null
+  lojaPropria?: boolean
 }>()
 
 // Status com cor, ícone e texto, nunca só cor.
@@ -54,6 +61,28 @@ const textoIdade = computed(() => {
   // Passadas 48 h, a data ajuda a conferir com a etiqueta da gôndola.
   const data = /^\d/.test(quando) ? ` · ${quando}` : ''
   return `Atualizado ${formatarIdade(props.preco.coletadoEm)}${data}`
+})
+
+const caixaVisivel = computed(() => (props.lojaPropria && props.caixa ? props.caixa : null))
+const linhaCaixa = computed(() => {
+  const c = caixaVisivel.value
+  if (!c?.ultimaVenda) return null
+  return {
+    preco: formatarPreco(c.ultimaVenda.preco),
+    idade: formatarIdade(c.ultimaVenda.vendidoEm),
+    vendidos: formatarQuantidade(c.vendidos7Dias, c.unidade),
+    emPromocao: c.ultimaVenda.emPromocao,
+  }
+})
+const divergenciaCaixa = computed(() => {
+  const c = caixaVisivel.value
+  if (!c?.divergencia || !c.ultimaVenda || !c.gondola) return null
+  return {
+    tipo: c.divergencia,
+    caixa: formatarPreco(c.ultimaVenda.preco),
+    gondola: formatarPreco(c.gondola.preco),
+    coletado: formatarIdade(c.gondola.coletadoEm),
+  }
 })
 </script>
 
@@ -99,6 +128,34 @@ const textoIdade = computed(() => {
           Menor preço registrado: {{ formatarPreco(resumo.menorPreco) }} ({{ resumo.lojaMenor }})
         </p>
       </div>
+
+      <p v-if="linhaCaixa" data-testid="no-caixa" class="text-body-2 mt-4 mb-0">
+        <strong>No caixa:</strong> {{ linhaCaixa.preco }} · {{ linhaCaixa.idade }} · {{ linhaCaixa.vendidos }} vendidos em 7 dias
+        <v-chip v-if="linhaCaixa.emPromocao" color="primary" variant="tonal" size="x-small" label :prepend-icon="mdiTagOutline" class="ml-1">
+          promoção
+        </v-chip>
+      </p>
+      <v-alert
+        v-if="divergenciaCaixa?.tipo === 'caixa_acima'"
+        type="warning"
+        variant="tonal"
+        :icon="mdiAlertOutline"
+        title="Caixa diferente da gôndola"
+        class="mt-3"
+      >
+        O caixa cobrou {{ divergenciaCaixa.caixa }}; na gôndola está {{ divergenciaCaixa.gondola }} (coletado {{ divergenciaCaixa.coletado }}).
+        Pela Lei 10.962/2004 (art. 5º), havendo divergência o cliente paga o menor preço.
+      </v-alert>
+      <v-alert
+        v-else-if="divergenciaCaixa?.tipo === 'caixa_abaixo'"
+        type="info"
+        variant="tonal"
+        :icon="mdiInformationOutline"
+        class="mt-3"
+      >
+        Caixa abaixo da gôndola: {{ divergenciaCaixa.caixa }} no caixa, {{ divergenciaCaixa.gondola }} na gôndola (coletado {{ divergenciaCaixa.coletado }}).
+        Confira a etiqueta.
+      </v-alert>
 
       <div v-if="$slots.acoes" class="mt-5">
         <slot name="acoes" />

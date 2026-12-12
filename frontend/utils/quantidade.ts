@@ -24,3 +24,8 @@ export function formatarQuantidade(quantidade: string, unidade: string | null): 
   const texto = formatador.format(Number(quantidade))
   return unidade ? `${texto} ${unidade.toLowerCase()}` : texto
 }
+
+/** 1011 → '1.011'. */
+export function formatarInteiro(valor: number): string {
+  return new Intl.NumberFormat('pt-BR').format(valor)
+}

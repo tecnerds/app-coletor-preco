@@ -22,7 +22,7 @@ definePageMeta({ middleware: 'loja-selecionada' })
 const { mobile } = useDisplay()
 const route = useRoute()
 const router = useRouter()
-const { loja } = useLojaAtual()
+const { loja, ehPropria } = useLojaAtual()
 const {
   etapa,
   resultados,
@@ -43,6 +43,7 @@ const {
   registrarPrecoDaLoja,
   voltar,
 } = useConsultaPreco()
+const { caixa, recarregar: recarregarCaixa } = useCaixaProduto(computed(() => produto.value?.id))
 const { imagem, carregando: carregandoImagem, carregar: carregarImagem, limpar: limparImagem } = useImagemProduto()
 const {
   identificando,
@@ -214,7 +215,10 @@ async function aoSalvarPreco(dados: DadosPreco) {
   if (id === undefined) return
   const novo = await salvarPreco(id, dados)
   if (!novo) return
-  if (produto.value?.id === id) registrarPrecoDaLoja(novo)
+  if (produto.value?.id === id) {
+    registrarPrecoDaLoja(novo)
+    void recarregarCaixa()
+  }
   mostrarAviso({ texto: 'Preço salvo', cor: 'success' })
 }
 
@@ -413,6 +417,8 @@ async function aoUsarManual() {
             :categoria="cadastroAberto?.produto.categoria"
             :subcategoria="cadastroAberto?.produto.subcategoria"
             :resumo="comparacao?.resumo ?? null"
+            :caixa="caixa"
+            :loja-propria="ehPropria"
           >
             <template #acoes>
               <v-btn color="primary" size="x-large" block @click="abrirRegistroPreco">Registrar preço</v-btn>

@@ -46,3 +46,9 @@ export function idadeDoPreco(iso: string, agora: Date = new Date()): IdadePreco 
   if (dias <= 30) return 'atencao'
   return 'antigo'
 }
+
+/** '2026-09-19' → '19/09/2026' (sem passar por Date, para não sofrer com fuso). */
+export function formatarDiaIso(dia: string): string {
+  const [ano, mes, d] = dia.split('-')
+  return `${d}/${mes}/${ano}`
+}

@@ -34,6 +34,7 @@ Frontend Nuxt 4 + Vuetify 3 do Coletor de Preço, para o Safari do iPhone 17e e 
 - O `npm install` em `frontend/` roda `nuxt prepare` (script `postinstall`).
 - A rota `server/api/[...].ts` repassa `/api/**` para a API (`server/utils/proxy-api.ts`). O destino vem de `runtimeConfig.apiUrl`: `API_URL`, ou `http://localhost:3000` por padrão. Como o navegador chama `/api` no mesmo host do Nuxt, não há CORS.
 - O proxy remove os cabeçalhos de conexão da API (`Connection`, `Keep-Alive`). Com HTTPS o dev server usa HTTP/2, que recusa esses cabeçalhos.
+- O proxy repassa sem alterar os corpos em gzip (o lote de NFC-e, com `Content-Encoding: gzip`) e os binários (o `.xls` da conferência, com `application/vnd.ms-excel`).
 - Para apontar para outra API: `API_URL=http://outra-maquina:3000 npm run dev`.
 
 ## Scripts
@@ -63,7 +64,7 @@ frontend/
 ├── pages/                Telas (roteadas pelo nome do arquivo)
 ├── components/           Apresentação: formulários, cartões, leitor de código
 ├── composables/          Estado e regras (useConsultaPreco, useRegistrarPreco, useIdentificacao, useCompletarCadastro, useEstoque...)
-├── servicos/             Chamadas HTTP (recebem o $api); estoque.ts, movimentos.ts e importacao.ts no estoque
+├── servicos/             Chamadas HTTP (recebem o $api); estoque.ts, movimentos.ts e importacao.ts no estoque, nfce.ts e caixa.ts nas NFC-e
 ├── plugins/              01.sessao.ts (cookies ↔ estado) · 02.api.ts ($api)
 ├── middleware/           autenticacao.global.ts · loja-selecionada.ts
 ├── utils/                Funções puras (ean, preco, quantidade, erros, camera, navegacao...)
@@ -107,7 +108,7 @@ frontend/
 | `/estoque/[produtoId]` | default | Extrato do produto: movimentos com saldo acumulado ("Carregar mais") |
 | `/estoque/entrada` | default | Registra compra: busca o produto por EAN (bipar, digitar ou leitor USB) ou por nome, depois quantidade, custo e documento |
 | `/estoque/inventario` | default | Contagem contínua: bipar, informar a quantidade contada e salvar. Mostra o saldo do sistema e a diferença antes de salvar |
-| `/estoque/importar` | default | Importa o JSON de vendas: prévia com totais e conflitos, confirmação só sem conflitos, e histórico de importações |
+| `/estoque/importar` | default | Importa vendas por duas origens (ver "Importar vendas"): arquivo JSON e pasta de XML da NFC-e. Prévia, confirmação e histórico de importações |
 | `/` | | Redireciona para a página inicial, `/consultar` (`PAGINA_INICIAL` em `utils/navegacao.ts`) |
 
 Estoque e importação só funcionam em **loja própria**. A marcação é feita no cadastro da loja (checkbox "Loja própria") ou no Perfil, e aparece como chip "Própria" na lista de `/loja`. O item Estoque só aparece no menu em loja própria.
@@ -184,6 +185,22 @@ produto aberto                          → foto (toque amplia) · marca e nome 
     - "Digitar o código", no leitor, também volta para a busca.
   - **Notebook:** o campo abre em foco para o leitor USB. Depois do Enter ele é limpo para o próximo código.
 - **Respostas atrasadas:** `useConsultaPreco` as descarta, então ao bipar ou digitar em sequência só vale a última.
+
+### Importar vendas (`/estoque/importar`)
+
+A tela tem duas origens, escolhidas no seletor do topo:
+
+- **Arquivo JSON:** prévia com totais e conflitos; só confirma sem conflitos.
+- **Pasta de XML da NFC-e (Alterdata)** (`useImportacaoNfce`, `ResumoNfce`):
+  - "Escolher pasta" seleciona a pasta inteira, com as subpastas. O app lê os `.xml` e mostra quantos arquivos foram lidos.
+  - Mostra a prévia (`POST /lojas/:id/nfce/previa`) com notas novas, já importadas e canceladas, período, valor, produtos, EAN recuperados, divergências, números que faltam e avisos.
+  - "Importar" grava (`POST /lojas/:id/nfce`) e mostra o resultado, com atalhos para o estoque e para importar outra pasta.
+  - O lote vai em JSON compactado em gzip (`CompressionStream`; sem ele, vai JSON puro).
+- **Conferência** (`useConferenciaNfce`, `ConferenciaNfce`), na mesma tela, abaixo da pasta de XML: o repositor envia o `.xls` do "Exportar Excel" do Gerenciador de XML (`POST /lojas/:id/nfce/conferencia`) e vê as notas que faltam importar, as chaves inválidas e os valores diferentes. Dá para copiar as chaves que faltam.
+
+### "No caixa" no preço da loja própria
+
+Na loja própria, o cartão de preço (`CartaoPrecoLoja`, `useCaixaProduto`) mostra a linha "No caixa": o último preço vendido nas NFC-e, quando foi e quantas unidades saíram em 7 dias (`GET /lojas/:id/produtos/:produtoId/caixa`). Quando o caixa e a gôndola divergem, aparece o aviso "Caixa diferente da gôndola", que cita a Lei 10.962/2004, art. 5º (havendo divergência, o cliente paga o menor preço).
 
 ## Layout responsivo
 

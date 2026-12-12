@@ -14,6 +14,7 @@ import FormularioProduto from '~/components/FormularioProduto.vue'
 import ImagemProduto from '~/components/ImagemProduto.vue'
 import LeitorCodigoBarras from '~/components/LeitorCodigoBarras.vue'
 import ListaCandidatos from '~/components/ListaCandidatos.vue'
+import * as caixaServico from '~/servicos/caixa'
 import * as coletas from '~/servicos/coletas'
 import * as identificacoes from '~/servicos/identificacoes'
 import * as imagens from '~/servicos/imagens'
@@ -25,6 +26,7 @@ import * as utilImagem from '~/utils/imagem'
 const { tela } = vi.hoisted(() => ({ tela: { mobile: false } }))
 mockNuxtImport('useDisplay', () => () => ({ mobile: ref(tela.mobile) }))
 vi.mock('~/servicos/precos', () => ({ pesquisarPrecosDaLoja: vi.fn() }))
+vi.mock('~/servicos/caixa', () => ({ obterCaixaProduto: vi.fn() }))
 vi.mock('~/servicos/coletas', () => ({ criarColeta: vi.fn(), listarColetas: vi.fn() }))
 vi.mock('~/servicos/imagens', () => ({ obterImagemProduto: vi.fn() }))
 vi.mock('~/servicos/identificacoes', () => ({
@@ -657,6 +659,76 @@ describe('página /consultar (Preço)', () => {
       expect(identificacoes.desfazerCadastro).toHaveBeenCalledWith(expect.anything(), 33)
       expect(document.body.textContent).toContain('Alterações desfeitas')
       expect(wrapper.findComponent(CartaoPrecoLoja).props('produto')).toMatchObject({ ean: null })
+    })
+  })
+  describe('No caixa', () => {
+    const caixa = {
+      ultimaVenda: { preco: '12.50', vendidoEm: '2026-12-11T13:00:00.000Z', emPromocao: false },
+      vendidos7Dias: '32.000', unidade: 'UN',
+      gondola: { preco: '11.99', coletadoEm: '2026-12-01T10:00:00.000Z', emPromocao: false },
+      divergencia: 'caixa_acima' as const,
+    }
+    const abrirCoca = async () => {
+      const wrapper = await montar(false)
+      await digitar(wrapper, 'coca')
+      await itemDaLista(wrapper, 'COCA COLA ZERO PET 2L')!.trigger('click')
+      await flushPromises()
+      return wrapper
+    }
+
+    beforeEach(() => {
+      vi.mocked(caixaServico.obterCaixaProduto).mockReset().mockResolvedValue(caixa)
+    })
+
+    it('na loja própria busca o caixa do produto e mostra a linha e a divergência', async () => {
+      useLojaAtual().definir({ ...LOJA, propria: true })
+      const wrapper = await abrirCoca()
+      expect(caixaServico.obterCaixaProduto).toHaveBeenCalledWith(expect.anything(), LOJA.id, coca.id)
+      expect(texto(wrapper)).toContain('No caixa: R$ 12,50')
+      expect(texto(wrapper)).toContain('Caixa diferente da gôndola')
+    })
+
+    it('em loja que não é a própria não chama a API nem mostra a linha', async () => {
+      const wrapper = await abrirCoca()
+      expect(caixaServico.obterCaixaProduto).not.toHaveBeenCalled()
+      expect(texto(wrapper)).not.toContain('No caixa')
+    })
+
+    it('se a API falhar, o cartão aparece sem a linha', async () => {
+      useLojaAtual().definir({ ...LOJA, propria: true })
+      vi.mocked(caixaServico.obterCaixaProduto).mockRejectedValue(erroHttp(500))
+      const wrapper = await abrirCoca()
+      expect(texto(wrapper)).toContain('COCA COLA ZERO PET 2L')
+      expect(texto(wrapper)).not.toContain('No caixa')
+    })
+
+    it('depois de registrar o preço busca o caixa de novo, para a divergência não ficar velha', async () => {
+      useLojaAtual().definir({ ...LOJA, propria: true })
+      const wrapper = await abrirCoca()
+      expect(texto(wrapper)).toContain('Caixa diferente da gôndola')
+      // Páginas de testes anteriores seguem montadas e também chamam o mock: conta só daqui em diante.
+      vi.mocked(caixaServico.obterCaixaProduto).mockClear()
+      vi.mocked(caixaServico.obterCaixaProduto).mockResolvedValue({ ...caixa, divergencia: null })
+      await botao(wrapper, 'Registrar preço')!.trigger('click')
+      await flushPromises()
+      wrapper.findComponent(FormularioPreco).vm.$emit('salvar', { preco: '12,50', emPromocao: false })
+      await flushPromises()
+
+      expect(caixaServico.obterCaixaProduto).toHaveBeenCalledTimes(1)
+      expect(caixaServico.obterCaixaProduto).toHaveBeenCalledWith(expect.anything(), LOJA.id, coca.id)
+      expect(texto(wrapper)).not.toContain('Caixa diferente da gôndola')
+    })
+
+    it('se o registro do preço falhar, o caixa não é buscado de novo', async () => {
+      useLojaAtual().definir({ ...LOJA, propria: true })
+      vi.mocked(coletas.criarColeta).mockRejectedValue(new TypeError('Failed to fetch'))
+      const wrapper = await abrirCoca()
+      vi.mocked(caixaServico.obterCaixaProduto).mockClear()
+      await botao(wrapper, 'Registrar preço')!.trigger('click')
+      await flushPromises()
+      wrapper.findComponent(FormularioPreco).vm.$emit('salvar', { preco: '12,50', emPromocao: false })
+      await flushPromises()
+      expect(caixaServico.obterCaixaProduto).not.toHaveBeenCalled()
     })
   })
 })
