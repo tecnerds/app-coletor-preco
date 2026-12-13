@@ -321,7 +321,7 @@ NUXT_API_URL=http://<host-da-api>:3000 PORT=3001 node .output/server/index.mjs
 
 - O destino do proxy é `runtimeConfig.apiUrl`. Ele pode ser trocado na hora de rodar com `NUXT_API_URL`, sem refazer o build (ou fixado no build com `API_URL`). Confirme que `/api/health` responde pelo app.
 - Não use `nuxt generate`: ele gera HTML estático e perde o proxy de `/api`.
-- O HTTPS fica num proxy reverso na frente do Node (não há HTTPS no próprio servidor).
+- Sem domínio, o próprio servidor sobe em HTTPS pelo IP. Com `IP_HTTPS` definido, o `iniciar-servidor.sh` (entrada do contêiner) gera um certificado autoassinado para o IP e o passa ao Nitro por `NITRO_SSL_CERT` e `NITRO_SSL_KEY`. O navegador avisa uma vez por aparelho. Com domínio, o HTTPS pode ir para um proxy reverso com certificado de verdade. Ver `dockerfile.md`.
 - Para mudar a porta, use a variável `PORT` do Nitro (padrão `3000`). Se a API estiver na mesma máquina, use outra porta.
 
 ## Referências
