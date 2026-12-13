@@ -20,6 +20,8 @@ export interface ItemXml {
 
 export interface DadosChave {
   numero: number;
+  /** Código IBGE da UF (padrão 33, Rio de Janeiro). */
+  uf?: string;
   serie?: number;
   cnpj?: string;
   modelo?: '65' | '55';
@@ -43,7 +45,7 @@ export interface OpcoesNfceXml extends DadosChave {
 /** Chave de acesso da nota, com o dígito verificador calculado. */
 export function chaveDe(dados: DadosChave): string {
   const semDigito =
-    '33' +
+    (dados.uf ?? '33') +
     (dados.anoMes ?? '2611') +
     (dados.cnpj ?? CNPJ_LOJA) +
     (dados.modelo ?? '65') +
