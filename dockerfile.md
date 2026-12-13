@@ -129,6 +129,30 @@ docker run -d \
   coletor-frontend:local
 ```
 
+## Pasta de dados e permissões (VPS/Linux)
+
+O contêiner do backend roda como o usuário `node` (uid 1000). A pasta `backend/dados` vem do host, então precisa ser gravável por esse uid. Se ela foi criada pelo Docker como `root` ou por outra conta, a API não consegue abrir o banco e reinicia em loop. Nesse caso, o `docker logs` mostra `Não foi possível abrir o banco em <caminho> (usuário do processo: uid 1000; ...)`.
+
+Conferir, sem alterar nada:
+
+```bash
+ls -ldn backend/dados
+docker run --rm --entrypoint sh -v "$(pwd)/backend/dados:/app/backend/dados" coletor-backend:local -c 'id; touch /app/backend/dados/_teste && echo gravavel && rm /app/backend/dados/_teste'
+```
+
+Se o teste der `Permission denied`, faça backup e ajuste o dono:
+
+```bash
+cp -a backend/dados backend/dados.bak-$(date +%F)
+sudo chown -R 1000:1000 backend/dados
+docker restart coletor-backend
+sleep 3
+docker logs --tail 20 coletor-backend
+curl -s http://127.0.0.1:8000/health
+```
+
+Ao subir, a API aplica as migrações pendentes no `coletor.db`. Por isso, antes de atualizar para uma versão com migração nova, faça a cópia de `backend/dados` (o comando acima já cria uma).
+
 ## Segurança
 
 - Não copie `backend/.env` para o Dockerfile.
