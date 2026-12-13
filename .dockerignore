@@ -72,3 +72,6 @@ README.md
 **/.env
 **/.DS_Store
 .git
+# Certificados e chaves não vão para a imagem: o HTTPS por IP gera o seu dentro do contêiner.
+**/certs
+**/certificado

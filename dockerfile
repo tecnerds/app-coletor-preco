@@ -19,6 +19,11 @@ CMD ["npm", "run", "start"]
 
 FROM node:26-bookworm-slim AS frontend
 
+# O openssl gera o certificado autoassinado do HTTPS por IP (iniciar-servidor.sh).
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends openssl \
+  && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app/frontend
 
 COPY frontend/package.json frontend/package-lock.json ./
@@ -33,4 +38,5 @@ ENV NITRO_PORT=3001
 ENV NITRO_HOST=0.0.0.0
 EXPOSE 3001
 
-CMD ["node", ".output/server/index.mjs"]
+# Com IP_HTTPS, sobe em HTTPS com certificado autoassinado para o IP; sem ele, em HTTP.
+CMD ["sh", "iniciar-servidor.sh"]
