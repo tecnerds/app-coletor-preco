@@ -1,0 +1,11 @@
+# Proxy HTTPS na frente do frontend. Ver dockerfile.md, seção "HTTPS pelo IP".
+# IP_VPS é o IP público da VPS, passado como variável de ambiente ao contêiner.
+# Sem domínio: o certificado é emitido pela CA interna do Caddy (tls internal).
+{
+	skip_install_trust
+}
+
+https://192.168.2.106 {
+	tls internal
+	reverse_proxy coletor-frontend:3001
+}
