@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -172,5 +172,42 @@ describe('abrirBanco', () => {
     const caminho = join(pastaTemporaria, 'subpasta', 'teste.db');
 
     expect(() => abrirBanco(caminho).close()).not.toThrow();
+  });
+
+  it.skipIf(process.getuid?.() === 0)('explica o erro quando a pasta do banco não pode ser escrita', () => {
+    pastaTemporaria = mkdtempSync(join(tmpdir(), 'coletor-'));
+    const pastaSemPermissao = join(pastaTemporaria, 'dados');
+    mkdirSync(pastaSemPermissao);
+    chmodSync(pastaSemPermissao, 0o555);
+    const caminho = join(pastaSemPermissao, 'coletor.db');
+
+    try {
+      let erro: Error | undefined;
+      try {
+        abrirBanco(caminho);
+      } catch (e) {
+        erro = e as Error;
+      }
+      expect(erro?.message).toMatch(/Não foi possível abrir o banco/);
+      expect(erro?.message).toContain(caminho);
+      expect(erro?.message).toMatch(/chown/);
+      expect(erro?.cause).toBeInstanceOf(Error);
+    } finally {
+      chmodSync(pastaSemPermissao, 0o755);
+    }
+  });
+
+  it.skipIf(process.getuid?.() === 0)('explica o erro quando não é possível criar a pasta do banco', () => {
+    pastaTemporaria = mkdtempSync(join(tmpdir(), 'coletor-'));
+    const pastaSemPermissao = join(pastaTemporaria, 'dados');
+    mkdirSync(pastaSemPermissao);
+    chmodSync(pastaSemPermissao, 0o555);
+    const caminho = join(pastaSemPermissao, 'subpasta', 'coletor.db');
+
+    try {
+      expect(() => abrirBanco(caminho)).toThrow(/Não foi possível abrir o banco/);
+    } finally {
+      chmodSync(pastaSemPermissao, 0o755);
+    }
   });
 });
