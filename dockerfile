@@ -2,8 +2,8 @@ FROM node:26-bookworm-slim AS backend
 
 WORKDIR /app/backend
 
-COPY backend/package.json backend/package-lock.json ./
-RUN npm ci
+COPY backend/package*.json .
+RUN npm i
 
 COPY backend/ ./
 RUN npm run build
@@ -26,10 +26,10 @@ RUN apt-get update \
 
 WORKDIR /app/frontend
 
-COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci
+COPY frontend/package*.json .
+RUN npm i
 
-COPY frontend/ ./
+COPY frontend/ .
 RUN npm run build
 
 ENV HOST=0.0.0.0
