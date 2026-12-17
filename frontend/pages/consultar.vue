@@ -427,7 +427,7 @@ async function aoUsarManual() {
     <template v-else-if="etapa === 'produto' && produto">
       <v-btn variant="text" :prepend-icon="mdiArrowLeft" class="mb-2 ms-n2" @click="voltar">Voltar</v-btn>
       <div class="produto">
-        <div class="produto__foto">
+        <div class="produto__foto" :class="{ 'produto__foto--vazia': !imagem }">
           <ImagemProduto
             :imagem="imagem"
             :carregando="carregandoImagem"
@@ -590,6 +590,10 @@ async function aoUsarManual() {
   width: min(100%, 34vh);
   min-width: 200px;
   margin-inline: auto;
+}
+/* Sem foto, no celular, fica só uma linha com a largura do painel. */
+.produto__foto--vazia {
+  width: 100%;
 }
 .esqueleto-foto {
   aspect-ratio: 1;

@@ -36,17 +36,23 @@ const endereco = computed(() => (props.imagem ? enderecoImagem(props.imagem.url)
       </figcaption>
     </template>
 
-    <v-skeleton-loader v-else-if="carregando" data-testid="imagem-carregando" type="image" class="vitrine vitrine--carregando" />
+    <v-skeleton-loader
+      v-else-if="carregando"
+      data-testid="imagem-carregando"
+      :type="mobile ? 'list-item-avatar' : 'image'"
+      :class="mobile ? 'sem-foto--linha' : 'vitrine'"
+    />
 
-    <div v-else data-testid="imagem-vazia" class="vitrine vitrine--vazia">
-      <v-icon :icon="mdiPackageVariantClosed" size="56" class="text-medium-emphasis" />
-      <span class="text-body-2 text-medium-emphasis mt-2">Sem foto</span>
+    <!-- No celular, sem foto não vale um quadro: a linha baixa deixa o preço subir. -->
+    <div v-else data-testid="imagem-vazia" :class="mobile ? 'sem-foto--linha' : 'vitrine vitrine--vazia'">
+      <v-icon :icon="mdiPackageVariantClosed" :size="mobile ? 24 : 56" class="text-medium-emphasis" />
+      <span class="text-body-2 text-medium-emphasis" :class="mobile ? 'me-auto' : 'mt-2'">Sem foto</span>
       <v-btn
         v-if="podeAdicionar"
         variant="tonal"
         color="primary"
         :prepend-icon="mdiImagePlusOutline"
-        class="mt-4"
+        :class="{ 'mt-4': !mobile }"
         @click="$emit('adicionar')"
       >
         Adicionar foto
@@ -120,12 +126,15 @@ const endereco = computed(() => (props.imagem ? enderecoImagem(props.imagem.url)
   background: rgba(var(--v-theme-on-surface), 0.04);
   border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
-/* No celular, sem foto não vale um quadrado inteiro: a caixa baixa deixa o preço subir. */
-@media (max-width: 959.98px) {
-  .vitrine--vazia {
-    aspect-ratio: auto;
-    min-height: 168px;
-  }
+.sem-foto--linha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 4px 8px 4px 16px;
+  border-radius: 12px;
+  background: rgba(var(--v-theme-on-surface), 0.04);
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 
 /* Em tela cheia (celular), o branco ocupa a tela toda e a foto fica no meio. */

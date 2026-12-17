@@ -1,11 +1,16 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
-import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import ImagemProduto from '~/components/ImagemProduto.vue'
+
+const { tela } = vi.hoisted(() => ({ tela: { mobile: false } }))
+mockNuxtImport('useDisplay', () => () => ({ mobile: ref(tela.mobile) }))
 
 const padrao = { imagem: null, carregando: false, nome: 'CAFE PILAO 500G' }
 
-async function montar(props: Record<string, unknown>) {
+async function montar(props: Record<string, unknown>, mobile = false) {
+  tela.mobile = mobile
   const wrapper = await mountSuspended(ImagemProduto, { props: { ...padrao, ...props }, attachTo: document.body })
   return { wrapper, texto: wrapper.text().replace(/\s/g, ' ') }
 }
@@ -67,5 +72,16 @@ describe('ImagemProduto (vitrine do produto)', () => {
     await botao(wrapper, 'Adicionar foto')!.trigger('click')
     expect(wrapper.emitted('adicionar')).toHaveLength(1)
     wrapper.unmount()
+  })
+
+  it('no celular, sem foto vira uma linha baixa, para o preço subir na tela; no notebook, continua o quadro', async () => {
+    const noCelular = await montar({ podeAdicionar: true }, true)
+    expect(noCelular.wrapper.find('[data-testid="imagem-vazia"]').classes()).toContain('sem-foto--linha')
+    expect(botao(noCelular.wrapper, 'Adicionar foto')).toBeDefined()
+    noCelular.wrapper.unmount()
+
+    const noNotebook = await montar({ podeAdicionar: true }, false)
+    expect(noNotebook.wrapper.find('[data-testid="imagem-vazia"]').classes()).not.toContain('sem-foto--linha')
+    noNotebook.wrapper.unmount()
   })
 })
