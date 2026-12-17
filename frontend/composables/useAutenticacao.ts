@@ -6,6 +6,7 @@ export function useAutenticacao() {
   const { limpar: limparLoja } = useLojaAtual()
   const usuario = useState<Usuario | null>('usuario', () => null)
   const estaLogado = computed(() => !!token.value)
+  const ehAdmin = computed(() => usuario.value?.perfil === 'admin')
 
   async function carregarPerfil() {
     usuario.value = await servico.obterPerfil(useNuxtApp().$api)
@@ -29,5 +30,5 @@ export function useAutenticacao() {
     await navigateTo('/login')
   }
 
-  return { token, usuario, estaLogado, entrar, cadastrar, carregarPerfil, sair }
+  return { token, usuario, estaLogado, ehAdmin, entrar, cadastrar, carregarPerfil, sair }
 }

@@ -32,5 +32,8 @@ export class ErroPrecoSuspeito extends ErroAplicacao {
 /** Credenciais ou token inválidos (HTTP 401). */
 export class ErroNaoAutorizado extends ErroAplicacao {}
 
+/** Usuário conhecido, mas sem permissão para isto (HTTP 403). */
+export class ErroSemPermissao extends ErroAplicacao {}
+
 /** Serviço externo (a IA ou o recorte de fundo) não configurado ou fora do ar (HTTP 503). */
 export class ErroIndisponivel extends ErroAplicacao {}

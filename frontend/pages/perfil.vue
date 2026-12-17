@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { mdiAccountCircle, mdiChevronRight, mdiHistory, mdiStorefront } from '@mdi/js'
+import { mdiAccountCircle, mdiAccountGroup, mdiChevronRight, mdiHistory, mdiStorefront } from '@mdi/js'
 
 const { mobile } = useDisplay()
-const { usuario, carregarPerfil, sair } = useAutenticacao()
+const { usuario, ehAdmin, carregarPerfil, sair } = useAutenticacao()
 const { loja, ehPropria } = useLojaAtual()
 const { marcando, erro: erroLoja, marcar } = useLojaPropria()
 
@@ -45,6 +45,15 @@ onMounted(() => {
         title="Minhas coletas"
         subtitle="Os preços que você registrou"
         to="/historico"
+        min-height="64"
+      />
+      <v-list-item
+        v-if="ehAdmin"
+        :prepend-icon="mdiAccountGroup"
+        :append-icon="mdiChevronRight"
+        title="Usuários"
+        subtitle="Criar e desativar contas da equipe"
+        to="/usuarios"
         min-height="64"
       />
     </v-list>

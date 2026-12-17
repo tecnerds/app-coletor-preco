@@ -1,12 +1,9 @@
-import { gerarHashSenha, verificarSenha } from '../infraestrutura/senha.js';
+import { verificarSenha } from '../infraestrutura/senha.js';
 import type { GerenciadorToken } from '../infraestrutura/token.js';
-import { ErroNaoAutorizado, ErroNaoEncontrado, ErroValidacao } from './erros.js';
+import { ErroNaoAutorizado, ErroNaoEncontrado, ErroSemPermissao } from './erros.js';
+import { normalizarEmail, paraPublico, prepararUsuario, type DadosNovoUsuario } from './novo-usuario.js';
 import type { RepositorioUsuarioPorta } from './portas/repositorios.js';
-import { textoObrigatorio } from './texto.js';
-import type { Usuario, UsuarioPublico } from './tipos.js';
-
-const TAMANHO_MINIMO_SENHA = 8;
-const FORMATO_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import type { UsuarioAutenticado, UsuarioPublico } from './tipos.js';
 
 export class ServicoAutenticacao {
   constructor(
@@ -14,16 +11,13 @@ export class ServicoAutenticacao {
     private readonly gerenciadorToken: GerenciadorToken,
   ) {}
 
-  async cadastrar(dados: { nome: string; email: string; senha: string }): Promise<UsuarioPublico> {
-    const nome = textoObrigatorio(dados.nome, 'Nome');
-    const email = normalizarEmail(dados.email);
-    if (!FORMATO_EMAIL.test(email)) throw new ErroValidacao('E-mail inválido');
-    if (dados.senha.length < TAMANHO_MINIMO_SENHA) {
-      throw new ErroValidacao(`Senha deve ter no mínimo ${TAMANHO_MINIMO_SENHA} caracteres`);
-    }
-
-    const hashSenha = await gerarHashSenha(dados.senha);
-    return paraPublico(this.repositorioUsuario.inserir({ nome, email, hashSenha }));
+  /** Só a primeira conta, que é a do administrador. As outras, é ele quem cria (ServicoUsuario). */
+  async cadastrar(dados: DadosNovoUsuario): Promise<UsuarioPublico> {
+    this.exigirPrimeiraConta();
+    const novo = await prepararUsuario(dados, 'admin');
+    // De novo depois do hash, que é assíncrono: outro cadastro pode ter entrado no meio.
+    this.exigirPrimeiraConta();
+    return paraPublico(this.repositorioUsuario.inserir(novo));
   }
 
   async entrar(email: string, senha: string): Promise<{ tokenAcesso: string }> {
@@ -32,6 +26,7 @@ export class ServicoAutenticacao {
     if (!usuario || !(await verificarSenha(senha, usuario.hashSenha))) {
       throw new ErroNaoAutorizado('E-mail ou senha inválidos');
     }
+    if (!usuario.ativo) throw new ErroSemPermissao('Conta desativada. Fale com o administrador.');
     return { tokenAcesso: this.gerenciadorToken.gerar(usuario.id) };
   }
 
@@ -41,15 +36,16 @@ export class ServicoAutenticacao {
     return paraPublico(usuario);
   }
 
-  autenticarToken(token: string): number {
-    return this.gerenciadorToken.verificar(token);
+  /** O perfil e a situação vêm do banco, não do token: desativar ou mudar o perfil vale na hora. */
+  autenticarToken(token: string): UsuarioAutenticado {
+    const usuario = this.repositorioUsuario.buscarPorId(this.gerenciadorToken.verificar(token));
+    if (!usuario?.ativo) throw new ErroNaoAutorizado('Token inválido ou expirado');
+    return { id: usuario.id, perfil: usuario.perfil };
   }
-}
 
-function normalizarEmail(email: string): string {
-  return email.trim().toLowerCase();
-}
-
-function paraPublico({ hashSenha: _hashSenha, ...publico }: Usuario): UsuarioPublico {
-  return publico;
+  private exigirPrimeiraConta(): void {
+    if (this.repositorioUsuario.contar() > 0) {
+      throw new ErroSemPermissao('O cadastro é feito pelo administrador. Peça a ele para criar a sua conta.');
+    }
+  }
 }

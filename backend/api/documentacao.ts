@@ -9,6 +9,8 @@ const esquemaRespostaUsuario = z.object({
   id: z.number().int(),
   nome: z.string(),
   email: z.string(),
+  perfil: z.enum(['admin', 'repositor']),
+  ativo: z.boolean(),
   criadoEm: z.string(),
 });
 
@@ -243,7 +245,8 @@ export const documentoOpenApi = {
     '/auth/cadastro': {
       post: {
         tags: ['Autenticação'],
-        summary: 'Cadastra um usuário',
+        summary: 'Cria a primeira conta, a do administrador',
+        description: 'Só funciona enquanto não há nenhuma conta. As outras são criadas pelo administrador em POST /usuarios.',
         operationId: 'cadastrar',
         requestBody: {
           required: true,
@@ -259,7 +262,7 @@ export const documentoOpenApi = {
         responses: {
           '201': respostaJson('Usuário cadastrado.', esquemaRespostaUsuario),
           '400': respostaJson('O corpo contém JSON inválido.', esquemaRespostaErro),
-          '409': respostaJson('Já existe um usuário com este e-mail.', esquemaRespostaErro),
+          '403': respostaJson('Já existe uma conta: o cadastro é feito pelo administrador.', esquemaRespostaErro),
           '413': respostaJson('O corpo excede o limite de 100 KB.', esquemaRespostaErro),
           '422': respostaJson('O corpo ou os dados de cadastro são inválidos.', esquemaRespostaValidacao),
           '500': respostaJson('Erro interno inesperado.', esquemaRespostaErro),
@@ -286,6 +289,7 @@ export const documentoOpenApi = {
           '200': respostaJson('Login realizado; retorna o token de acesso.', esquemaRespostaToken),
           '400': respostaJson('O corpo contém JSON inválido.', esquemaRespostaErro),
           '401': respostaJson('E-mail ou senha inválidos.', esquemaRespostaErro),
+          '403': respostaJson('Conta desativada pelo administrador.', esquemaRespostaErro),
           '413': respostaJson('O corpo excede o limite de 100 KB.', esquemaRespostaErro),
           '422': respostaJson('O corpo não corresponde ao formato esperado.', esquemaRespostaValidacao),
           '500': respostaJson('Erro interno inesperado.', esquemaRespostaErro),

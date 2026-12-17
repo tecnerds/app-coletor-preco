@@ -1,11 +1,26 @@
 // Tipos espelhando exatamente as respostas da API (preços sempre string, datas ISO-8601).
 
+/** admin: cuida das contas e exclui coletas de qualquer pessoa; repositor: só as próprias. */
+export type PerfilUsuario = 'admin' | 'repositor'
+
 export interface Usuario {
   id: number
   nome: string
   email: string
+  perfil: PerfilUsuario
+  ativo: boolean
   criadoEm: string
 }
+
+/** Conta criada pelo administrador. */
+export interface NovoUsuario {
+  nome: string
+  email: string
+  senha: string
+  perfil: PerfilUsuario
+}
+
+export type AlteracaoUsuario = Partial<Pick<Usuario, 'perfil' | 'ativo'>>
 
 export interface Loja {
   id: number

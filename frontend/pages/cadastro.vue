@@ -4,6 +4,7 @@ import { mdiEye, mdiEyeOff } from '@mdi/js'
 import { traduzirErroApi } from '~/utils/erros'
 import { PAGINA_INICIAL } from '~/utils/navegacao'
 
+// Só cria a primeira conta, a do administrador. Depois dela a API recusa e diz para pedir a ele.
 definePageMeta({ layout: 'autenticacao' })
 
 const { cadastrar } = useAutenticacao()

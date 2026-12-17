@@ -7,6 +7,7 @@ import {
   ErroNaoAutorizado,
   ErroNaoEncontrado,
   ErroPrecoSuspeito,
+  ErroSemPermissao,
   ErroValidacao,
 } from '../../service/erros.js';
 import { formatarUltimoPreco } from '../formatacao.js';
@@ -38,6 +39,8 @@ export const tratarErros: ErrorRequestHandler = (erro, req, res, _next) => {
     res.status(409).json({ erro: erro.message });
   } else if (erro instanceof ErroNaoAutorizado) {
     res.status(401).json({ erro: erro.message });
+  } else if (erro instanceof ErroSemPermissao) {
+    res.status(403).json({ erro: erro.message });
   } else if (erro instanceof ErroIndisponivel) {
     res.status(503).json({ erro: erro.message });
   } else if (erro?.type === 'entity.parse.failed') {

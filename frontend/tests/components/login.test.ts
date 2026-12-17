@@ -40,6 +40,19 @@ describe('página de login', () => {
     expect(navegarPara).toHaveBeenCalledWith('/consultar')
   })
 
+  it('conta desativada mostra o motivo que a API deu', async () => {
+    entrar.mockRejectedValue({ status: 403, data: { erro: 'Conta desativada. Fale com o administrador.' } })
+    const wrapper = await mountSuspended(LoginPagina, { route: '/login' })
+    await preencherEEnviar(wrapper)
+    expect(wrapper.text()).toContain('Conta desativada. Fale com o administrador.')
+  })
+
+  it('não oferece criar conta: quem cria é o administrador', async () => {
+    const wrapper = await mountSuspended(LoginPagina, { route: '/login' })
+    expect(wrapper.find('a[href="/cadastro"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Peça ao administrador')
+  })
+
   it('mostra alerta com 401', async () => {
     entrar.mockRejectedValue({ status: 401, data: { erro: 'Credenciais inválidas' } })
     const wrapper = await mountSuspended(LoginPagina, { route: '/login' })
@@ -67,9 +80,8 @@ describe('página de login', () => {
     expect(wrapper.text()).toContain('Sua sessão expirou. Entre novamente.')
   })
 
-  it('sem ?expirou não mostra o aviso e tem link para o cadastro', async () => {
+  it('sem ?expirou não mostra o aviso', async () => {
     const wrapper = await mountSuspended(LoginPagina, { route: '/login' })
     expect(wrapper.text()).not.toContain('Sua sessão expirou')
-    expect(wrapper.find('a[href="/cadastro"]').exists()).toBe(true)
   })
 })

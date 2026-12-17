@@ -1,14 +1,22 @@
 // Tipos de negócio compartilhados entre service e repository.
 // Datas são strings ISO-8601 em UTC; preços são centavos inteiros.
 
+/** admin: cuida das contas e exclui coletas de qualquer pessoa; repositor: só as próprias. */
+export type PerfilUsuario = 'admin' | 'repositor';
+
 export interface Usuario {
   id: number;
   nome: string;
   email: string;
   hashSenha: string;
+  perfil: PerfilUsuario;
+  /** Conta desativada não entra e perde o acesso na hora. */
+  ativo: boolean;
   criadoEm: string;
 }
-export type NovoUsuario = Omit<Usuario, 'id' | 'criadoEm'>;
+export type NovoUsuario = Omit<Usuario, 'id' | 'criadoEm' | 'ativo'>;
+/** Quem fez a requisição. */
+export type UsuarioAutenticado = Pick<Usuario, 'id' | 'perfil'>;
 
 export interface Loja {
   id: number;

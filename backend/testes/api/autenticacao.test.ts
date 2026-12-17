@@ -16,13 +16,32 @@ describe('/auth', () => {
       expect(resposta.body).not.toHaveProperty('senha');
     });
 
-    it('responde 409 para e-mail duplicado', async () => {
+    it('a primeira conta é a do administrador', async () => {
       const { app } = criarContextoDeTeste();
-      await request(app).post('/auth/cadastro').send(dados);
       const resposta = await request(app).post('/auth/cadastro').send(dados);
 
-      expect(resposta.status).toBe(409);
-      expect(resposta.body).toEqual({ erro: 'E-mail já cadastrado' });
+      expect(resposta.body).toMatchObject({ perfil: 'admin', ativo: true });
+    });
+
+    it('depois da primeira conta o cadastro fecha: 403, mesmo com outro e-mail', async () => {
+      const { app, banco } = criarContextoDeTeste();
+      await request(app).post('/auth/cadastro').send(dados);
+      const resposta = await request(app).post('/auth/cadastro').send({ ...dados, email: 'estranho@exemplo.com' });
+
+      expect(resposta.status).toBe(403);
+      expect(resposta.body).toEqual({ erro: 'O cadastro é feito pelo administrador. Peça a ele para criar a sua conta.' });
+      expect(banco.prepare('SELECT count(*) AS total FROM usuarios').get()).toEqual({ total: 1 });
+    });
+
+    it('dois cadastros ao mesmo tempo criam só uma conta', async () => {
+      const { app, banco } = criarContextoDeTeste();
+      const respostas = await Promise.all([
+        request(app).post('/auth/cadastro').send(dados),
+        request(app).post('/auth/cadastro').send({ ...dados, email: 'outro@exemplo.com' }),
+      ]);
+
+      expect(respostas.map((r) => r.status).sort()).toEqual([201, 403]);
+      expect(banco.prepare('SELECT count(*) AS total FROM usuarios').get()).toEqual({ total: 1 });
     });
 
     it('responde 422 com detalhes para e-mail inválido', async () => {
@@ -103,7 +122,7 @@ describe('/auth', () => {
       const resposta = await request(app).get('/auth/perfil').set('Authorization', `Bearer ${token}`);
 
       expect(resposta.status).toBe(200);
-      expect(resposta.body).toMatchObject({ email: dados.email });
+      expect(resposta.body).toMatchObject({ email: dados.email, perfil: 'admin', ativo: true });
       expect(resposta.body).not.toHaveProperty('hashSenha');
     });
   });

@@ -66,8 +66,5 @@ async function enviar(evento: SubmitEventPromise) {
     </v-btn>
   </v-form>
 
-  <p class="text-center mt-4">
-    Não tem conta?
-    <NuxtLink to="/cadastro">Cadastre-se</NuxtLink>
-  </p>
+  <p class="text-center text-medium-emphasis mt-4">Não tem conta? Peça ao administrador.</p>
 </template>

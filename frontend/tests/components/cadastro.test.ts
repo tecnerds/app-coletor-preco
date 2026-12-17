@@ -37,6 +37,15 @@ describe('página de cadastro', () => {
     expect(wrapper.text()).toContain('A senha deve ter no mínimo 8 caracteres')
   })
 
+  it('com o cadastro fechado, mostra o motivo que a API deu', async () => {
+    const motivo = 'O cadastro é feito pelo administrador. Peça a ele para criar a sua conta.'
+    cadastrar.mockRejectedValue({ status: 403, data: { erro: motivo } })
+    const wrapper = await mountSuspended(CadastroPagina, { route: '/cadastro' })
+    await preencherEEnviar(wrapper)
+    expect(wrapper.text()).toContain(motivo)
+    expect(navegarPara).not.toHaveBeenCalled()
+  })
+
   it('409 mostra "E-mail já cadastrado" no campo e-mail', async () => {
     cadastrar.mockRejectedValue({ status: 409, data: { erro: 'E-mail já cadastrado' } })
     const wrapper = await mountSuspended(CadastroPagina, { route: '/cadastro' })

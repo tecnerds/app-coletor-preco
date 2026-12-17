@@ -173,3 +173,18 @@ export async function cadastrarEEntrar(
   const resposta = await request(app).post('/auth/login').send({ email: dados.email, senha: dados.senha });
   return resposta.body.tokenAcesso as string;
 }
+
+/** O admin (primeira conta) cria um repositor, que entra; devolve o id e o token dele. */
+export async function criarRepositor(
+  app: Express,
+  tokenAdmin: string,
+  dados: { nome: string; email: string; senha: string } = {
+    nome: 'Beto',
+    email: 'beto@exemplo.com',
+    senha: 'senha-segura-456',
+  },
+): Promise<{ id: number; token: string }> {
+  const criado = await request(app).post('/usuarios').set({ Authorization: `Bearer ${tokenAdmin}` }).send(dados);
+  const resposta = await request(app).post('/auth/login').send({ email: dados.email, senha: dados.senha });
+  return { id: criado.body.id as number, token: resposta.body.tokenAcesso as string };
+}

@@ -19,6 +19,7 @@ import { criarRotasImportacoes } from './api/rotas/rotas-importacoes.js';
 import { criarRotasLojas } from './api/rotas/rotas-lojas.js';
 import { criarRotasCaixa, criarRotasNfce } from './api/rotas/rotas-nfce.js';
 import { criarRotasProdutos } from './api/rotas/rotas-produtos.js';
+import { criarRotasUsuarios } from './api/rotas/rotas-usuarios.js';
 import { ArmazenamentoImagensDisco } from './infraestrutura/armazenamento-imagens.js';
 import type { Banco } from './infraestrutura/banco.js';
 import {
@@ -58,9 +59,11 @@ import { ServicoImportacao } from './service/servico-importacao.js';
 import { ServicoLoja } from './service/servico-loja.js';
 import { ServicoNfce } from './service/servico-nfce.js';
 import { ServicoProduto } from './service/servico-produto.js';
+import { ServicoUsuario } from './service/servico-usuario.js';
 
 export interface Servicos {
   autenticacao: ServicoAutenticacao;
+  usuarios: ServicoUsuario;
   lojas: ServicoLoja;
   produtos: ServicoProduto;
   coletas: ServicoColeta;
@@ -125,6 +128,7 @@ export function criarServicos(
       repositorioUsuario,
       new GerenciadorToken(token.segredoJwt, token.expiracaoToken),
     ),
+    usuarios: new ServicoUsuario(repositorioUsuario),
     lojas: new ServicoLoja(repositorioLoja),
     produtos: new ServicoProduto(repositorioProduto),
     coletas: new ServicoColeta(repositorioColeta, repositorioProduto, repositorioLoja),
@@ -199,6 +203,7 @@ export function criarApp(servicos: Servicos): Express {
   app.use('/docs', swaggerUi.serve, swaggerUi.setup(documentoOpenApi));
 
   app.use('/auth', criarRotasAutenticacao(servicos.autenticacao));
+  app.use('/usuarios', autenticar, criarRotasUsuarios(servicos.usuarios));
   app.use('/lojas/:id/estoque', autenticar, criarRotasEstoque(servicos.estoque));
   app.use('/lojas/:id/importacoes', autenticar, criarRotasImportacoes(servicos.importacoes));
   app.use('/lojas/:id/nfce', autenticar, criarRotasNfce(servicos.nfce));

@@ -44,6 +44,8 @@ describe('documentação OpenAPI', () => {
       id: { type: 'integer' },
       nome: { type: 'string' },
       email: { type: 'string' },
+      perfil: { type: 'string', enum: ['admin', 'repositor'] },
+      ativo: { type: 'boolean' },
       criadoEm: { type: 'string' },
     });
     expect(Object.keys(especificacao.paths['/auth/login'])).toEqual(['post']);
@@ -66,6 +68,8 @@ describe('documentação OpenAPI', () => {
       id: expect.any(Number),
       nome: credenciais.nome,
       email: credenciais.email,
+      perfil: 'admin',
+      ativo: true,
       criadoEm: expect.any(String),
     });
     const login = await request(app).post('/auth/login').send({

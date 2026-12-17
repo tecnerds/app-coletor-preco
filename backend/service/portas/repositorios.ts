@@ -37,6 +37,12 @@ export interface RepositorioUsuarioPorta {
   inserir(novo: NovoUsuario): Usuario;
   buscarPorId(id: number): Usuario | undefined;
   buscarPorEmail(email: string): Usuario | undefined;
+  /** Todas as contas, em ordem de nome. */
+  listar(): Usuario[];
+  /** Muda uma conta que existe. */
+  atualizar(id: number, campos: Pick<Usuario, 'perfil' | 'ativo'>): Usuario;
+  contar(): number;
+  contarAdminsAtivos(): number;
 }
 
 export interface RepositorioLojaPorta {

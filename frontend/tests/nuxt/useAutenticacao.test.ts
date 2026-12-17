@@ -11,7 +11,14 @@ vi.mock('~/servicos/autenticacao', () => ({
   obterPerfil: vi.fn(),
 }))
 
-const usuarioAna = { id: 1, nome: 'Ana', email: 'ana@x.com', criadoEm: '2026-01-01T00:00:00.000Z' }
+const usuarioAna = {
+  id: 1,
+  nome: 'Ana',
+  email: 'ana@x.com',
+  perfil: 'repositor' as const,
+  ativo: true,
+  criadoEm: '2026-01-01T00:00:00.000Z',
+}
 
 describe('useAutenticacao', () => {
   beforeEach(() => {

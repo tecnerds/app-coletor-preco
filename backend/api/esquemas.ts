@@ -16,6 +16,15 @@ export const esquemaCadastroUsuario = z.object({
   senha: z.string().min(8),
 });
 
+const perfil = z.enum(['admin', 'repositor']);
+
+/** Conta criada pelo administrador. */
+export const esquemaNovoUsuario = esquemaCadastroUsuario.extend({ perfil: perfil.optional() });
+
+export const esquemaAtualizacaoUsuario = z
+  .object({ perfil: perfil.optional(), ativo: z.boolean().optional() })
+  .refine((campos) => campos.perfil !== undefined || campos.ativo !== undefined, 'Informe o perfil ou a situação da conta');
+
 export const esquemaLogin = z.object({
   email: z.string(),
   senha: z.string(),

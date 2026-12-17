@@ -12,7 +12,14 @@ mockNuxtImport('useDisplay', () => () => ({ mobile: ref(tela.mobile) }))
 vi.mock('~/servicos/autenticacao', () => ({ entrar: vi.fn(), cadastrar: vi.fn(), obterPerfil: vi.fn() }))
 vi.mock('~/servicos/lojas', () => ({ listarLojas: vi.fn(), criarLoja: vi.fn(), obterLoja: vi.fn(), atualizarLoja: vi.fn() }))
 
-const ana = { id: 1, nome: 'Ana Souza', email: 'ana@x.com', criadoEm: '2026-01-01T00:00:00.000Z' }
+const ana = {
+  id: 1,
+  nome: 'Ana Souza',
+  email: 'ana@x.com',
+  perfil: 'repositor' as const,
+  ativo: true,
+  criadoEm: '2026-01-01T00:00:00.000Z',
+}
 
 async function montar() {
   const wrapper = await mountSuspended(PerfilPagina, { route: '/perfil' })
@@ -37,6 +44,15 @@ describe('página /perfil', () => {
     const wrapper = await montar()
     const item = wrapper.findAllComponents({ name: 'VListItem' }).find((i) => i.text().includes('Minhas coletas'))!
     expect(item.props('to')).toBe('/historico')
+  })
+
+  it('Usuários só aparece para o administrador', async () => {
+    const item = (w: Awaited<ReturnType<typeof montar>>) =>
+      w.findAllComponents({ name: 'VListItem' }).find((i) => i.text().includes('Usuários'))
+    expect(item(await montar())).toBeUndefined()
+
+    useState('usuario').value = { ...ana, perfil: 'admin' }
+    expect(item(await montar())!.props('to')).toBe('/usuarios')
   })
 
   describe('loja própria', () => {
