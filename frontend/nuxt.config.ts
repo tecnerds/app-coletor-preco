@@ -8,7 +8,7 @@ export default defineNuxtConfig({
   modules: ['vuetify-nuxt-module'],
   css: ['~/assets/css/global.css'],
   runtimeConfig: {
-    // Destino do proxy /api (server/api/[...].ts). Em produção, pode ser trocado com API_URL.
+    // Destino do proxy /api no nuxt dev (server/api/[...].ts). Troque com API_URL.
     apiUrl: resolverApiUrl(process.env.API_URL),
   },
   app: {
