@@ -5,7 +5,7 @@ const LADO_MAXIMO_FOTO = 1280
 export const LADO_FOTO_IDENTIFICACAO = 1600
 const QUALIDADE_JPEG = 0.8
 
-/** A API devolve /imagens/...; o navegador chega a ela pelo proxy /api do Nuxt. */
+/** A API devolve /imagens/...; o navegador chega a ela por /api, na mesma origem do app. */
 export function enderecoImagem(url: string): string {
   return `/api${url}`
 }
