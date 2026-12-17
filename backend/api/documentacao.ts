@@ -237,6 +237,8 @@ export const documentoOpenApi = {
     description:
       'Documentação de POST /auth/cadastro, POST /auth/login e das rotas de NFC-e e de caixa do produto (todas com token bearer).',
   },
+  // A API é publicada em /api (criarAppWeb); a raiz é do frontend.
+  servers: [{ url: '/api' }],
   paths: {
     '/auth/cadastro': {
       post: {

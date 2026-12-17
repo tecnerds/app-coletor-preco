@@ -1,6 +1,6 @@
 # Backend: coletor de preços
 
-API em Node.js com Express 5 e SQLite (`node:sqlite`). Ela registra preços coletados nas lojas e controla o estoque e a importação de vendas das lojas próprias.
+API em Node.js com Express 5 e SQLite (`node:sqlite`). Ela registra preços coletados nas lojas e controla o estoque e a importação de vendas das lojas próprias. O mesmo servidor entrega o frontend: a API responde em `/api` e as telas, na raiz.
 
 ## Requisitos
 
@@ -17,11 +17,22 @@ npm run dev            # http://localhost:<PORTA>
 
 Na primeira execução, o banco é criado em `dados/coletor.db`. Ao abrir o banco, as migrações pendentes de `migracoes/` são aplicadas automaticamente.
 
+### Com o frontend
+
+```bash
+cd frontend && npm install && npm run build   # gera frontend/.output/public
+cd ../backend && npm run dev                  # app e API em http://localhost:<PORTA>
+```
+
+- A API fica em `/api` (por exemplo, `/api/health`), porque ela e as telas têm rotas iguais, como `/produtos`.
+- O backend entrega o frontend que foi gerado por último. Para mexer nas telas com recarga automática, use o `npm run dev` de `frontend/` (porta 3001), que repassa `/api` para cá.
+- Sem o frontend gerado, a API sobe sozinha e avisa no log (`frontend.nao_encontrado`). Com `NODE_ENV=production`, ela não sobe.
+
 ## Variáveis de ambiente (`.env`)
 
 | Variável          | Obrigatória       | Padrão                        | Descrição                         |
 | ----------------- | ----------------- | ----------------------------- | --------------------------------- |
-| `PORTA`           | sim               | —                             | Porta HTTP da API                 |
+| `PORTA`           | sim               | —                             | Porta do servidor (API e frontend) |
 | `SEGREDO_JWT`     | só em produção    | segredo de desenvolvimento    | Chave usada para assinar os tokens |
 | `EXPIRACAO_TOKEN` | não               | `8h`                          | Validade do token de acesso       |
 | `CAMINHO_BANCO`   | não               | `dados/coletor.db`            | Arquivo do banco SQLite           |
@@ -32,6 +43,8 @@ Na primeira execução, o banco é criado em `dados/coletor.db`. Ao abrir o banc
 | `IA_LIMITE_DIARIO` | não              | `300`                         | Identificações pela IA a cada 24 h (`0` desliga a IA) |
 | `PASTA_FOTOS_IDENTIFICACAO` | não     | `dados/fotos-identificacao`   | Fotos originais tiradas pelo app (privadas, não são servidas) |
 | `PHOTOROOM_API_KEY` | não             | —                             | Chave do Photoroom, que tira o fundo da foto de e-commerce (sem ela, vale o contorno da IA) |
+| `PASTA_FRONTEND`  | não               | `../frontend/.output/public`  | Frontend gerado, servido na raiz  |
+| `CERTIFICADO_HTTPS` e `CHAVE_HTTPS` | não | —                         | Arquivos PEM do certificado e da chave. Com os dois, o servidor sobe em HTTPS; com um só, não sobe |
 
 O `.env` é opcional: sem ele, a API usa as variáveis do ambiente.
 
@@ -130,22 +143,18 @@ As tabelas vêm da migração `005-nfce.sql`: `lojas.cnpj`, `coletas_preco.orige
 
 ## Docker
 
-Na raiz do repositório:
+Uma imagem só, com a API e o frontend. O passo a passo, com HTTPS e permissões, está em [`dockerfile.md`](../dockerfile.md).
 
-```bash
-docker build -t coletor-preco .
-docker run -p 3000:3000 coletor-preco
-```
-
-Para usar outras variáveis, passe `-e SEGREDO_JWT=...` ou `--env-file backend/.env`.
+O contêiner começa por `iniciar-servidor.sh`. Com `IP_HTTPS`, ele gera um certificado autoassinado para o IP (na pasta `PASTA_CERTIFICADO`, `/app/backend/certificado` por padrão) e define `CERTIFICADO_HTTPS` e `CHAVE_HTTPS`.
 
 ## Organização
 
 ```
-index.ts         criarApp (rotas e middlewares) e criarServicos (liga repositórios e serviços)
-server.ts        ponto de entrada: lê a configuração, abre o banco e sobe o HTTP
+index.ts         criarApp (rotas da API), criarAppWeb (API em /api + frontend) e criarServicos (liga repositórios e serviços)
+server.ts        ponto de entrada: lê a configuração, abre o banco e sobe o HTTP ou HTTPS
+iniciar-servidor.sh  entrada do contêiner: certificado autoassinado (IP_HTTPS) e servidor
 importar-cadastro.ts  linha de comando: importa ou completa o cadastro pelo CSV do ERP (npm run importar:cadastro)
-api/             rotas Express, esquemas Zod, middlewares e OpenAPI
+api/             rotas Express (inclui os arquivos do frontend), esquemas Zod, middlewares e OpenAPI
 service/         regras de negócio e portas (interfaces dos repositórios)
 repository/      implementação SQLite das portas
 infraestrutura/  banco, migrações, configuração, log, senha, token, CSV de cadastro, IA (Claude) e foto de e-commerce (sharp)
@@ -155,7 +164,7 @@ testes/          testes de API e de infraestrutura
 
 ## Rotas
 
-A documentação interativa fica em `/docs` (Swagger) e o JSON em `/openapi.json`. Todas as rotas exigem `Authorization: Bearer <token>`, exceto `/health`, `/auth/cadastro`, `/auth/login` e `/imagens/:arquivo` (a tag `<img>` não envia o token; os nomes dos arquivos são aleatórios).
+**Todas as rotas abaixo têm o prefixo `/api`**: `GET /lojas` é `GET /api/lojas`. A documentação interativa fica em `/api/docs` (Swagger) e o JSON em `/api/openapi.json`. Todas as rotas exigem `Authorization: Bearer <token>`, exceto `/health`, `/auth/cadastro`, `/auth/login` e `/imagens/:arquivo` (a tag `<img>` não envia o token; os nomes dos arquivos são aleatórios).
 
 | Método | Rota                                         | Descrição                               |
 | ------ | -------------------------------------------- | --------------------------------------- |
