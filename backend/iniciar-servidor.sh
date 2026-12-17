@@ -1,8 +1,8 @@
 #!/bin/sh
-# Entrada do contêiner do frontend: sobe o servidor do Nuxt (Nitro).
+# Entrada do contêiner: sobe o servidor, que publica a API em /api e o frontend na raiz.
 # Com IP_HTTPS definido, sobe em HTTPS com um certificado autoassinado para esse IP, criado aqui
 # mesmo na primeira vez (e de novo se o IP mudar). Sem domínio, o navegador avisa uma vez por
-# aparelho. Sem IP_HTTPS, sobe em HTTP, como antes.
+# aparelho. Sem IP_HTTPS, sobe em HTTP.
 set -eu
 
 if [ -n "${IP_HTTPS:-}" ]; then
@@ -14,7 +14,7 @@ if [ -n "${IP_HTTPS:-}" ]; then
       ;;
   esac
 
-  pasta="${PASTA_CERTIFICADO:-/app/frontend/certificado}"
+  pasta="${PASTA_CERTIFICADO:-/app/backend/certificado}"
   cert="$pasta/cert.pem"
   chave="$pasta/chave.pem"
   marca="$pasta/ip.txt"
@@ -44,9 +44,9 @@ EOF
     echo "Certificado autoassinado criado para $IP_HTTPS"
   fi
 
-  NITRO_SSL_CERT="$(cat "$cert")"
-  NITRO_SSL_KEY="$(cat "$chave")"
-  export NITRO_SSL_CERT NITRO_SSL_KEY
+  CERTIFICADO_HTTPS="$cert"
+  CHAVE_HTTPS="$chave"
+  export CERTIFICADO_HTTPS CHAVE_HTTPS
 fi
 
-exec node .output/server/index.mjs
+exec node dist/server.js
