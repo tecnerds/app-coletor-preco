@@ -5,7 +5,8 @@ import { proxyRequest, type H3Event } from 'h3'
 const CABECALHOS_DE_CONEXAO = ['connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'upgrade']
 
 export function proxyApi(event: H3Event, urlApi: string) {
-  const destino = urlApi.replace(/\/+$/, '') + event.path.replace(/^\/api/, '')
+  // A API também responde em /api, então o caminho vai igual.
+  const destino = urlApi.replace(/\/+$/, '') + event.path
   return proxyRequest(event, destino, {
     onResponse(event) {
       for (const nome of CABECALHOS_DE_CONEXAO) event.node.res.removeHeader(nome)
