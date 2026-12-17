@@ -1,5 +1,6 @@
-import { ErroNaoEncontrado, ErroSemPermissao, ErroValidacao } from './erros.js';
+import { ErroNaoEncontrado, ErroValidacao } from './erros.js';
 import { paraPublico, prepararUsuario, type DadosNovoUsuario } from './novo-usuario.js';
+import { exigirAdmin } from './permissao.js';
 import type { RepositorioUsuarioPorta } from './portas/repositorios.js';
 import type { PerfilUsuario, UsuarioAutenticado, UsuarioPublico } from './tipos.js';
 
@@ -35,8 +36,4 @@ export class ServicoUsuario {
     }
     return paraPublico(this.repositorioUsuario.atualizar(id, novo));
   }
-}
-
-function exigirAdmin(solicitante: UsuarioAutenticado): void {
-  if (solicitante.perfil !== 'admin') throw new ErroSemPermissao('Só o administrador pode fazer isso');
 }

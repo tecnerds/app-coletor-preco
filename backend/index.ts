@@ -15,6 +15,7 @@ import {
 import { criarRotasFrontend } from './api/rotas/rotas-frontend.js';
 import { criarRotasArquivosImagem, criarRotasImagemProduto } from './api/rotas/rotas-imagens.js';
 import { criarRotasPrecos } from './api/rotas/rotas-precos.js';
+import { criarRotasAjustesLista, criarRotasListaColeta } from './api/rotas/rotas-lista-coleta.js';
 import { criarRotasImportacoes } from './api/rotas/rotas-importacoes.js';
 import { criarRotasLojas } from './api/rotas/rotas-lojas.js';
 import { criarRotasCaixa, criarRotasNfce } from './api/rotas/rotas-nfce.js';
@@ -39,6 +40,7 @@ import { RepositorioColeta } from './repository/repositorio-coleta.js';
 import { RepositorioIdentificacao } from './repository/repositorio-identificacao.js';
 import { RepositorioImagemProduto } from './repository/repositorio-imagem-produto.js';
 import { RepositorioImportacao } from './repository/repositorio-importacao.js';
+import { RepositorioListaColeta } from './repository/repositorio-lista-coleta.js';
 import { RepositorioLoja } from './repository/repositorio-loja.js';
 import { RepositorioMovimento } from './repository/repositorio-movimento.js';
 import { RepositorioNfce } from './repository/repositorio-nfce.js';
@@ -56,6 +58,7 @@ import { ServicoEstoque } from './service/servico-estoque.js';
 import { ServicoIdentificacao } from './service/servico-identificacao.js';
 import { ServicoImagemProduto } from './service/servico-imagem-produto.js';
 import { ServicoImportacao } from './service/servico-importacao.js';
+import { ServicoListaColeta } from './service/servico-lista-coleta.js';
 import { ServicoLoja } from './service/servico-loja.js';
 import { ServicoNfce } from './service/servico-nfce.js';
 import { ServicoProduto } from './service/servico-produto.js';
@@ -67,6 +70,7 @@ export interface Servicos {
   lojas: ServicoLoja;
   produtos: ServicoProduto;
   coletas: ServicoColeta;
+  listaColeta: ServicoListaColeta;
   estoque: ServicoEstoque;
   importacoes: ServicoImportacao;
   imagens: ServicoImagemProduto;
@@ -132,6 +136,12 @@ export function criarServicos(
     lojas: new ServicoLoja(repositorioLoja),
     produtos: new ServicoProduto(repositorioProduto),
     coletas: new ServicoColeta(repositorioColeta, repositorioProduto, repositorioLoja),
+    listaColeta: new ServicoListaColeta(
+      new RepositorioListaColeta(banco),
+      repositorioLoja,
+      repositorioProduto,
+      imagens.agora,
+    ),
     estoque: new ServicoEstoque(repositorioMovimento, repositorioProduto, repositorioLoja),
     importacoes: new ServicoImportacao(
       repositorioLoja,
@@ -209,12 +219,14 @@ export function criarApp(servicos: Servicos): Express {
   app.use('/lojas/:id/nfce', autenticar, criarRotasNfce(servicos.nfce));
   app.use('/lojas/:id/produtos/:produtoId/caixa', autenticar, criarRotasCaixa(servicos.nfce));
   app.use('/lojas/:id/precos', autenticar, criarRotasPrecos(servicos.coletas));
+  app.use('/lojas/:id/lista-coleta', autenticar, criarRotasListaColeta(servicos.listaColeta));
   app.use('/lojas/:id/identificacoes', autenticar, criarRotasIdentificacoesDaLoja(servicos.identificacoes));
   app.use('/lojas', autenticar, criarRotasLojas(servicos.lojas));
   app.use('/produtos/:id/imagem', autenticar, criarRotasImagemProduto(servicos.imagens));
   app.use('/produtos/:id/cadastro', autenticar, criarRotasCadastroProduto(servicos.identificacoes));
   app.use('/produtos', autenticar, criarRotasProdutos(servicos.produtos, servicos.coletas));
   app.use('/imagens', criarRotasArquivosImagem(servicos.imagens));
+  app.use('/lista-coleta/ajustes', autenticar, criarRotasAjustesLista(servicos.listaColeta));
   app.use('/coletas', autenticar, criarRotasColetas(servicos.coletas));
   app.use('/identificacoes', autenticar, criarRotasIdentificacoes(servicos.identificacoes));
 

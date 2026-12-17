@@ -121,6 +121,11 @@ export const esquemaParametrosProduto = z.object({
   produtoId: z.coerce.number().int().positive(),
 });
 
+export const esquemaParametroProdutoId = esquemaParametrosProduto.pick({ produtoId: true });
+
+/** Ajuste do administrador na lista de coleta. */
+export const esquemaAjusteLista = z.object({ tipo: z.enum(['incluir', 'tirar']) });
+
 export const esquemaArquivoImportacao = z.object({
   produtos: z.array(
     z.object({

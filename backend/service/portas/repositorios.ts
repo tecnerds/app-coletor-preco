@@ -1,3 +1,4 @@
+import type { AjusteLista, AjusteListaDetalhado, ProdutoDaLista, VendasProduto } from '../lista-coleta.js';
 import type { ItemVendido, NfceDetalhada, NfceGravada, NovaNfce, ResumoNfce, UltimaVendaNfce } from '../nfce.js';
 import type {
   AlteracaoProduto,
@@ -82,6 +83,23 @@ export interface RepositorioColetaPorta {
   pesquisarPrecosDaLoja(lojaId: number, termos: string[], codigo: string | null): PrecoNaLoja[];
   /** Só os produtos com este código da loja/EAN, ou este id, com o último preço na loja. */
   precosExatosNaLoja(lojaId: number, chave: { codigo: string | null; produtoId: number | null }): PrecoNaLoja[];
+}
+
+export interface RepositorioListaColetaPorta {
+  /** Quando foi a última venda nas lojas próprias; null se ainda não há vendas. */
+  ultimaVendaEm(): string | null;
+  /** Vendas de cada produto nas lojas próprias a partir deste instante (ISO UTC). */
+  vendasDesde(desde: string): VendasProduto[];
+  /** Os produtos com o preço e a situação deles na loja, na ordem recebida. */
+  produtosNaLoja(lojaId: number, produtos: readonly number[]): ProdutoDaLista[];
+  /** Grava a marcação, renovando a que houver. */
+  marcarNaoEncontrado(lojaId: number, produtoId: number, usuarioId: number, quando: string): void;
+  desmarcarNaoEncontrado(lojaId: number, produtoId: number): void;
+  /** Em ordem de nome do produto. */
+  listarAjustes(): AjusteListaDetalhado[];
+  /** Grava o ajuste do produto, substituindo o que houver. */
+  ajustar(ajuste: AjusteLista, usuarioId: number, quando: string): void;
+  removerAjuste(produtoId: number): void;
 }
 
 export interface RepositorioMovimentoPorta {

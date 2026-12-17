@@ -17,7 +17,14 @@ function criarBancoVersao1(caminho: string): void {
   banco.close();
 }
 
-const MIGRACOES = ['001-inicial.sql', '002-estoque.sql', '003-imagens.sql', '004-cadastro-ia.sql', '005-nfce.sql'];
+const MIGRACOES = [
+  '001-inicial.sql',
+  '002-estoque.sql',
+  '003-imagens.sql',
+  '004-cadastro-ia.sql',
+  '005-nfce.sql',
+  '006-admin-e-exclusao.sql',
+];
 
 /** Banco numa versão antiga, montado com as migrações da época numa pasta à parte. */
 function criarBancoNaVersao(versao: number, pasta: string): DatabaseSync {
@@ -57,14 +64,16 @@ describe('abrirBanco', () => {
       'imagens_produto',
       'importacoes',
       'itens_nfce',
+      'lista_coleta_ajustes',
       'lojas',
       'movimentos_estoque',
       'nfce',
       'pagamentos_nfce',
       'produtos',
+      'produtos_nao_encontrados',
       'usuarios',
     ]);
-    expect(banco.prepare('PRAGMA user_version').get()).toEqual({ user_version: 6 });
+    expect(banco.prepare('PRAGMA user_version').get()).toEqual({ user_version: 7 });
   });
 
   it('guarda no produto os dados do cadastro do ERP e marca a foto pronta para e-commerce', () => {
@@ -88,7 +97,7 @@ describe('abrirBanco', () => {
 
     const banco = abrirBanco(caminho);
 
-    expect(banco.prepare('PRAGMA user_version').get()).toEqual({ user_version: 6 });
+    expect(banco.prepare('PRAGMA user_version').get()).toEqual({ user_version: 7 });
     expect(banco.prepare('SELECT email FROM usuarios').all()).toEqual([{ email: 'ana@x.com' }]);
     banco.close();
   });
@@ -137,7 +146,7 @@ describe('abrirBanco', () => {
 
     aplicarMigracoes(banco);
 
-    expect(banco.prepare('PRAGMA user_version').get()).toEqual({ user_version: 6 });
+    expect(banco.prepare('PRAGMA user_version').get()).toEqual({ user_version: 7 });
     expect(banco.prepare('SELECT produto_id, origem FROM coletas_preco ORDER BY produto_id').all()).toEqual([
       { produto_id: 1, origem: 'importacao' },
       { produto_id: 2, origem: 'manual' },
@@ -181,6 +190,35 @@ describe('abrirBanco', () => {
       { preco_centavos: 1449, excluida_em: null, excluida_por: null },
     ]);
     expect(() => banco.prepare("UPDATE usuarios SET perfil = 'rei'").run()).toThrow();
+    banco.close();
+  });
+
+  it('a migração da lista de coleta: um ajuste por produto, um "não encontrado" por produto e loja', () => {
+    pastaTemporaria = mkdtempSync(join(tmpdir(), 'coletor-'));
+    const banco = criarBancoNaVersao(6, pastaTemporaria);
+    banco.exec(`
+      INSERT INTO usuarios (id, nome, email, hash_senha) VALUES (1, 'Ana', 'ana@x.com', 'h');
+      INSERT INTO lojas (id, nome) VALUES (1, 'A'), (2, 'B');
+      INSERT INTO produtos (id, nome) VALUES (1, 'CAFE');
+      INSERT INTO coletas_preco (produto_id, loja_id, preco_centavos, coletado_em, coletado_por) VALUES (1, 1, 1449, 'agora', 1);
+    `);
+
+    aplicarMigracoes(banco);
+
+    expect(banco.prepare('SELECT preco_centavos FROM coletas_preco').all()).toEqual([{ preco_centavos: 1449 }]);
+    const ajustar = banco.prepare(
+      'INSERT INTO lista_coleta_ajustes (produto_id, tipo, ajustado_por, ajustado_em) VALUES (?, ?, 1, ?)',
+    );
+    expect(() => ajustar.run(1, 'esconder', 'agora')).toThrow();
+    ajustar.run(1, 'tirar', 'agora');
+    expect(() => ajustar.run(1, 'incluir', 'agora')).toThrow();
+
+    const marcar = banco.prepare(
+      'INSERT INTO produtos_nao_encontrados (loja_id, produto_id, marcado_por, marcado_em) VALUES (?, 1, 1, ?)',
+    );
+    marcar.run(1, 'agora');
+    marcar.run(2, 'agora');
+    expect(() => marcar.run(1, 'agora')).toThrow();
     banco.close();
   });
 

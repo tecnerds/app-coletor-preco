@@ -1,4 +1,5 @@
 import { formatarCentavos } from '../service/dinheiro.js';
+import type { ListaColeta } from '../service/lista-coleta.js';
 import type { CaixaDoProduto, ConferenciaRelatorio, NfceDetalhada, PreviaNfce, ResumoNfce } from '../service/nfce.js';
 import { formatarMilesimos } from '../service/quantidade.js';
 import type {
@@ -65,6 +66,13 @@ export function formatarPrecoNaLoja(item: PrecoNaLoja) {
     emPromocao: item.emPromocao,
     coletadoEm: item.coletadoEm,
     imagem: item.imagem === null ? null : enderecoImagem(item.imagem),
+  };
+}
+
+export function formatarListaColeta(lista: ListaColeta) {
+  return {
+    itens: lista.itens.map((item) => ({ ...formatarPrecoNaLoja(item), origem: item.origem, situacao: item.situacao })),
+    resumo: lista.resumo,
   };
 }
 
