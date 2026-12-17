@@ -197,6 +197,12 @@ testes/          testes de API e de infraestrutura
 | GET    | `/coletas?produtoId=&lojaId=&minhas=&origem=` | Lista as coletas. `minhas=true` traz só as de quem pergunta; `origem` é `manual`, `importacao` ou `nfce` |
 | DELETE | `/coletas/:id`                               | Exclui um preço coletado na gôndola (quem registrou ou o administrador) |
 | GET    | `/lojas/:id/precos?busca=`                   | Consulta de preço na loja: nome, código da loja ou EAN, com o último preço nela |
+| GET    | `/lojas/:id/lista-coleta`                    | O que conferir na visita a esta loja: itens com a situação e o resumo (ver "Lista de coleta") |
+| PUT    | `/lojas/:id/lista-coleta/:produtoId/nao-encontrado` | Marca que o produto não foi achado nesta loja |
+| DELETE | `/lojas/:id/lista-coleta/:produtoId/nao-encontrado` | Desfaz a marcação                |
+| GET    | `/lista-coleta/ajustes`                      | Produtos incluídos e tirados da lista (só administrador) |
+| PUT    | `/lista-coleta/ajustes/:produtoId`           | Inclui ou tira um produto: `{ "tipo": "incluir" }` ou `"tirar"` (só administrador) |
+| DELETE | `/lista-coleta/ajustes/:produtoId`           | Volta o produto ao automático (só administrador) |
 | GET    | `/lojas/:id/estoque?busca=&situacao=`        | Saldos da loja; `situacao` é `negativo`, `zerado`, `positivo` ou `nao_inventariado` |
 | POST   | `/lojas/:id/estoque/entradas`                | Entrada de mercadoria                   |
 | POST   | `/lojas/:id/estoque/inventario`              | Contagem de inventário                  |
@@ -215,7 +221,7 @@ testes/          testes de API e de infraestrutura
 
 ### Contas e perfis
 
-- Há dois perfis: `repositor` e `admin`. O administrador faz tudo o que o repositor faz, cria e desativa contas e exclui coletas de qualquer pessoa.
+- Há dois perfis: `repositor` e `admin`. O administrador faz tudo o que o repositor faz, cria e desativa contas e exclui coletas de qualquer pessoa. Ajustar a lista de coleta também é só dele.
 - **O cadastro é fechado.** `/auth/cadastro` só funciona com o banco sem nenhuma conta, e essa primeira conta é a do administrador. As outras são criadas em `POST /usuarios`.
 - Conta desativada perde o acesso na hora, mesmo com o token ainda válido: a API confere a conta no banco a cada requisição.
 - O último administrador ativo não pode ser desativado nem virar repositor.
@@ -236,6 +242,25 @@ O preço suspeito não é gravado. A resposta é 409, com `codigo: "preco_suspei
 - Só preços da gôndola (`origem` = `manual`) podem ser excluídos. Os do caixa vêm das notas e das importações.
 - A coleta não é apagada: fica marcada em `excluida_em` e `excluida_por` e sai de todas as consultas, e o preço anterior volta a valer.
 - Não há edição. Para corrigir, exclua e registre de novo.
+
+### Lista de coleta
+
+`GET /lojas/:id/lista-coleta` diz o que conferir na visita a uma loja. A regra fica em `service/lista-coleta.ts`:
+
+- **Produtos:** os 100 com mais vendas nas lojas próprias, nos 90 dias até a última venda importada. Conta quantas vezes o produto passou no caixa, e não a quantidade, para quilo e unidade se compararem. Devolução não conta.
+- **Ajustes do administrador**, que valem para todas as lojas: produto tirado dá lugar ao próximo mais vendido; produto incluído soma aos 100. Cada produto tem um ajuste só, e o último vale.
+- **Situação**, por loja:
+
+| `situacao` | Quando |
+| ---------- | ------ |
+| `em_dia` | O preço da gôndola (`origem` = `manual`) foi coletado há até 7 dias |
+| `nao_encontrado` | Marcado há até 7 dias, sem coleta depois |
+| `pendente` | Os outros |
+
+- **O preço do caixa não deixa o item em dia**, porque a visita confere a gôndola. Ele aparece no item, com a `origem`.
+- **Ordem:** pendentes, não encontrados e em dia; em cada grupo, do mais vendido ao menos vendido.
+
+A lista sai das vendas importadas: com poucos dias de vendas, a ordem dos menos vendidos é quase um empate, e melhora a cada importação. As tabelas `lista_coleta_ajustes` e `produtos_nao_encontrados` vêm da migração `007-lista-coleta.sql`.
 
 ### Busca por nome
 

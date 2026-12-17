@@ -62,8 +62,8 @@ frontend/
 ├── layouts/              default.vue (menu) · autenticacao.vue (login e cadastro)
 ├── pages/                Telas (roteadas pelo nome do arquivo)
 ├── components/           Apresentação: formulários, cartões, leitor de código
-├── composables/          Estado e regras (useConsultaPreco, useRegistrarPreco, useIdentificacao, useCompletarCadastro, useEstoque...)
-├── servicos/             Chamadas HTTP (recebem o $api); estoque.ts, movimentos.ts e importacao.ts no estoque, nfce.ts e caixa.ts nas NFC-e
+├── composables/          Estado e regras (useConsultaPreco, useRegistrarPreco, useListaColeta, useColetaContinua, useIdentificacao, useCompletarCadastro, useEstoque...)
+├── servicos/             Chamadas HTTP (recebem o $api); lista-coleta.ts na Coleta; estoque.ts, movimentos.ts e importacao.ts no estoque, nfce.ts e caixa.ts nas NFC-e
 ├── plugins/              01.sessao.ts (cookies ↔ estado) · 02.api.ts ($api)
 ├── middleware/           autenticacao.global.ts · loja-selecionada.ts · somente-admin.ts
 ├── utils/                Funções puras (ean, preco, quantidade, erros, camera, navegacao...)
@@ -98,7 +98,7 @@ frontend/
 | `/cadastro` | autenticacao | Cria a primeira conta, a do administrador, e entra em seguida. Sem link no login: com uma conta criada, a API recusa, e as outras são feitas em `/usuarios` |
 | `/loja` | default | Lista as lojas, filtra e escolhe a loja atual. "Nova loja" cria uma |
 | `/consultar` | default | **Preço** (tela inicial, exige loja escolhida): busca por nome, código da loja ou código de barras, mostra o preço da loja atual em destaque, com as outras lojas abaixo, e registra o preço. Aceita `?produto=ID` e `?ean=` para abrir um produto |
-| `/coletar` | | Redireciona para `/consultar` (com `?ean=`, abre o produto pelo código). Registrar preço passou para a tela Preço |
+| `/coletar` | default | **Coleta** (exige loja escolhida): o que falta conferir nesta loja, e leitura de um produto atrás do outro (ver "Coleta"). Com `?ean=`, endereço antigo, vai para `/consultar` |
 | `/produtos` | | Redireciona para `/consultar` (a busca de produtos foi unificada com a de preço) |
 | `/produtos/[id]` | | Redireciona para `/consultar?produto=ID` |
 | `/historico` | default | **Minhas coletas**, aberta pelo Perfil: os preços que a pessoa registrou na gôndola, paginados ("Carregar mais"), com o switch "Só a loja atual". O administrador tem também "De toda a equipe". Tocar numa coleta mostra a loja, o preço e a data dela (ver "Minhas coletas") |
@@ -153,8 +153,9 @@ produto aberto                          → foto (toque amplia) · marca e nome 
     - uma faixa do menor ao maior preço, com um marcador por loja e esta loja em destaque. O marcador diz a loja, o preço e quando foi coletado (tooltip e leitor de tela);
     - a lista em ordem de preço, que traz os mesmos valores sem depender da faixa: a diferença para esta loja e os selos "Menor preço" e "Promoção". A linha desta loja fica destacada.
     - As cores da faixa foram validadas para contraste e daltonismo, nos temas claro e escuro.
-- **Registrar preço** (`FolhaAcao` + `FormularioPreco` + `useRegistrarPreco`):
+- **Registrar preço** (`FolhaRegistroPreco` + `FormularioPreco` + `useRegistrarPreco`, a mesma folha da tela Coleta):
   - O botão fica logo abaixo do preço e abre uma folha de baixo no celular (diálogo no notebook) com o preço e "Em promoção".
+  - **Mesmo preço:** se já há preço nesta loja, a folha mostra o último, com a idade, e um botão que grava o mesmo valor (e a mesma marca de promoção) com um toque.
   - Vale para qualquer produto, com ou sem EAN: a coleta vai por `produtoId` (`POST /coletas`, sem `coletadoEm`; a data é do servidor).
   - **Centavos automáticos** (`CampoPreco`, `mascararCentavos`): o campo usa só os dígitos, e os dois últimos são os centavos. `1500` vira `15,00`. O custo da entrada de estoque usa o mesmo campo.
   - **Preço suspeito** (`ConfirmacaoPreco`): se a API achar o preço muito diferente do último (409 `preco_suspeito`), a folha mostra os dois valores, com "Corrigir" e "Está certo, salvar". A regra é da API.
@@ -166,8 +167,8 @@ produto aberto                          → foto (toque amplia) · marca e nome 
   - Ao abrir o produto, o app pede a foto (`GET /produtos/:id/imagem`). Se ainda não houver, a API tenta o Open Food Facts nessa hora, com limite diário.
   - A foto própria vem do cadastro completado pela câmera (ver abaixo) e já está pronta para e-commerce.
   - A foto fica grande, numa vitrine quadrada branca. Tocar nela amplia (tela cheia no celular).
-  - Sem foto, aparece "Sem foto" numa caixa mais baixa no celular. Se a foto estiver pendente no cadastro, "Adicionar foto" abre o assistente.
-  - Na lista, cada produto com foto mostra a miniatura inteira, sem cortar, em fundo branco; sem foto, um ícone de embalagem. O nome ocupa até duas linhas.
+  - Sem foto, no celular fica só uma linha ("Sem foto"), para o preço subir na tela; no notebook, o quadro vazio. Se a foto estiver pendente no cadastro, "Adicionar foto" abre o assistente.
+  - Na lista, cada produto com foto mostra a miniatura inteira, sem cortar, em fundo branco; sem foto, um ícone de embalagem. O nome ocupa até três linhas. A linha do produto é o `ItemProdutoLoja`, o mesmo da tela Coleta.
   - As imagens vêm de `/api/imagens/...`, sem token.
 - **Fotografar produto** (`BotaoFotografarProduto` + `useIdentificacao`, `ListaCandidatos`):
   - No celular fica ao lado de "Escanear"; no notebook, ao lado de "Usar webcam". O leitor ao vivo também oferece "Sem código? Fotografar o produto".
@@ -188,6 +189,32 @@ produto aberto                          → foto (toque amplia) · marca e nome 
     - "Digitar o código", no leitor, também volta para a busca.
   - **Notebook:** o campo abre em foco para o leitor USB. Depois do Enter ele é limpo para o próximo código.
 - **Respostas atrasadas:** `useConsultaPreco` as descarta, então ao bipar ou digitar em sequência só vale a última.
+
+### Coleta (`/coletar`)
+
+A visita a uma loja: o que falta conferir, e o registro de um preço atrás do outro.
+
+```
+[Loja X · Trocar]
+[ Escanear ]
+12 de 100 em dia                        [Ajustar lista] (administrador)
+Pendentes 88 · Em dia 12 · Não encontrados 0
+tocar num item   → registrar preço → salva e volta para a lista
+                   [Não achei nesta loja] · [Tirar da lista] (administrador)
+Escanear         → lê o código → registrar preço → salva → a câmera volta para o próximo
+                   → código não cadastrado → "Continuar escaneando" ou "Cadastrar"
+```
+
+- **Lista** (`useListaColeta`): vem pronta da API, com a situação de cada produto (ver "Lista de coleta" em [`backend/README.md`](../backend/README.md)). Depois de cada mudança ela é buscada de novo, porque outra pessoa pode estar coletando na mesma loja.
+- **Preço do caixa:** aparece como "no caixa há 3 dias" e não tira o item dos pendentes, porque a visita confere a gôndola.
+- **Não achei nesta loja:** o item sai dos pendentes por 7 dias, com Desfazer no aviso.
+- **Leitura contínua** (`useColetaContinua`):
+  - A câmera volta sozinha quando a folha de preço fecha, com ou sem preço salvo. Só fechar a câmera encerra.
+  - O aviso "Preço salvo · Desfazer" aparece por cima da câmera.
+  - A câmera volta ainda apontada para o produto que acabou de ser lido. Esse código não abre de novo sozinho: o leitor avisa e oferece "Abrir de novo".
+  - Produto da lista abre sem consultar a API. Produto fora da lista também pode ser registrado.
+  - Com "Digitar o código" (ou o leitor USB, no notebook), a digitação continua de um produto para o outro.
+- **Ajustar lista** (`AjustesLista` + `useAjustesLista`, só administrador): inclui um produto e desfaz os ajustes já feitos. Vale para todas as lojas.
 
 ### Minhas coletas (`/historico`)
 
@@ -220,7 +247,7 @@ Na loja própria, o cartão de preço (`CartaoPrecoLoja`, `useCaixaProduto`) mos
 | 960px ou mais | menu lateral permanente (`v-navigation-drawer`) e diálogos modais |
 
 - A safe-area do iPhone (notch e indicador de início) é medida por `composables/useAreaSegura.ts`, que lê `env(safe-area-inset-*)` por meio de uma sonda no DOM. O layout `default.vue` usa esses valores na barra superior e na inferior.
-- O menu tem 3 itens: Preço, Estoque (só em loja própria) e Perfil. "Minhas coletas" fica no Perfil. Os itens vêm de `itensNavegacao(lojaPropria)` em `utils/navegacao.ts` e valem para as duas barras.
+- O menu tem 4 itens: Preço, Coleta, Estoque (só em loja própria) e Perfil. "Minhas coletas" fica no Perfil. Os itens vêm de `itensNavegacao(lojaPropria)` em `utils/navegacao.ts` e valem para as duas barras.
 
 ## Leitor de código de barras
 
@@ -288,6 +315,7 @@ npm run dev:https
 - [ ] **PWA:** "Adicionar à Tela de Início" abre em modo standalone; é preciso entrar de novo; a câmera funciona nesse modo.
 - [ ] **Fluxo completo:** escanear → produto → Registrar preço → salvar → "Preço salvo" → escanear o próximo. Código não cadastrado → Cadastrar produto → já pede o preço.
 - [ ] **Preço:** digitar `1500` mostra `15,00`; um valor muito diferente do último pede confirmação; "Desfazer" no aviso traz o preço anterior de volta.
+- [ ] **Coleta:** tocar num item e em "Mesmo preço" grava com um toque; escanear, salvar e já escanear o próximo, por uns 10 produtos. Conferir dois pontos que só o aparelho mostra: se o Safari **pede a permissão da câmera de novo** a cada produto, e se o **teclado abre sozinho** no campo de preço depois de escanear.
 - [ ] **Fotografar produto:** a câmera traseira abre; um produto com EAN impresso abre direto; um produto sem EAN mostra "É este produto?".
 - [ ] **Completar cadastro:** foto sobre superfície clara → "Sim, é este produto" → escanear → conferir checagens e caixas → Salvar → o EAN e a foto aparecem → "Desfazer" no aviso. Escolhendo o produto em "É este produto?", o assistente abre direto no código de barras.
 - [ ] **Foto de e-commerce:** o fundo fica branco e o produto inteiro aparece, sem bordas cortadas; se não ficou boa, desmarque "Foto para e-commerce" antes de salvar.
