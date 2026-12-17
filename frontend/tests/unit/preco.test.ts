@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatarPreco, normalizarPreco, partesDoPreco } from '../../utils/preco'
+import { formatarPreco, mascararCentavos, normalizarPreco, partesDoPreco } from '../../utils/preco'
 
 describe('normalizarPreco', () => {
   it.each([
@@ -19,6 +19,33 @@ describe('normalizarPreco', () => {
     'rejeita %j',
     (entrada) => expect(normalizarPreco(entrada)).toBeNull(),
   )
+})
+
+describe('mascararCentavos (os dígitos entram pelos centavos, como no caixa)', () => {
+  it.each([
+    ['1', '0,01'],
+    ['15', '0,15'],
+    ['1500', '15,00'],
+    ['150000', '1.500,00'],
+    ['0,001', '0,01'],
+    ['15,000', '150,00'],
+    ['15,0', '1,50'],
+    ['12.90', '12,90'],
+    ['R$ 12,90', '12,90'],
+    ['12a', '0,12'],
+    ['123456789', '123.456,78'],
+  ])('%s vira %s', (digitado, mostrado) => {
+    expect(mascararCentavos(digitado)).toBe(mostrado)
+  })
+
+  it.each(['', 'abc', ',', '0', '0,00', '000'])('%j fica vazio: apagar tudo limpa o campo', (digitado) => {
+    expect(mascararCentavos(digitado)).toBe('')
+  })
+
+  it('o resultado é aceito por normalizarPreco', () => {
+    expect(normalizarPreco(mascararCentavos('1500'))).toBe('15.00')
+    expect(normalizarPreco(mascararCentavos('123456789'))).toBe('123456.78')
+  })
 })
 
 describe('formatarPreco', () => {

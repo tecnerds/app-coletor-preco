@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { traduzirErroApi } from '../../utils/erros'
+import { lerPrecoSuspeito, traduzirErroApi } from '../../utils/erros'
 
 describe('traduzirErroApi', () => {
   it('usa o erro do corpo e mapeia detalhes em campos', () => {
@@ -44,4 +44,31 @@ describe('traduzirErroApi', () => {
   it('valor não-objeto é tratado como erro de rede', () => {
     expect(traduzirErroApi(undefined).status).toBeNull()
   })
+})
+
+describe('lerPrecoSuspeito', () => {
+  const referencia = {
+    lojaId: 3,
+    lojaNome: 'Mercado A',
+    lojaRede: null,
+    preco: '18.99',
+    emPromocao: false,
+    coletadoEm: '2026-12-11T15:00:00.000Z',
+  }
+
+  it('lê a referência do 409 preco_suspeito', () => {
+    const erro = { status: 409, data: { erro: 'x', codigo: 'preco_suspeito', referencia } }
+    expect(lerPrecoSuspeito(erro)).toEqual({ referencia })
+  })
+
+  it('produto sem nenhum preço vem sem referência', () => {
+    expect(lerPrecoSuspeito({ status: 409, data: { erro: 'x', codigo: 'preco_suspeito', referencia: null } })).toEqual({
+      referencia: null,
+    })
+  })
+
+  it.each([undefined, new TypeError('Failed to fetch'), { status: 409, data: { erro: 'EAN repetido' } }, { status: 422 }])(
+    'outros erros devolvem null',
+    (erro) => expect(lerPrecoSuspeito(erro)).toBeNull(),
+  )
 })

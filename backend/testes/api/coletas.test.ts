@@ -70,7 +70,7 @@ describe('/coletas', () => {
   it('lista com filtro, limite e deslocamento', async () => {
     const outraLoja = (await request(app).post('/lojas').set(autorizacao()).send({ nome: 'Loja B' })).body.id;
     await registrar({ produtoId, lojaId, preco: '1.00' });
-    await registrar({ produtoId, lojaId: outraLoja, preco: '2.00' });
+    await registrar({ produtoId, lojaId: outraLoja, preco: '1.20' });
 
     const todas = await request(app).get('/coletas').set(autorizacao());
     const filtrada = await request(app).get('/coletas').query({ lojaId: outraLoja }).set(autorizacao());
@@ -78,7 +78,7 @@ describe('/coletas', () => {
 
     expect(todas.body).toHaveLength(2);
     expect(filtrada.body).toHaveLength(1);
-    expect(filtrada.body[0]).toMatchObject({ lojaId: outraLoja, preco: '2.00' });
+    expect(filtrada.body[0]).toMatchObject({ lojaId: outraLoja, preco: '1.20' });
     expect(paginada.body).toHaveLength(1);
   });
 
@@ -93,5 +93,58 @@ describe('/coletas', () => {
   it('responde 422 para limite fora de 1..200', async () => {
     const resposta = await request(app).get('/coletas').query({ limite: 500 }).set(autorizacao());
     expect(resposta.status).toBe(422);
+  });
+
+  describe('preço fora do normal', () => {
+    it('muito diferente do último: 409 com o código e a referência, e nada é gravado', async () => {
+      await registrar({ produtoId, lojaId, preco: '18,99' });
+
+      const resposta = await registrar({ produtoId, lojaId, preco: '15000,00' });
+
+      expect(resposta.status).toBe(409);
+      expect(resposta.body).toEqual({
+        erro: 'Preço muito diferente do último registrado. Confira a etiqueta e confirme.',
+        codigo: 'preco_suspeito',
+        referencia: {
+          lojaId,
+          lojaNome: 'Loja A',
+          lojaRede: null,
+          preco: '18.99',
+          emPromocao: false,
+          coletadoEm: expect.any(String),
+        },
+      });
+      expect((await request(app).get('/coletas').set(autorizacao())).body).toHaveLength(1);
+    });
+
+    it('sem preço na loja, compara com a outra', async () => {
+      const outraLoja = (await request(app).post('/lojas').set(autorizacao()).send({ nome: 'Loja B' })).body.id;
+      await registrar({ produtoId, lojaId, preco: '18,99' });
+
+      const resposta = await registrar({ produtoId, lojaId: outraLoja, preco: '15000,00' });
+
+      expect(resposta.status).toBe(409);
+      expect(resposta.body.referencia).toMatchObject({ lojaId, preco: '18.99' });
+    });
+
+    it('produto sem nenhum preço e valor muito alto: 409 sem referência', async () => {
+      const resposta = await registrar({ produtoId, lojaId, preco: '1500,00' });
+
+      expect(resposta.status).toBe(409);
+      expect(resposta.body).toEqual({
+        erro: 'Preço alto para um produto ainda sem preço. Confira a etiqueta e confirme.',
+        codigo: 'preco_suspeito',
+        referencia: null,
+      });
+    });
+
+    it('confirmado: true grava o preço mesmo fora do normal', async () => {
+      await registrar({ produtoId, lojaId, preco: '18,99' });
+
+      const resposta = await registrar({ produtoId, lojaId, preco: '9,99', confirmado: true });
+
+      expect(resposta.status).toBe(201);
+      expect(resposta.body).toMatchObject({ preco: '9.99' });
+    });
   });
 });

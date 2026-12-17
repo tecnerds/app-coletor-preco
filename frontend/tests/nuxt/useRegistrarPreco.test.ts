@@ -97,4 +97,84 @@ describe('useRegistrarPreco', () => {
     expect(await r.salvar(7, { preco: '5', emPromocao: false })).toBeNull()
     expect(r.erros.value).toEqual({ preco: 'Preço inválido' })
   })
+
+  describe('preço fora do normal', () => {
+    const referencia = {
+      lojaId: 3,
+      lojaNome: 'Mercado A',
+      lojaRede: null,
+      preco: '18.99',
+      emPromocao: false,
+      coletadoEm: '2026-12-08T15:00:00.000Z',
+    }
+    const suspeito = erroHttp(409, { erro: 'Preço muito diferente', codigo: 'preco_suspeito', referencia })
+
+    it('pede confirmação em vez de salvar, com o preço e a referência', async () => {
+      vi.mocked(coletas.criarColeta).mockRejectedValue(suspeito)
+      const r = useRegistrarPreco()
+      r.abrir()
+
+      expect(await r.salvar(7, { preco: '15.000,00', emPromocao: false })).toBeNull()
+
+      expect(r.confirmacao.value).toEqual({ preco: '15000.00', referencia })
+      expect(r.mensagemErro.value).toBe('')
+      expect(r.aberto.value).toBe(true)
+      expect(r.salvando.value).toBe(false)
+    })
+
+    it('confirmar reenvia o mesmo preço com confirmado: true e fecha', async () => {
+      vi.mocked(coletas.criarColeta).mockRejectedValueOnce(suspeito)
+      const r = useRegistrarPreco()
+      r.abrir()
+      await r.salvar(7, { preco: '12,90', emPromocao: true })
+
+      const ultimo = await r.confirmar()
+
+      expect(coletas.criarColeta).toHaveBeenLastCalledWith(expect.anything(), {
+        produtoId: 7,
+        lojaId: 3,
+        preco: '12.90',
+        emPromocao: true,
+        confirmado: true,
+      })
+      expect(ultimo).toMatchObject({ lojaId: 3, preco: '12.90' })
+      expect(r.confirmacao.value).toBeNull()
+      expect(r.aberto.value).toBe(false)
+    })
+
+    it('a loja trocada no meio não muda o destino do preço confirmado', async () => {
+      vi.mocked(coletas.criarColeta).mockRejectedValueOnce(suspeito)
+      const r = useRegistrarPreco()
+      await r.salvar(7, { preco: '12,90', emPromocao: false })
+      useLojaAtual().definir({ id: 9, nome: 'Outra', rede: null })
+
+      await r.confirmar()
+
+      expect(coletas.criarColeta).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ lojaId: 3 }))
+    })
+
+    it('erro ao confirmar aparece na mensagem e mantém a confirmação, para tentar de novo', async () => {
+      vi.mocked(coletas.criarColeta).mockRejectedValueOnce(suspeito).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      const r = useRegistrarPreco()
+      r.abrir()
+      await r.salvar(7, { preco: '12,90', emPromocao: false })
+
+      expect(await r.confirmar()).toBeNull()
+      expect(r.mensagemErro.value).toContain('Sem conexão com o servidor')
+      expect(r.confirmacao.value).not.toBeNull()
+      expect(r.aberto.value).toBe(true)
+    })
+
+    it('corrigir volta ao formulário; abrir de novo começa limpo', async () => {
+      vi.mocked(coletas.criarColeta).mockRejectedValue(suspeito)
+      const r = useRegistrarPreco()
+      await r.salvar(7, { preco: '12,90', emPromocao: false })
+      r.corrigir()
+      expect(r.confirmacao.value).toBeNull()
+
+      await r.salvar(7, { preco: '12,90', emPromocao: false })
+      r.abrir()
+      expect(r.confirmacao.value).toBeNull()
+    })
+  })
 })

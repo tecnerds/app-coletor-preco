@@ -28,14 +28,7 @@ onMounted(() => campo.value?.focus())
       autocomplete="off"
       :error-messages="erros.quantidade"
     />
-    <v-text-field
-      v-model="custo"
-      label="Custo unitário (opcional)"
-      prefix="R$"
-      inputmode="decimal"
-      autocomplete="off"
-      :error-messages="erros.custoUnitario"
-    />
+    <CampoPreco v-model="custo" label="Custo unitário (opcional)" :error-messages="erros.custoUnitario" />
     <v-text-field
       v-model="documento"
       label="Nota / observação (opcional)"

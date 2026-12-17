@@ -10,10 +10,12 @@ const emit = defineEmits<{ salvar: [dados: DadosPreco] }>()
 
 const preco = ref('')
 const emPromocao = ref(false)
-const podeSalvar = computed(() => preco.value.trim() !== '')
+const podeSalvar = computed(() => preco.value !== '')
 const campoPreco = ref<{ focus: () => void } | null>(null)
 
-onMounted(() => campoPreco.value?.focus())
+const focar = () => campoPreco.value?.focus()
+onMounted(focar)
+defineExpose({ focar })
 
 function enviar() {
   emit('salvar', { preco: preco.value, emPromocao: emPromocao.value })
@@ -22,14 +24,11 @@ function enviar() {
 
 <template>
   <v-form @submit.prevent="enviar">
-    <v-text-field
+    <CampoPreco
       ref="campoPreco"
       v-model="preco"
       label="Preço"
-      prefix="R$"
-      inputmode="decimal"
       enterkeyhint="done"
-      autocomplete="off"
       autofocus
       variant="outlined"
       class="campo-preco"

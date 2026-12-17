@@ -24,6 +24,19 @@ export function normalizarPreco(texto: string): string | null {
   return Number(valor) > 0 ? valor : null
 }
 
+// 8 dígitos (R$ 999.999,99) passam de qualquer preço de supermercado.
+const MAXIMO_DIGITOS = 8
+const formatadorDecimal = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2 })
+
+/**
+ * Campo de preço que preenche pelos centavos: '1500' → '15,00'. Só os dígitos contam, então esquecer a
+ * vírgula não multiplica o preço por cem. Sem nenhum valor devolve '', para o campo poder ficar vazio.
+ */
+export function mascararCentavos(texto: string): string {
+  const digitos = texto.replace(/\D/g, '').replace(/^0+/, '').slice(0, MAXIMO_DIGITOS)
+  return digitos ? formatadorDecimal.format(Number(digitos) / 100) : ''
+}
+
 const formatadorReal = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
 /** '5.89' → 'R$ 5,89'. */

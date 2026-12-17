@@ -1,13 +1,14 @@
 import { resolverData } from './datas.js';
 import { paraCentavos } from './dinheiro.js';
 import { validarEan } from './ean.js';
-import { ErroNaoEncontrado } from './erros.js';
+import { ErroNaoEncontrado, ErroPrecoSuspeito } from './erros.js';
 import type {
   RepositorioColetaPorta,
   RepositorioLojaPorta,
   RepositorioProdutoPorta,
 } from './portas/repositorios.js';
 import { resolverPaginacao } from './paginacao.js';
+import { conferirPreco } from './preco-suspeito.js';
 import { termosDeBusca } from './texto.js';
 import type { ColetaDetalhada, ColetaPreco, ConsultaPreco, PrecoNaLoja, UltimoPrecoPorLoja } from './tipos.js';
 
@@ -19,20 +20,33 @@ export class ServicoColeta {
     private readonly agora: () => Date = () => new Date(),
   ) {}
 
+  /** Preço fora do normal (conferirPreco) só é gravado com `confirmado`. */
   registrar(
-    dados: { produtoId: number; lojaId: number; preco: string; emPromocao?: boolean; coletadoEm?: string },
+    dados: {
+      produtoId: number;
+      lojaId: number;
+      preco: string;
+      emPromocao?: boolean;
+      coletadoEm?: string;
+      confirmado?: boolean;
+    },
     usuarioId: number,
   ): ColetaPreco {
     const precoCentavos = paraCentavos(dados.preco);
     if (!this.repositorioProduto.buscarPorId(dados.produtoId)) throw new ErroNaoEncontrado('Produto não encontrado');
     if (!this.repositorioLoja.buscarPorId(dados.lojaId)) throw new ErroNaoEncontrado('Loja não encontrada');
+    const coletadoEm = resolverData(dados.coletadoEm, this.agora(), 'da coleta');
+    if (!dados.confirmado) {
+      const conferencia = conferirPreco(precoCentavos, dados.lojaId, this.repositorioColeta.ultimosPorLoja(dados.produtoId));
+      if (conferencia.suspeito) throw new ErroPrecoSuspeito(conferencia.referencia);
+    }
 
     return this.repositorioColeta.inserir({
       produtoId: dados.produtoId,
       lojaId: dados.lojaId,
       precoCentavos,
       emPromocao: dados.emPromocao ?? false,
-      coletadoEm: resolverData(dados.coletadoEm, this.agora(), 'da coleta'),
+      coletadoEm,
       coletadoPor: usuarioId,
       origem: 'manual',
     });

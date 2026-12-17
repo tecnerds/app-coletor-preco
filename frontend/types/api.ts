@@ -64,6 +64,8 @@ export interface NovaColeta {
   preco: string
   emPromocao?: boolean
   coletadoEm?: string
+  /** Preço fora do normal já conferido por quem coletou. */
+  confirmado?: boolean
 }
 
 export interface UltimoPreco {

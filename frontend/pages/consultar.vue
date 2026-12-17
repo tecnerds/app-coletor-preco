@@ -12,7 +12,7 @@ import {
 } from '@mdi/js'
 import type { DadosProduto } from '~/composables/useCadastrarProduto'
 import type { DadosPreco } from '~/composables/useRegistrarPreco'
-import type { CadastroProduto, PrecoNaLoja } from '~/types/api'
+import type { CadastroProduto, PrecoNaLoja, UltimoPreco } from '~/types/api'
 import { eanValido } from '~/utils/ean'
 import { enderecoImagem } from '~/utils/imagem'
 import { formatarPreco } from '~/utils/preco'
@@ -58,8 +58,11 @@ const {
   salvando: salvandoPreco,
   erros: errosPreco,
   mensagemErro: erroPreco,
+  confirmacao: confirmacaoPreco,
   abrir: abrirRegistroPreco,
   salvar: salvarPreco,
+  confirmar: confirmarPreco,
+  corrigir: corrigirPreco,
 } = useRegistrarPreco()
 const {
   aberto: cadastrandoProduto,
@@ -111,6 +114,7 @@ interface Aviso {
 
 const busca = ref('')
 const campoBusca = ref<{ focus: () => void } | null>(null)
+const formularioPreco = ref<{ focar: () => void } | null>(null)
 const leitorAberto = ref(false)
 const aviso = ref<Aviso | null>(null)
 // Cada aviso novo recomeça a contagem do snackbar.
@@ -210,10 +214,25 @@ function aoRecusarCandidatos() {
   busca.value = buscaSugerida.value
 }
 
-async function aoSalvarPreco(dados: DadosPreco) {
+function aoSalvarPreco(dados: DadosPreco) {
   const id = produto.value?.id
-  if (id === undefined) return
-  const novo = await salvarPreco(id, dados)
+  if (id !== undefined) void concluirRegistro(id, salvarPreco(id, dados))
+}
+
+function aoConfirmarPreco() {
+  const id = produto.value?.id
+  if (id !== undefined) void concluirRegistro(id, confirmarPreco())
+}
+
+/** O preço digitado continua no formulário para ser corrigido. */
+async function aoCorrigirPreco() {
+  corrigirPreco()
+  await nextTick()
+  formularioPreco.value?.focar()
+}
+
+async function concluirRegistro(id: number, registro: Promise<UltimoPreco | null>) {
+  const novo = await registro
   if (!novo) return
   if (produto.value?.id === id) {
     registrarPrecoDaLoja(novo)
@@ -477,7 +496,23 @@ async function aoUsarManual() {
     <FolhaAcao v-model="registrandoPreco" titulo="Registrar preço">
       <p v-if="produto" class="text-subtitle-1 font-weight-medium mb-3">{{ produto.nome }}</p>
       <v-alert v-if="erroPreco" type="error" variant="tonal" class="mb-3">{{ erroPreco }}</v-alert>
-      <FormularioPreco v-if="registrandoPreco" :erros="errosPreco" :carregando="salvandoPreco" @salvar="aoSalvarPreco" />
+      <ConfirmacaoPreco
+        v-if="confirmacaoPreco"
+        :preco="confirmacaoPreco.preco"
+        :referencia="confirmacaoPreco.referencia"
+        :carregando="salvandoPreco"
+        @corrigir="aoCorrigirPreco"
+        @confirmar="aoConfirmarPreco"
+      />
+      <!-- v-show: na confirmação o formulário só some, guardando o preço digitado. -->
+      <FormularioPreco
+        v-if="registrandoPreco"
+        v-show="!confirmacaoPreco"
+        ref="formularioPreco"
+        :erros="errosPreco"
+        :carregando="salvandoPreco"
+        @salvar="aoSalvarPreco"
+      />
     </FolhaAcao>
 
     <FolhaAcao v-model="cadastrandoProduto" titulo="Cadastrar produto">

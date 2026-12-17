@@ -80,8 +80,8 @@ describe('página /estoque/entrada', () => {
     expect(wrapper.text()).toContain('Saldo no sistema: 4 un')
 
     await wrapper.find('input[aria-label="Quantidade"], input[inputmode="decimal"]').setValue('10')
-    const custo = wrapper.findAll('input[inputmode="decimal"]')[1]!
-    await custo.setValue('2,5')
+    // O custo usa a mesma máscara do preço: 250 é R$ 2,50.
+    await wrapper.findComponent({ name: 'CampoPreco' }).find('input').setValue('250')
     const documento = wrapper.findAll('input').find((i) => !i.attributes('inputmode') && i.attributes('type') !== 'search')!
     await documento.setValue('NF 123')
     expect(wrapper.text()).toContain('R$')

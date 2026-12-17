@@ -6,8 +6,10 @@ import {
   ErroIndisponivel,
   ErroNaoAutorizado,
   ErroNaoEncontrado,
+  ErroPrecoSuspeito,
   ErroValidacao,
 } from '../../service/erros.js';
+import { formatarUltimoPreco } from '../formatacao.js';
 import { caminhoCompleto } from './registrar-requisicoes.js';
 
 export const tratarRotaNaoEncontrada: RequestHandler = (_req, res) => {
@@ -26,6 +28,12 @@ export const tratarErros: ErrorRequestHandler = (erro, req, res, _next) => {
     res.status(422).json({ erro: erro.message });
   } else if (erro instanceof ErroNaoEncontrado) {
     res.status(404).json({ erro: erro.message });
+  } else if (erro instanceof ErroPrecoSuspeito) {
+    res.status(409).json({
+      erro: erro.message,
+      codigo: 'preco_suspeito',
+      referencia: erro.referencia && formatarUltimoPreco(erro.referencia),
+    });
   } else if (erro instanceof ErroConflito) {
     res.status(409).json({ erro: erro.message });
   } else if (erro instanceof ErroNaoAutorizado) {

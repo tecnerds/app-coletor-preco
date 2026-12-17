@@ -332,6 +332,42 @@ describe('página /consultar (Preço)', () => {
       expect(wrapper.findComponent(CartaoPrecoLoja).props('preco')).toMatchObject({ preco: '18.90' })
     })
 
+    it('preço fora do normal pede confirmação na folha: Corrigir volta com o valor digitado; confirmar salva', async () => {
+      const suspeito = {
+        status: 409,
+        data: { erro: 'x', codigo: 'preco_suspeito', referencia: precosCoca[0] },
+      }
+      vi.mocked(coletas.criarColeta).mockRejectedValueOnce(suspeito).mockRejectedValueOnce(suspeito)
+      const wrapper = await montar(false)
+      await enviarCodigo(wrapper, EAN)
+      await botao(wrapper, 'Registrar preço')!.trigger('click')
+      await flushPromises()
+      const campo = () => wrapper.findComponent(FormularioPreco).find('input').element as HTMLInputElement
+      await wrapper.findComponent(FormularioPreco).find('input').setValue('105000')
+      await wrapper.findComponent(FormularioPreco).find('form').trigger('submit')
+      await flushPromises()
+
+      expect(document.body.textContent).toContain('Está certo, salvar')
+      expect(wrapper.findComponent(FormularioPreco).isVisible()).toBe(false)
+
+      botaoNaTela('Corrigir')!.click()
+      await flushPromises()
+      expect(botaoNaTela('Está certo, salvar')).toBeUndefined()
+      expect(campo().value).toBe('1.050,00')
+
+      await wrapper.findComponent(FormularioPreco).find('form').trigger('submit')
+      await flushPromises()
+      botaoNaTela('Está certo, salvar')!.click()
+      await flushPromises()
+
+      expect(coletas.criarColeta).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining({ preco: '1050.00', confirmado: true }),
+      )
+      expect(folha(wrapper, 'Registrar preço').props('modelValue')).toBe(false)
+      expect(document.body.textContent).toContain('Preço salvo')
+    })
+
     it('erro ao registrar o preço fica no formulário, que continua aberto', async () => {
       vi.mocked(coletas.criarColeta).mockRejectedValue(new TypeError('Failed to fetch'))
       const wrapper = await montar(false)

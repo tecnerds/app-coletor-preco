@@ -46,6 +46,8 @@ export const esquemaColeta = z.object({
   preco: z.string(),
   emPromocao: z.boolean().optional(),
   coletadoEm: z.string().optional(),
+  /** Quem coletou já conferiu o preço fora do normal (409 preco_suspeito). */
+  confirmado: z.boolean().optional(),
 });
 
 export const esquemaFiltroColetas = z.object({
