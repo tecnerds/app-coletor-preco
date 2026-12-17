@@ -249,6 +249,22 @@ describe('importação de NFC-e: gravação', () => {
     ]);
   });
 
+  it('coleta excluída não conta como preço anterior: o preço do caixa é gravado mesmo sendo igual ao dela', async () => {
+    const { servicos, loja, usuario, idDoCodigo, banco } = await prepararLoja();
+    const amaciante = idDoCodigo('000001');
+    const coleta = servicos.coletas.registrar(
+      { produtoId: amaciante, lojaId: loja.id, preco: '13,99', coletadoEm: '2026-10-30T10:00:00.000Z', confirmado: true },
+      usuario.id,
+    );
+    servicos.coletas.excluir(coleta.id, usuario);
+
+    servicos.nfce.importar(loja.id, LOTE, usuario.id);
+
+    expect(
+      banco.prepare("SELECT preco_centavos FROM coletas_preco WHERE produto_id = ? AND origem = 'nfce'").all(amaciante),
+    ).toEqual([{ preco_centavos: 1399 }]);
+  });
+
   it('devolve o EAN que o Excel estragou e preenche o NCM, registrando de qual nota veio', async () => {
     const { servicos, loja, usuario, idDoCodigo, banco } = await prepararLoja();
 

@@ -27,6 +27,10 @@ export function useRegistrarPreco() {
   const confirmacao = ref<ConfirmacaoPreco | null>(null)
   // A coleta à espera de confirmação, com a loja em que foi feita.
   let pendente: { coleta: NovaColeta; loja: LojaAtual } | null = null
+  const desfazendo = ref(false)
+  const erroDesfazer = ref('')
+  // A última coleta salva, que ainda pode ser desfeita.
+  let ultimaColetaId: number | null = null
 
   function limparErros() {
     erros.value = {}
@@ -80,6 +84,7 @@ export function useRegistrarPreco() {
     salvando.value = true
     try {
       const coleta = await coletas.criarColeta(useNuxtApp().$api, nova)
+      ultimaColetaId = coleta.id
       corrigir()
       aberto.value = false
       return {
@@ -106,5 +111,36 @@ export function useRegistrarPreco() {
     }
   }
 
-  return { aberto, salvando, erros, mensagemErro, confirmacao, abrir, fechar, salvar, confirmar, corrigir }
+  /** Exclui o preço que acabou de ser salvo; false se não havia o que desfazer ou se falhou (erroDesfazer). */
+  async function desfazer(): Promise<boolean> {
+    if (ultimaColetaId === null) return false
+    erroDesfazer.value = ''
+    desfazendo.value = true
+    try {
+      await coletas.excluirColeta(useNuxtApp().$api, ultimaColetaId)
+      ultimaColetaId = null
+      return true
+    } catch (e) {
+      erroDesfazer.value = traduzirErroApi(e).mensagem
+      return false
+    } finally {
+      desfazendo.value = false
+    }
+  }
+
+  return {
+    aberto,
+    salvando,
+    erros,
+    mensagemErro,
+    confirmacao,
+    desfazendo,
+    erroDesfazer,
+    abrir,
+    fechar,
+    salvar,
+    confirmar,
+    corrigir,
+    desfazer,
+  }
 }

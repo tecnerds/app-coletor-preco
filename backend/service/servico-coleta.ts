@@ -1,7 +1,7 @@
 import { resolverData } from './datas.js';
 import { paraCentavos } from './dinheiro.js';
 import { validarEan } from './ean.js';
-import { ErroNaoEncontrado, ErroPrecoSuspeito } from './erros.js';
+import { ErroNaoEncontrado, ErroPrecoSuspeito, ErroSemPermissao, ErroValidacao } from './erros.js';
 import type {
   RepositorioColetaPorta,
   RepositorioLojaPorta,
@@ -10,7 +10,15 @@ import type {
 import { resolverPaginacao } from './paginacao.js';
 import { conferirPreco } from './preco-suspeito.js';
 import { termosDeBusca } from './texto.js';
-import type { ColetaDetalhada, ColetaPreco, ConsultaPreco, PrecoNaLoja, UltimoPrecoPorLoja } from './tipos.js';
+import type {
+  ColetaListada,
+  ColetaPreco,
+  ConsultaPreco,
+  OrigemColeta,
+  PrecoNaLoja,
+  UltimoPrecoPorLoja,
+  UsuarioAutenticado,
+} from './tipos.js';
 
 export class ServicoColeta {
   constructor(
@@ -52,8 +60,34 @@ export class ServicoColeta {
     });
   }
 
-  listar(filtro: { produtoId?: number; lojaId?: number; limite?: number; deslocamento?: number }): ColetaDetalhada[] {
-    return this.repositorioColeta.listar({ ...filtro, ...resolverPaginacao(filtro) });
+  /** As coletas, da mais recente para a mais antiga, com o que `solicitante` pode excluir. */
+  listar(
+    filtro: {
+      produtoId?: number;
+      lojaId?: number;
+      minhas?: boolean;
+      origem?: OrigemColeta;
+      limite?: number;
+      deslocamento?: number;
+    },
+    solicitante: UsuarioAutenticado,
+  ): ColetaListada[] {
+    const { minhas, ...resto } = filtro;
+    const coletadoPor = minhas ? solicitante.id : undefined;
+    return this.repositorioColeta
+      .listar({ ...resto, coletadoPor, ...resolverPaginacao(filtro) })
+      .map((coleta) => ({ ...coleta, podeExcluir: daGondola(coleta) && cuidaDaColeta(coleta, solicitante) }));
+  }
+
+  /** Tira uma coleta errada das consultas; o preço anterior volta a valer. */
+  excluir(id: number, solicitante: UsuarioAutenticado): void {
+    const coleta = this.repositorioColeta.buscarPorId(id);
+    if (!coleta) throw new ErroNaoEncontrado('Coleta não encontrada');
+    if (!daGondola(coleta)) throw new ErroValidacao('Só preços coletados na gôndola podem ser excluídos');
+    if (!cuidaDaColeta(coleta, solicitante)) {
+      throw new ErroSemPermissao('Só quem registrou a coleta ou o administrador pode excluir');
+    }
+    this.repositorioColeta.excluir(id, solicitante.id, this.agora().toISOString());
   }
 
   ultimosPrecosPorLoja(produtoId: number): UltimoPrecoPorLoja[] {
@@ -80,3 +114,9 @@ export class ServicoColeta {
     return this.repositorioColeta.pesquisarPrecosDaLoja(lojaId, termos, /^\d+$/.test(texto) ? texto : null);
   }
 }
+
+/** Os preços do caixa e da importação são o registro do que foi vendido: não se excluem. */
+const daGondola = (coleta: ColetaPreco) => coleta.origem === 'manual';
+
+const cuidaDaColeta = (coleta: ColetaPreco, usuario: UsuarioAutenticado) =>
+  usuario.perfil === 'admin' || coleta.coletadoPor === usuario.id;

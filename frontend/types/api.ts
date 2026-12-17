@@ -65,12 +65,17 @@ export interface Coleta {
   emPromocao: boolean
   coletadoEm: string
   coletadoPor: number
+  /** manual: coletado na gôndola; os outros vêm do caixa. */
+  origem: 'manual' | 'importacao' | 'nfce'
   criadoEm: string
 }
 
 export interface ColetaDetalhada extends Coleta {
   produtoNome: string
   lojaNome: string
+  coletadoPorNome: string
+  /** A API diz se quem está logado pode excluir esta coleta. */
+  podeExcluir: boolean
 }
 
 export interface NovaColeta {
@@ -120,6 +125,8 @@ export interface ConsultaPreco {
 export interface FiltroColetas {
   produtoId?: number
   lojaId?: number
+  minhas?: boolean
+  origem?: Coleta['origem']
   limite?: number
   deslocamento?: number
 }

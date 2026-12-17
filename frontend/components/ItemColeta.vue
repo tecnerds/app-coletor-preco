@@ -3,9 +3,21 @@ import type { ColetaDetalhada } from '~/types/api'
 import { formatarDataHora } from '~/utils/datas'
 import { formatarPreco } from '~/utils/preco'
 
-const props = defineProps<{ coleta: ColetaDetalhada }>()
+const props = defineProps<{
+  coleta: ColetaDetalhada
+  /** Na lista de toda a equipe, diz quem coletou. */
+  mostrarQuem?: boolean
+}>()
 
-const subtitulo = computed(() => `${props.coleta.lojaNome} · ${formatarDataHora(props.coleta.coletadoEm)}`)
+const subtitulo = computed(() =>
+  [
+    props.coleta.lojaNome,
+    formatarDataHora(props.coleta.coletadoEm),
+    props.mostrarQuem ? `por ${props.coleta.coletadoPorNome}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · '),
+)
 </script>
 
 <template>

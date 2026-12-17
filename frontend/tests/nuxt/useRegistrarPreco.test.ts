@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as coletas from '~/servicos/coletas'
 
-vi.mock('~/servicos/coletas', () => ({ criarColeta: vi.fn(), listarColetas: vi.fn() }))
+vi.mock('~/servicos/coletas', () => ({ criarColeta: vi.fn(), listarColetas: vi.fn(), excluirColeta: vi.fn() }))
 
 const LOJA = { id: 3, nome: 'Mercado A', rede: 'Rede X' }
 const erroHttp = (status: number, data: unknown = { erro: 'x' }) => ({ status, data })
@@ -13,6 +13,7 @@ const coleta = {
   emPromocao: true,
   coletadoEm: '2026-12-11T15:00:00.000Z',
   coletadoPor: 1,
+  origem: 'manual' as const,
   criadoEm: '2026-12-11T15:00:00.000Z',
 }
 
@@ -175,6 +176,42 @@ describe('useRegistrarPreco', () => {
       await r.salvar(7, { preco: '12,90', emPromocao: false })
       r.abrir()
       expect(r.confirmacao.value).toBeNull()
+    })
+  })
+
+  describe('desfazer o preço que acabou de salvar', () => {
+    beforeEach(() => {
+      vi.mocked(coletas.excluirColeta).mockReset().mockResolvedValue(undefined)
+    })
+
+    it('exclui a coleta salva', async () => {
+      const r = useRegistrarPreco()
+      await r.salvar(7, { preco: '12,90', emPromocao: false })
+
+      const promessa = r.desfazer()
+      expect(r.desfazendo.value).toBe(true)
+      expect(await promessa).toBe(true)
+
+      expect(coletas.excluirColeta).toHaveBeenCalledWith(expect.anything(), 40)
+      expect(r.desfazendo.value).toBe(false)
+    })
+
+    it('só desfaz uma vez, e nada antes de salvar', async () => {
+      const r = useRegistrarPreco()
+      expect(await r.desfazer()).toBe(false)
+      await r.salvar(7, { preco: '12,90', emPromocao: false })
+      await r.desfazer()
+      expect(await r.desfazer()).toBe(false)
+      expect(coletas.excluirColeta).toHaveBeenCalledOnce()
+    })
+
+    it('se falhar, dá o motivo e pode tentar de novo', async () => {
+      vi.mocked(coletas.excluirColeta).mockRejectedValueOnce(new TypeError('x'))
+      const r = useRegistrarPreco()
+      await r.salvar(7, { preco: '12,90', emPromocao: false })
+      expect(await r.desfazer()).toBe(false)
+      expect(r.erroDesfazer.value).toContain('Sem conexão com o servidor')
+      expect(await r.desfazer()).toBe(true)
     })
   })
 })

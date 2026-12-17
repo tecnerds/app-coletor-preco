@@ -28,6 +28,7 @@ interface LinhaColeta {
 interface LinhaColetaDetalhada extends LinhaColeta {
   produto_nome: string;
   loja_nome: string;
+  coletado_por_nome: string;
 }
 
 interface LinhaUltimoPreco {
@@ -54,8 +55,11 @@ interface LinhaPrecoNaLoja {
   imagem: string | null;
 }
 
+/** Toda consulta filtra excluida_em IS NULL: coleta excluída só existe para auditoria. */
 export class RepositorioColeta implements RepositorioColetaPorta {
   private readonly sqlInserir: StatementSync;
+  private readonly sqlBuscarPorId: StatementSync;
+  private readonly sqlExcluir: StatementSync;
   private readonly sqlListar: StatementSync;
   private readonly sqlUltimosPorLoja: StatementSync;
   private readonly sqlPesquisarPrecosDaLoja: StatementSync;
@@ -68,25 +72,34 @@ export class RepositorioColeta implements RepositorioColetaPorta {
       VALUES (:produtoId, :lojaId, :precoCentavos, :emPromocao, :coletadoEm, :coletadoPor, :origem)
       RETURNING *`);
 
+    this.sqlBuscarPorId = banco.prepare('SELECT * FROM coletas_preco WHERE id = ? AND excluida_em IS NULL');
+    this.sqlExcluir = banco.prepare(
+      'UPDATE coletas_preco SET excluida_em = :quando, excluida_por = :usuarioId WHERE id = :id AND excluida_em IS NULL',
+    );
+
     this.sqlAnterior = banco.prepare(`
       SELECT * FROM coletas_preco
-      WHERE produto_id = :produtoId AND loja_id = :lojaId AND coletado_em < :antesDe
+      WHERE produto_id = :produtoId AND loja_id = :lojaId AND coletado_em < :antesDe AND excluida_em IS NULL
       ORDER BY coletado_em DESC, id DESC
       LIMIT 1`);
     this.sqlUltimaDaOrigem = banco.prepare(`
       SELECT * FROM coletas_preco
-      WHERE produto_id = :produtoId AND loja_id = :lojaId AND origem = :origem
+      WHERE produto_id = :produtoId AND loja_id = :lojaId AND origem = :origem AND excluida_em IS NULL
       ORDER BY coletado_em DESC, id DESC
       LIMIT 1`);
 
     // Filtros opcionais com SQL fixo: parâmetro NULL desliga a condição.
     this.sqlListar = banco.prepare(`
-      SELECT c.*, p.nome AS produto_nome, l.nome AS loja_nome
+      SELECT c.*, p.nome AS produto_nome, l.nome AS loja_nome, u.nome AS coletado_por_nome
       FROM coletas_preco c
       JOIN produtos p ON p.id = c.produto_id
       JOIN lojas l ON l.id = c.loja_id
-      WHERE (:produtoId IS NULL OR c.produto_id = :produtoId)
+      JOIN usuarios u ON u.id = c.coletado_por
+      WHERE c.excluida_em IS NULL
+        AND (:produtoId IS NULL OR c.produto_id = :produtoId)
         AND (:lojaId IS NULL OR c.loja_id = :lojaId)
+        AND (:coletadoPor IS NULL OR c.coletado_por = :coletadoPor)
+        AND (:origem IS NULL OR c.origem = :origem)
       ORDER BY c.coletado_em DESC, c.id DESC
       LIMIT :limite OFFSET :deslocamento`);
 
@@ -99,7 +112,7 @@ export class RepositorioColeta implements RepositorioColetaPorta {
                ROW_NUMBER() OVER (PARTITION BY c.loja_id ORDER BY c.coletado_em DESC, c.id DESC) AS posicao
         FROM coletas_preco c
         JOIN lojas l ON l.id = c.loja_id
-        WHERE c.produto_id = :produtoId
+        WHERE c.produto_id = :produtoId AND c.excluida_em IS NULL
       )
       WHERE posicao = 1
       ORDER BY preco_centavos, loja_nome`);
@@ -113,7 +126,7 @@ export class RepositorioColeta implements RepositorioColetaPorta {
           SELECT produto_id, preco_centavos, em_promocao, coletado_em,
                  ROW_NUMBER() OVER (PARTITION BY produto_id ORDER BY coletado_em DESC, id DESC) AS posicao
           FROM coletas_preco
-          WHERE loja_id = :lojaId
+          WHERE loja_id = :lojaId AND excluida_em IS NULL
         )
         WHERE posicao = 1
       ),
@@ -155,6 +168,15 @@ export class RepositorioColeta implements RepositorioColetaPorta {
     return paraColeta(linha as unknown as LinhaColeta);
   }
 
+  buscarPorId(id: number): ColetaPreco | undefined {
+    const linha = this.sqlBuscarPorId.get(id) as unknown as LinhaColeta | undefined;
+    return linha && paraColeta(linha);
+  }
+
+  excluir(id: number, usuarioId: number, quando: string): void {
+    this.sqlExcluir.run({ id, usuarioId, quando });
+  }
+
   anterior(produtoId: number, lojaId: number, antesDe: string): ColetaPreco | undefined {
     const linha = this.sqlAnterior.get({ produtoId, lojaId, antesDe }) as unknown as LinhaColeta | undefined;
     return linha && paraColeta(linha);
@@ -169,10 +191,17 @@ export class RepositorioColeta implements RepositorioColetaPorta {
     const linhas = this.sqlListar.all({
       produtoId: filtro.produtoId ?? null,
       lojaId: filtro.lojaId ?? null,
+      coletadoPor: filtro.coletadoPor ?? null,
+      origem: filtro.origem ?? null,
       limite: filtro.limite,
       deslocamento: filtro.deslocamento,
     }) as unknown as LinhaColetaDetalhada[];
-    return linhas.map((linha) => ({ ...paraColeta(linha), produtoNome: linha.produto_nome, lojaNome: linha.loja_nome }));
+    return linhas.map((linha) => ({
+      ...paraColeta(linha),
+      produtoNome: linha.produto_nome,
+      lojaNome: linha.loja_nome,
+      coletadoPorNome: linha.coletado_por_nome,
+    }));
   }
 
   ultimosPorLoja(produtoId: number): UltimoPrecoPorLoja[] {

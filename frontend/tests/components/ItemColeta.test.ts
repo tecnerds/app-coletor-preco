@@ -10,9 +10,12 @@ const coleta = {
   emPromocao: false,
   coletadoEm: '2026-12-01T17:30:00.000Z',
   coletadoPor: 1,
+  origem: 'manual' as const,
   criadoEm: '2026-12-01T17:30:00.000Z',
   produtoNome: 'Leite integral',
   lojaNome: 'Mercado Central',
+  coletadoPorNome: 'Ana',
+  podeExcluir: true,
 }
 
 describe('ItemColeta', () => {

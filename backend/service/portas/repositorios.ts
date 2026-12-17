@@ -66,8 +66,12 @@ export interface RepositorioProdutoPorta {
   listarCategorias(): ParCategoria[];
 }
 
+/** Coleta excluída não aparece em nenhuma consulta. */
 export interface RepositorioColetaPorta {
   inserir(nova: NovaColetaPreco): ColetaPreco;
+  buscarPorId(id: number): ColetaPreco | undefined;
+  /** Marca a coleta como excluída; o registro continua no banco, com quem excluiu e quando. */
+  excluir(id: number, usuarioId: number, quando: string): void;
   /** Última coleta do produto na loja antes deste instante, de qualquer origem. */
   anterior(produtoId: number, lojaId: number, antesDe: string): ColetaPreco | undefined;
   /** Coleta mais recente do produto na loja feita por esta origem ('manual' é a da gôndola). */

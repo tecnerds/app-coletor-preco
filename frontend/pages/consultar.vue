@@ -41,6 +41,7 @@ const {
   abrirPorId,
   abrirCadastrado,
   registrarPrecoDaLoja,
+  recarregarPrecos,
   voltar,
 } = useConsultaPreco()
 const { caixa, recarregar: recarregarCaixa } = useCaixaProduto(computed(() => produto.value?.id))
@@ -63,6 +64,9 @@ const {
   salvar: salvarPreco,
   confirmar: confirmarPreco,
   corrigir: corrigirPreco,
+  desfazer: desfazerPreco,
+  desfazendo: desfazendoPreco,
+  erroDesfazer: erroDesfazerPreco,
 } = useRegistrarPreco()
 const {
   aberto: cadastrandoProduto,
@@ -108,8 +112,8 @@ const {
 interface Aviso {
   texto: string
   cor: 'success' | 'info' | 'error'
-  /** Oferece desfazer o último cadastro salvo. */
-  desfazer?: boolean
+  /** Oferece desfazer o que acabou de ser salvo. */
+  desfazer?: 'cadastro' | 'preco'
 }
 
 const busca = ref('')
@@ -238,7 +242,17 @@ async function concluirRegistro(id: number, registro: Promise<UltimoPreco | null
     registrarPrecoDaLoja(novo)
     void recarregarCaixa()
   }
-  mostrarAviso({ texto: 'Preço salvo', cor: 'success' })
+  mostrarAviso({ texto: 'Preço salvo', cor: 'success', desfazer: 'preco' })
+}
+
+async function aoDesfazerPreco() {
+  if (await desfazerPreco()) {
+    mostrarAviso({ texto: 'Preço desfeito', cor: 'info' })
+    void recarregarPrecos()
+    void recarregarCaixa()
+  } else {
+    mostrarAviso({ texto: erroDesfazerPreco.value, cor: 'error', desfazer: 'preco' })
+  }
 }
 
 /** Produto cadastrado: abre na tela e já pede o preço. */
@@ -258,7 +272,7 @@ function aoCompletarCadastro() {
 async function aoSalvarCadastro() {
   if (!(await salvar())) return
   atualizarProdutoAberto(salvo.value?.produto)
-  mostrarAviso({ texto: 'Cadastro salvo', cor: 'success', desfazer: true })
+  mostrarAviso({ texto: 'Cadastro salvo', cor: 'success', desfazer: 'cadastro' })
 }
 
 async function aoDesfazerCadastro() {
@@ -266,7 +280,7 @@ async function aoDesfazerCadastro() {
     atualizarProdutoAberto(situacao.value?.produto)
     mostrarAviso({ texto: 'Alterações desfeitas', cor: 'info' })
   } else {
-    mostrarAviso({ texto: erroCadastro.value, cor: 'error', desfazer: true })
+    mostrarAviso({ texto: erroCadastro.value, cor: 'error', desfazer: 'cadastro' })
   }
 }
 
@@ -571,7 +585,8 @@ async function aoUsarManual() {
     >
       {{ aviso?.texto }}
       <template v-if="aviso?.desfazer" #actions>
-        <v-btn variant="text" :loading="desfazendo" @click="aoDesfazerCadastro">Desfazer</v-btn>
+        <v-btn v-if="aviso.desfazer === 'preco'" variant="text" :loading="desfazendoPreco" @click="aoDesfazerPreco">Desfazer</v-btn>
+        <v-btn v-else variant="text" :loading="desfazendo" @click="aoDesfazerCadastro">Desfazer</v-btn>
       </template>
     </v-snackbar>
   </div>

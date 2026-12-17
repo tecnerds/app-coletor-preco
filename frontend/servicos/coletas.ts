@@ -8,3 +8,7 @@ export function criarColeta(api: ClienteApi, dados: NovaColeta) {
 export function listarColetas(api: ClienteApi, filtro: FiltroColetas = {}) {
   return api<ColetaDetalhada[]>('/coletas', { query: { ...filtro } })
 }
+
+export function excluirColeta(api: ClienteApi, id: number) {
+  return api<void>(`/coletas/${id}`, { method: 'DELETE' })
+}

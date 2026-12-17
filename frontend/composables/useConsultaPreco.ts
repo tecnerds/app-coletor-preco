@@ -162,10 +162,36 @@ export function useConsultaPreco() {
   /** O preço que o repositor acabou de registrar nesta loja aparece no produto aberto e na lista. */
   function registrarPrecoDaLoja(novo: UltimoPreco) {
     precosProduto.value = [...precosProduto.value.filter((p) => p.lojaId !== novo.lojaId), novo]
+    acertarItemDaLista()
+  }
+
+  /** Busca de novo os preços do produto aberto (depois de desfazer um preço, o anterior volta). */
+  async function recarregarPrecos() {
     const id = produto.value?.id
+    if (id === undefined) return
+    const numero = ultimaConsulta
+    try {
+      const todos = await produtos.listarUltimosPrecos(useNuxtApp().$api, id)
+      if (numero !== ultimaConsulta) return
+      precosProduto.value = todos
+      acertarItemDaLista()
+    } catch (e) {
+      if (numero === ultimaConsulta) mensagemErro.value = traduzirErroApi(e).mensagem
+    }
+  }
+
+  /** O item da lista mostra o mesmo preço do produto aberto. */
+  function acertarItemDaLista() {
+    const id = produto.value?.id
+    const daLoja = precoDaLoja.value
     resultados.value = resultados.value.map((item) =>
       item.produto.id === id
-        ? { ...item, preco: novo.preco, emPromocao: novo.emPromocao, coletadoEm: novo.coletadoEm }
+        ? {
+            ...item,
+            preco: daLoja?.preco ?? null,
+            emPromocao: daLoja?.emPromocao ?? false,
+            coletadoEm: daLoja?.coletadoEm ?? null,
+          }
         : item,
     )
   }
@@ -195,6 +221,7 @@ export function useConsultaPreco() {
     abrirPorId,
     abrirCadastrado,
     registrarPrecoDaLoja,
+    recarregarPrecos,
     voltar,
   }
 }

@@ -3,7 +3,7 @@ import type { CaixaDoProduto, ConferenciaRelatorio, NfceDetalhada, PreviaNfce, R
 import { formatarMilesimos } from '../service/quantidade.js';
 import type {
   AlteracaoPlanejada,
-  ColetaDetalhada,
+  ColetaListada,
   ColetaPreco,
   ConsultaPreco,
   ImagemProduto,
@@ -27,12 +27,19 @@ export function formatarColeta(coleta: ColetaPreco) {
     emPromocao: coleta.emPromocao,
     coletadoEm: coleta.coletadoEm,
     coletadoPor: coleta.coletadoPor,
+    origem: coleta.origem,
     criadoEm: coleta.criadoEm,
   };
 }
 
-export function formatarColetaDetalhada(coleta: ColetaDetalhada) {
-  return { ...formatarColeta(coleta), produtoNome: coleta.produtoNome, lojaNome: coleta.lojaNome };
+export function formatarColetaListada(coleta: ColetaListada) {
+  return {
+    ...formatarColeta(coleta),
+    produtoNome: coleta.produtoNome,
+    lojaNome: coleta.lojaNome,
+    coletadoPorNome: coleta.coletadoPorNome,
+    podeExcluir: coleta.podeExcluir,
+  };
 }
 
 export function formatarUltimoPreco(ultimo: UltimoPrecoPorLoja) {

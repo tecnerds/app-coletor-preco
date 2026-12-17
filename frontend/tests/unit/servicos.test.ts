@@ -9,7 +9,7 @@ import {
   listarUltimosPrecos,
   obterProduto,
 } from '../../servicos/produtos'
-import { criarColeta, listarColetas } from '../../servicos/coletas'
+import { criarColeta, excluirColeta, listarColetas } from '../../servicos/coletas'
 import { obterImagemProduto } from '../../servicos/imagens'
 import {
   confirmarCadastro,
@@ -96,6 +96,10 @@ describe('serviço de coletas', () => {
   it('listarColetas envia o filtro na query', async () => {
     await listarColetas(clienteApi, { lojaId: 2, limite: 20, deslocamento: 40 })
     expect(api).toHaveBeenCalledWith('/coletas', { query: { lojaId: 2, limite: 20, deslocamento: 40 } })
+  })
+  it('excluirColeta faz DELETE /coletas/:id', async () => {
+    await excluirColeta(clienteApi, 40)
+    expect(api).toHaveBeenCalledWith('/coletas/40', { method: 'DELETE' })
   })
   it('listarColetas sem filtro envia query vazia', async () => {
     await listarColetas(clienteApi)

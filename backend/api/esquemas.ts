@@ -62,6 +62,12 @@ export const esquemaColeta = z.object({
 export const esquemaFiltroColetas = z.object({
   produtoId: z.coerce.number().int().positive().optional(),
   lojaId: z.coerce.number().int().positive().optional(),
+  /** Só as de quem pediu. Na query tudo é texto, e z.coerce.boolean leria 'false' como true. */
+  minhas: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((valor) => valor === 'true'),
+  origem: z.enum(['manual', 'importacao', 'nfce']).optional(),
   limite: z.coerce.number().int().min(1).max(200).default(50),
   deslocamento: z.coerce.number().int().min(0).default(0),
 });

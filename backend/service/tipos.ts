@@ -86,15 +86,20 @@ export interface ColetaPreco {
 }
 export type NovaColetaPreco = Omit<ColetaPreco, 'id' | 'criadoEm'>;
 
-/** Coleta com os nomes do produto e da loja, usada nas listagens. */
+/** Coleta com os nomes do produto, da loja e de quem coletou, usada nas listagens. */
 export interface ColetaDetalhada extends ColetaPreco {
   produtoNome: string;
   lojaNome: string;
+  coletadoPorNome: string;
 }
+/** Coleta listada para alguém, com o que essa pessoa pode fazer com ela. */
+export type ColetaListada = ColetaDetalhada & { podeExcluir: boolean };
 
 export interface FiltroColetas {
   produtoId?: number;
   lojaId?: number;
+  coletadoPor?: number;
+  origem?: OrigemColeta;
   limite: number;
   deslocamento: number;
 }

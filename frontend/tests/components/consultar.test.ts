@@ -27,7 +27,7 @@ const { tela } = vi.hoisted(() => ({ tela: { mobile: false } }))
 mockNuxtImport('useDisplay', () => () => ({ mobile: ref(tela.mobile) }))
 vi.mock('~/servicos/precos', () => ({ pesquisarPrecosDaLoja: vi.fn() }))
 vi.mock('~/servicos/caixa', () => ({ obterCaixaProduto: vi.fn() }))
-vi.mock('~/servicos/coletas', () => ({ criarColeta: vi.fn(), listarColetas: vi.fn() }))
+vi.mock('~/servicos/coletas', () => ({ criarColeta: vi.fn(), listarColetas: vi.fn(), excluirColeta: vi.fn() }))
 vi.mock('~/servicos/imagens', () => ({ obterImagemProduto: vi.fn() }))
 vi.mock('~/servicos/identificacoes', () => ({
   identificarPorFoto: vi.fn(),
@@ -142,6 +142,7 @@ const coletaSalva = (preco: string, emPromocao: boolean) => ({
   emPromocao,
   coletadoEm: '2026-12-11T15:00:00.000Z',
   coletadoPor: 1,
+  origem: 'manual' as const,
   criadoEm: '2026-12-11T15:00:00.000Z',
 })
 
@@ -308,6 +309,24 @@ describe('página /consultar (Preço)', () => {
       expect(wrapper.findComponent(CartaoPrecoLoja).props('preco')).toMatchObject({ preco: '10.50', emPromocao: true })
       expect(wrapper.findComponent(CartaoPrecoLoja).props('resumo')).toEqual({ situacao: 'menor', lojas: 3, empate: false })
       expect(document.body.textContent).toContain('Preço salvo')
+    })
+
+    it('Desfazer, no aviso, exclui o preço salvo e traz de volta o anterior', async () => {
+      vi.mocked(coletas.excluirColeta).mockReset().mockResolvedValue(undefined)
+      const wrapper = await montar(false)
+      await enviarCodigo(wrapper, EAN)
+      await botao(wrapper, 'Registrar preço')!.trigger('click')
+      await flushPromises()
+      wrapper.findComponent(FormularioPreco).vm.$emit('salvar', { preco: '10,50', emPromocao: true })
+      await flushPromises()
+      expect(wrapper.findComponent(CartaoPrecoLoja).props('preco')).toMatchObject({ preco: '10.50' })
+
+      botaoNaTela('Desfazer')!.click()
+      await flushPromises()
+
+      expect(coletas.excluirColeta).toHaveBeenCalledWith(expect.anything(), 40)
+      expect(wrapper.findComponent(CartaoPrecoLoja).props('preco')).toMatchObject({ preco: '11.99' })
+      expect(document.body.textContent).toContain('Preço desfeito')
     })
 
     it('produto sem código de barras também registra preço', async () => {

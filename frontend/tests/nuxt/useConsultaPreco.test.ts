@@ -331,4 +331,44 @@ describe('useConsultaPreco', () => {
       expect(c.resultados.value[0]).toMatchObject({ preco: '3.99', emPromocao: true, coletadoEm: '2026-12-11T15:00:00.000Z' })
     })
   })
+
+  describe('recarregarPrecos (depois de desfazer um preço)', () => {
+    it('busca de novo os preços do produto aberto e acerta o item da lista', async () => {
+      const c = useConsultaPreco()
+      c.pesquisar('leite')
+      await vi.advanceTimersByTimeAsync(300)
+      await c.abrir(itemLeite)
+      vi.mocked(produtos.listarUltimosPrecos).mockResolvedValue([preco(LOJA.id, LOJA.nome, '4.10')])
+
+      await c.recarregarPrecos()
+
+      expect(c.precoDaLoja.value?.preco).toBe('4.10')
+      expect(c.resultados.value[0]).toMatchObject({ preco: '4.10' })
+    })
+
+    it('era o único preço: volta a ficar sem preço, no produto e na lista', async () => {
+      const c = useConsultaPreco()
+      c.pesquisar('leite')
+      await vi.advanceTimersByTimeAsync(300)
+      await c.abrir(itemLeite)
+      vi.mocked(produtos.listarUltimosPrecos).mockResolvedValue([])
+
+      await c.recarregarPrecos()
+
+      expect(c.precoDaLoja.value).toBeNull()
+      expect(c.resultados.value[0]).toMatchObject({ preco: null, emPromocao: false, coletadoEm: null })
+    })
+
+    it('resposta que chega depois de fechar o produto é descartada', async () => {
+      const c = useConsultaPreco()
+      await c.abrir(itemLeite)
+      let resolver!: (p: UltimoPreco[]) => void
+      vi.mocked(produtos.listarUltimosPrecos).mockImplementationOnce(() => new Promise((r) => (resolver = r)))
+      const promessa = c.recarregarPrecos()
+      c.voltar()
+      resolver([preco(LOJA.id, LOJA.nome, '4.10')])
+      await promessa
+      expect(c.precoDaLoja.value).toBeNull()
+    })
+  })
 })
