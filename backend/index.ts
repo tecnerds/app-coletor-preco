@@ -12,6 +12,7 @@ import {
   criarRotasIdentificacoes,
   criarRotasIdentificacoesDaLoja,
 } from './api/rotas/rotas-identificacoes.js';
+import { criarRotasFrontend } from './api/rotas/rotas-frontend.js';
 import { criarRotasArquivosImagem, criarRotasImagemProduto } from './api/rotas/rotas-imagens.js';
 import { criarRotasPrecos } from './api/rotas/rotas-precos.js';
 import { criarRotasImportacoes } from './api/rotas/rotas-importacoes.js';
@@ -175,6 +176,7 @@ export function criarServicos(
   };
 }
 
+/** Só a API, com as rotas na raiz; quem a publica em /api é criarAppWeb. */
 export function criarApp(servicos: Servicos): Express {
   const app = express();
   app.disable('x-powered-by'); // Não revela que a API usa Express.
@@ -210,6 +212,21 @@ export function criarApp(servicos: Servicos): Express {
   app.use('/imagens', criarRotasArquivosImagem(servicos.imagens));
   app.use('/coletas', autenticar, criarRotasColetas(servicos.coletas));
   app.use('/identificacoes', autenticar, criarRotasIdentificacoes(servicos.identificacoes));
+
+  app.use(tratarRotaNaoEncontrada);
+  app.use(tratarErros);
+  return app;
+}
+
+/**
+ * O que o servidor publica: a API em /api e o frontend no resto. O prefixo é necessário porque a API
+ * e as telas têm rotas iguais (/produtos). Sem frontend gerado (null), só a API.
+ */
+export function criarAppWeb(servicos: Servicos, pastaFrontend: string | null): Express {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use('/api', criarApp(servicos));
+  if (pastaFrontend) app.use(criarRotasFrontend(pastaFrontend));
 
   app.use(tratarRotaNaoEncontrada);
   app.use(tratarErros);
