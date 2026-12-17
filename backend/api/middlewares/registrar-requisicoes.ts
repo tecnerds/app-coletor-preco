@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import { registrarLog } from '../../infraestrutura/log.js';
+
+/** Caminho pedido, sem a query. `req.path` não serve para o log: dentro de uma rota montada, perde o prefixo. */
+export function caminhoCompleto(req: Request): string {
+  return req.originalUrl.split('?', 1)[0] ?? req.path;
+}
 
 export const registrarRequisicoes: RequestHandler = (req, res, next) => {
   const requestId = randomUUID();
@@ -15,7 +20,7 @@ export const registrarRequisicoes: RequestHandler = (req, res, next) => {
     registrarLog(level, 'http.request', {
       requestId,
       method: req.method,
-      path: req.path,
+      path: caminhoCompleto(req),
       statusCode,
       durationMs: Math.round(Number(process.hrtime.bigint() - inicio) / 10_000) / 100,
     });

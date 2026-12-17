@@ -8,6 +8,7 @@ import {
   ErroNaoEncontrado,
   ErroValidacao,
 } from '../../service/erros.js';
+import { caminhoCompleto } from './registrar-requisicoes.js';
 
 export const tratarRotaNaoEncontrada: RequestHandler = (_req, res) => {
   res.status(404).json({ erro: 'Rota não encontrada' });
@@ -43,7 +44,7 @@ export const tratarErros: ErrorRequestHandler = (erro, req, res, _next) => {
       ...descreverErro(erro),
       requestId: typeof res.locals.requestId === 'string' ? res.locals.requestId : undefined,
       method: req.method,
-      path: req.path,
+      path: caminhoCompleto(req),
     });
     res.status(500).json({ erro: 'Erro interno' });
   }
