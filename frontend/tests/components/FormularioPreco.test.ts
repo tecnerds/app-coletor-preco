@@ -61,4 +61,34 @@ describe('FormularioPreco', () => {
     const wrapper = await mountSuspended(FormularioPreco, { props })
     expect(wrapper.find('input[inputmode="numeric"]').attributes('enterkeyhint')).toBe('done')
   })
+
+  describe('Mesmo preço', () => {
+    const ha8Dias = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString()
+    const ultimo = { lojaId: 3, lojaNome: 'SuperBom', lojaRede: null, preco: '18.99', emPromocao: false, coletadoEm: ha8Dias }
+    const montar = (extra: object) => mountSuspended(FormularioPreco, { props: { ...props, ...extra } })
+    const mesmo = (w: Awaited<ReturnType<typeof montar>>) => w.findAll('button').find((b) => b.text().includes('Mesmo preço'))
+
+    it('mostra o último preço da loja com a idade e grava o mesmo valor com um toque, sem digitar', async () => {
+      const wrapper = await montar({ ultimo })
+      const texto = wrapper.text().replace(/\s/g, ' ')
+      expect(texto).toContain('Último preço: R$ 18,99 · há 8 dias')
+      await mesmo(wrapper)!.trigger('click')
+      expect(wrapper.emitted('salvar')).toEqual([[{ preco: '18.99', emPromocao: false }]])
+    })
+
+    it('repete também a promoção, e avisa', async () => {
+      const wrapper = await montar({ ultimo: { ...ultimo, emPromocao: true } })
+      expect(wrapper.text()).toContain('em promoção')
+      await mesmo(wrapper)!.trigger('click')
+      expect(wrapper.emitted('salvar')).toEqual([[{ preco: '18.99', emPromocao: true }]])
+    })
+
+    it('sem preço nesta loja, não aparece', async () => {
+      expect(mesmo(await montar({ ultimo: null }))).toBeUndefined()
+    })
+
+    it('enquanto salva, não aceita outro toque', async () => {
+      expect(mesmo(await montar({ ultimo, carregando: true }))!.attributes('disabled')).toBeDefined()
+    })
+  })
 })

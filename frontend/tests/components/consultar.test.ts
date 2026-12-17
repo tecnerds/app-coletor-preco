@@ -311,6 +311,23 @@ describe('página /consultar (Preço)', () => {
       expect(document.body.textContent).toContain('Preço salvo')
     })
 
+    it('Mesmo preço grava de novo o último preço desta loja com um toque', async () => {
+      const wrapper = await montar(false)
+      await enviarCodigo(wrapper, EAN)
+      await botao(wrapper, 'Registrar preço')!.trigger('click')
+      await flushPromises()
+      botaoNaTela('Mesmo preço')!.click()
+      await flushPromises()
+
+      expect(coletas.criarColeta).toHaveBeenCalledWith(expect.anything(), {
+        produtoId: coca.id,
+        lojaId: LOJA.id,
+        preco: '11.99',
+        emPromocao: precosCoca.find((p) => p.lojaId === LOJA.id)!.emPromocao,
+      })
+      expect(folha(wrapper, 'Registrar preço').props('modelValue')).toBe(false)
+    })
+
     it('Desfazer, no aviso, exclui o preço salvo e traz de volta o anterior', async () => {
       vi.mocked(coletas.excluirColeta).mockReset().mockResolvedValue(undefined)
       const wrapper = await montar(false)

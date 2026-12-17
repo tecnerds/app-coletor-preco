@@ -118,7 +118,6 @@ interface Aviso {
 
 const busca = ref('')
 const campoBusca = ref<{ focus: () => void } | null>(null)
-const formularioPreco = ref<{ focar: () => void } | null>(null)
 const leitorAberto = ref(false)
 const aviso = ref<Aviso | null>(null)
 // Cada aviso novo recomeça a contagem do snackbar.
@@ -226,13 +225,6 @@ function aoSalvarPreco(dados: DadosPreco) {
 function aoConfirmarPreco() {
   const id = produto.value?.id
   if (id !== undefined) void concluirRegistro(id, confirmarPreco())
-}
-
-/** O preço digitado continua no formulário para ser corrigido. */
-async function aoCorrigirPreco() {
-  corrigirPreco()
-  await nextTick()
-  formularioPreco.value?.focar()
 }
 
 async function concluirRegistro(id: number, registro: Promise<UltimoPreco | null>) {
@@ -507,27 +499,18 @@ async function aoUsarManual() {
       </v-card>
     </v-dialog>
 
-    <FolhaAcao v-model="registrandoPreco" titulo="Registrar preço">
-      <p v-if="produto" class="text-subtitle-1 font-weight-medium mb-3">{{ produto.nome }}</p>
-      <v-alert v-if="erroPreco" type="error" variant="tonal" class="mb-3">{{ erroPreco }}</v-alert>
-      <ConfirmacaoPreco
-        v-if="confirmacaoPreco"
-        :preco="confirmacaoPreco.preco"
-        :referencia="confirmacaoPreco.referencia"
-        :carregando="salvandoPreco"
-        @corrigir="aoCorrigirPreco"
-        @confirmar="aoConfirmarPreco"
-      />
-      <!-- v-show: na confirmação o formulário só some, guardando o preço digitado. -->
-      <FormularioPreco
-        v-if="registrandoPreco"
-        v-show="!confirmacaoPreco"
-        ref="formularioPreco"
-        :erros="errosPreco"
-        :carregando="salvandoPreco"
-        @salvar="aoSalvarPreco"
-      />
-    </FolhaAcao>
+    <FolhaRegistroPreco
+      v-model="registrandoPreco"
+      :produto-nome="produto?.nome ?? ''"
+      :ultimo="precoDaLoja"
+      :erros="errosPreco"
+      :mensagem-erro="erroPreco"
+      :confirmacao="confirmacaoPreco"
+      :carregando="salvandoPreco"
+      @salvar="aoSalvarPreco"
+      @confirmar="aoConfirmarPreco"
+      @corrigir="corrigirPreco"
+    />
 
     <FolhaAcao v-model="cadastrandoProduto" titulo="Cadastrar produto">
       <v-alert v-if="erroProduto" type="error" variant="tonal" class="mb-3">{{ erroProduto }}</v-alert>
