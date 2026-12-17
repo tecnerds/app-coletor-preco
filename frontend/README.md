@@ -1,6 +1,6 @@
 # Coletor de Preço: frontend
 
-Frontend Nuxt 4 + Vuetify 3 do Coletor de Preço, para o Safari do iPhone 17e e para notebook. A API fica em [`../backend`](../backend/README.md).
+Frontend Nuxt 4 + Vuetify 3 do Coletor de Preço, para o Safari do iPhone 17e e para notebook. A API fica em [`../backend`](../backend/README.md), que em produção também entrega este app.
 
 ## Stack
 
@@ -32,10 +32,10 @@ Frontend Nuxt 4 + Vuetify 3 do Coletor de Preço, para o Safari do iPhone 17e e 
 | 3 | navegador | abrir `http://localhost:3001` | |
 
 - O `npm install` em `frontend/` roda `nuxt prepare` (script `postinstall`).
-- A rota `server/api/[...].ts` repassa `/api/**` para a API (`server/utils/proxy-api.ts`). O destino vem de `runtimeConfig.apiUrl`: `API_URL`, ou `http://localhost:8000` por padrão. Como o navegador chama `/api` no mesmo host do Nuxt, não há CORS.
+- No `nuxt dev`, a rota `server/api/[...].ts` repassa `/api/**` para a API, com o mesmo caminho (`server/utils/proxy-api.ts`). Em produção ela não existe: o backend responde em `/api` direto. O destino vem de `runtimeConfig.apiUrl`: `API_URL`, ou `http://localhost:8000` por padrão. Como o navegador chama `/api` no mesmo host do Nuxt, não há CORS.
 - O proxy remove os cabeçalhos de conexão da API (`Connection`, `Keep-Alive`). Com HTTPS o dev server usa HTTP/2, que recusa esses cabeçalhos.
 - O proxy repassa sem alterar os corpos em gzip (o lote de NFC-e, com `Content-Encoding: gzip`) e os binários (o `.xls` da conferência, com `application/vnd.ms-excel`).
-- Para apontar para outra API: `API_URL=http://outra-maquina:3000 npm run dev`.
+- Para apontar para outra API: `API_URL=http://outra-maquina:8000 npm run dev` (sem `/api` no fim).
 
 ## Scripts
 
@@ -44,8 +44,7 @@ Frontend Nuxt 4 + Vuetify 3 do Coletor de Preço, para o Safari do iPhone 17e e 
 | `dev` | `nuxt dev` | Sobe o app em `localhost:3001` com recarga automática |
 | `dev:rede` | `nuxt dev --host 0.0.0.0` | Igual ao `dev`, mas aceita conexões da rede local (celular no mesmo Wi-Fi) |
 | `dev:https` | `nuxt dev --host 0.0.0.0 --https ...` | Igual ao `dev:rede`, em HTTPS com `certs/cert.pem` e `certs/key.pem` (câmera ao vivo no celular) |
-| `build` | `nuxt build` | Gera o build de produção (`.output/`) |
-| `preview` | `nuxt preview` | Roda o build localmente |
+| `build` | `nuxt generate` | Gera os arquivos estáticos que o backend entrega (`.output/public/`) |
 | `postinstall` | `nuxt prepare` | Roda sozinho após `npm install` |
 | `test` | `vitest run` | Roda os projetos `unit` e `nuxt` uma vez |
 | `test:watch` | `vitest` | Testes em modo watch |
@@ -69,7 +68,7 @@ frontend/
 ├── middleware/           autenticacao.global.ts · loja-selecionada.ts
 ├── utils/                Funções puras (ean, preco, quantidade, erros, camera, navegacao...)
 ├── types/                api.ts (coleta, produtos, lojas) · estoque.ts (contrato de estoque e importação)
-├── server/               Proxy /api → API (api/[...].ts + utils/proxy-api.ts)
+├── server/               Só no nuxt dev: proxy /api → API (api/[...].ts + utils/proxy-api.ts)
 ├── public/               manifest e ícones do PWA
 ├── scripts/              gerar-icones.mjs (npm run icones)
 └── tests/                unit/ · components/ · nuxt/ (ver "Testes")
@@ -314,15 +313,14 @@ npm run typecheck     # nuxt typecheck (vue-tsc)
 ## Produção
 
 ```bash
-npm run build
-# PORT do Nitro: o padrão é 3000, o mesmo da API
-NUXT_API_URL=http://<host-da-api>:3000 PORT=3001 node .output/server/index.mjs
+npm run build                                  # frontend/: gera .output/public
+cd ../backend && npm run build && npm start    # app e API na mesma porta
 ```
 
-- O destino do proxy é `runtimeConfig.apiUrl`. Ele pode ser trocado na hora de rodar com `NUXT_API_URL`, sem refazer o build (ou fixado no build com `API_URL`). Confirme que `/api/health` responde pelo app.
-- Não use `nuxt generate`: ele gera HTML estático e perde o proxy de `/api`.
-- Sem domínio, o próprio servidor sobe em HTTPS pelo IP. Com `IP_HTTPS` definido, o `iniciar-servidor.sh` (entrada do contêiner) gera um certificado autoassinado para o IP e o passa ao Nitro por `NITRO_SSL_CERT` e `NITRO_SSL_KEY`. O navegador avisa uma vez por aparelho. Com domínio, o HTTPS pode ir para um proxy reverso com certificado de verdade. Ver `dockerfile.md`.
-- Para mudar a porta, use a variável `PORT` do Nitro (padrão `3000`). Se a API estiver na mesma máquina, use outra porta.
+- Não há servidor do Nuxt em produção. O app é uma SPA (`ssr: false`): o `nuxt generate` gera arquivos estáticos, e o backend os entrega na raiz, com a API em `/api`. Ver [`backend/README.md`](../backend/README.md).
+- Use `npm run build`, e não `nuxt build`: ele gera um servidor Nitro e não cria o `200.html` que o backend procura.
+- Os arquivos de `_nuxt/` têm hash no nome e ficam em cache para sempre. A página do app é sempre revalidada, então uma versão nova aparece na próxima recarga.
+- A câmera ao vivo e o cookie de sessão exigem HTTPS (ou `localhost`). Para o HTTPS por IP, com certificado autoassinado, ver [`dockerfile.md`](../dockerfile.md).
 
 ## Referências
 
