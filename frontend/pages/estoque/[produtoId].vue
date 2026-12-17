@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { mdiArrowLeft } from '@mdi/js'
-import { formatarQuantidade } from '~/utils/quantidade'
+import { corDoSaldo, formatarSaldo } from '~/utils/saldo'
 
 definePageMeta({ middleware: 'loja-selecionada' })
 
 const route = useRoute()
 const { produto, itens, temMais, carregando, naoEncontrado, erro, saldoAtual, carregar, carregarMais } = useExtrato()
+
+/** O saldo do cabeçalho acompanha o movimento mais recente do extrato. */
+const saldo = computed(() => produto.value && { ...produto.value, saldo: saldoAtual.value ?? '0' })
 
 onMounted(() => carregar(Number(route.params.produtoId)))
 </script>
@@ -25,8 +28,8 @@ onMounted(() => carregar(Number(route.params.produtoId)))
           <v-card-title class="text-wrap">{{ produto.nome }}</v-card-title>
           <v-card-subtitle>{{ produto.ean ?? `Cód. ${produto.codigoLoja ?? '—'}` }}</v-card-subtitle>
         </v-card-item>
-        <v-card-text class="text-h5 pt-0" :class="{ 'text-error': Number(saldoAtual) < 0 }">
-          {{ formatarQuantidade(saldoAtual ?? '0', produto.unidade) }}
+        <v-card-text v-if="saldo" class="text-h5 pt-0" :class="corDoSaldo(saldo)">
+          {{ formatarSaldo(saldo) }}
         </v-card-text>
       </v-card>
 

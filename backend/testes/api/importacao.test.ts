@@ -78,8 +78,9 @@ describe('importação de vendas', () => {
       coletas: 142,
     });
 
-    // 4. saldos negativos (tudo é venda, ainda sem inventário)
-    const saldos = await get(`/lojas/${lojaId}/estoque?situacao=negativo&limite=200`);
+    // 4. tudo é venda e nada foi contado: são itens não inventariados, e não saldos negativos
+    expect((await get(`/lojas/${lojaId}/estoque?situacao=negativo`)).body).toEqual([]);
+    const saldos = await get(`/lojas/${lojaId}/estoque?situacao=nao_inventariado&limite=200`);
     expect(saldos.body).toHaveLength(142);
     const pao = saldos.body.find((s: { codigoLoja: string }) => s.codigoLoja === '006351');
     expect(pao).toMatchObject({ nome: 'PAO FRANCES COMUM KG', ean: '7908867800043', unidade: 'KG', saldo: '-11.395' });

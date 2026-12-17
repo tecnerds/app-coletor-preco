@@ -60,11 +60,12 @@ function aoFiltrar(valor: FiltroSituacao | 'todos') {
         <v-chip value="todos" size="large" filter>Todos</v-chip>
         <v-chip value="negativo" size="large" filter>Negativos</v-chip>
         <v-chip value="zerado" size="large" filter>Zerados</v-chip>
+        <v-chip value="nao_inventariado" size="large" filter>Não inventariados</v-chip>
       </v-chip-group>
 
       <AlertaErro v-if="erro" :mensagem="erro" @tentar-novamente="carregar" />
       <v-skeleton-loader v-if="carregando && itens.length === 0" type="list-item-two-line@5" class="mb-4" aria-label="Carregando" />
-    <v-progress-linear v-else-if="carregando" indeterminate class="mb-4" />
+      <v-progress-linear v-else-if="carregando" indeterminate class="mb-4" />
 
       <v-list v-if="itens.length > 0" lines="two" border rounded>
         <ItemSaldo

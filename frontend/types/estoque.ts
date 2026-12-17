@@ -2,7 +2,8 @@
 // Quantidades e saldos: texto decimal com 3 casas ('0.112', '-4.000'). Custos e preços: 2 casas ('2.50').
 
 export type TipoMovimento = 'entrada' | 'venda' | 'inventario' | 'ajuste'
-export type SituacaoSaldo = 'negativo' | 'zerado' | 'positivo'
+/** nao_inventariado: negativo de um item nunca contado; negativo: só itens já contados. */
+export type SituacaoSaldo = 'negativo' | 'zerado' | 'positivo' | 'nao_inventariado'
 
 /** GET /lojas/:id/estoque (lista) e GET /lojas/:id/estoque/:produtoId (um produto; saldo '0.000' se não houver movimento). */
 export interface SaldoProduto {

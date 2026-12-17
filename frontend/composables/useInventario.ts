@@ -1,5 +1,6 @@
 import * as movimentos from '~/servicos/movimentos'
 import { formatarQuantidade, normalizarQuantidade } from '~/utils/quantidade'
+import { naoInventariado } from '~/utils/saldo'
 
 export type { EtapaEstoque as EtapaInventario } from '~/composables/useSelecaoProdutoEstoque'
 
@@ -16,7 +17,8 @@ export function useInventario() {
   /** Diferença entre o contado e o saldo do sistema ('+2 un'), ou null se o texto for inválido. */
   function diferenca(texto: string): string | null {
     const contado = normalizarQuantidade(texto, { permitirZero: true })
-    if (contado === null || !saldo.value) return null
+    // Na primeira contagem não há saldo com que comparar.
+    if (contado === null || !saldo.value || naoInventariado(saldo.value)) return null
     const delta = paraMilesimos(contado) - paraMilesimos(saldo.value.saldo)
     const absoluto = Math.abs(delta)
     const quantidade = `${Math.trunc(absoluto / 1000)}.${String(absoluto % 1000).padStart(3, '0')}`

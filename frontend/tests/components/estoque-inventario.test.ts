@@ -68,6 +68,16 @@ describe('página /estoque/inventario', () => {
     useLojaAtual().definir({ id: 3, nome: 'Mercado Central', rede: null })
   })
 
+  it('produto vendido sem nunca ter sido contado aparece como Não inventariado, e não com saldo negativo', async () => {
+    vi.mocked(estoque.obterSaldo).mockResolvedValue(saldo({ saldo: '-30.000' }))
+    const wrapper = await montar(false)
+    await digitarEan(wrapper, EAN)
+    expect(wrapper.text()).toContain('Não inventariado')
+    expect(wrapper.text()).not.toContain('-30')
+    await campoQuantidade(wrapper).setValue('50')
+    expect(wrapper.text()).not.toContain('Diferença')
+  })
+
   it('tem um botão de voltar para /estoque', async () => {
     const wrapper = await montar(false)
     expect(wrapper.findAllComponents({ name: 'VBtn' }).some((b) => b.props('to') === '/estoque')).toBe(true)

@@ -155,12 +155,29 @@ describe('estoque', () => {
   it('filtra e pagina os saldos', async () => {
     await post(`/lojas/${lojaId}/estoque/ajustes`, { produtoId, quantidade: '-1', motivo: 'x' });
 
-    expect((await get(`/lojas/${lojaId}/estoque?situacao=negativo`)).body).toHaveLength(1);
     expect((await get(`/lojas/${lojaId}/estoque?situacao=positivo`)).body).toHaveLength(0);
     expect((await get(`/lojas/${lojaId}/estoque?busca=leit&limite=1&deslocamento=0`)).body).toHaveLength(1);
     expect((await get(`/lojas/${lojaId}/estoque?limite=1&deslocamento=1`)).body).toHaveLength(0);
     expect((await get(`/lojas/${lojaId}/estoque?situacao=outra`)).status).toBe(422);
     expect((await get(`/lojas/${lojaId}/estoque?limite=999`)).status).toBe(422);
+  });
+
+  it('saldo negativo só é "negativo" depois de uma contagem; antes disso é "não inventariado"', async () => {
+    const quantos = async (situacao: string) => (await get(`/lojas/${lojaId}/estoque?situacao=${situacao}`)).body.length;
+    await post(`/lojas/${lojaId}/estoque/ajustes`, { produtoId, quantidade: '-1', motivo: 'x' });
+    expect([await quantos('negativo'), await quantos('nao_inventariado')]).toEqual([0, 1]);
+
+    await post(`/lojas/${lojaId}/estoque/inventario`, { produtoId, quantidadeContada: '2' });
+    expect([await quantos('negativo'), await quantos('nao_inventariado')]).toEqual([0, 0]);
+
+    await post(`/lojas/${lojaId}/estoque/ajustes`, { produtoId, quantidade: '-3', motivo: 'x' });
+    expect([await quantos('negativo'), await quantos('nao_inventariado')]).toEqual([1, 0]);
+  });
+
+  it('saldo positivo sem contagem não entra em "não inventariado"', async () => {
+    await post(`/lojas/${lojaId}/estoque/ajustes`, { produtoId, quantidade: '1', motivo: 'x' });
+    expect((await get(`/lojas/${lojaId}/estoque?situacao=nao_inventariado`)).body).toEqual([]);
+    expect((await get(`/lojas/${lojaId}/estoque?situacao=positivo`)).body).toHaveLength(1);
   });
 
   it('busca nos saldos por várias palavras, sem acento, com as abreviações do ERP, e pelo EAN', async () => {

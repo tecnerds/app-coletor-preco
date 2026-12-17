@@ -106,7 +106,7 @@ export const esquemaAjuste = z.object({
 
 export const esquemaFiltroSaldos = z.object({
   busca: z.string().optional(),
-  situacao: z.enum(['negativo', 'zerado', 'positivo']).optional(),
+  situacao: z.enum(['negativo', 'zerado', 'positivo', 'nao_inventariado']).optional(),
   limite: z.coerce.number().int().min(1).max(200).default(50),
   deslocamento: z.coerce.number().int().min(0).default(0),
 });

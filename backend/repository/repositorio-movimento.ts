@@ -81,9 +81,10 @@ export class RepositorioMovimento implements RepositorioMovimentoPorta {
                   OR NOT EXISTS (SELECT 1 FROM json_each(:termos) t WHERE NOT nome_contem_termo(b.nome, t.value))))
        GROUP BY p.id
        HAVING (:situacao IS NULL
-               OR (:situacao = 'negativo' AND SUM(m.quantidade_milesimos) < 0)
-               OR (:situacao = 'zerado' AND SUM(m.quantidade_milesimos) = 0)
-               OR (:situacao = 'positivo' AND SUM(m.quantidade_milesimos) > 0))
+               OR (:situacao = 'negativo' AND saldo_milesimos < 0 AND ultimo_inventario_em IS NOT NULL)
+               OR (:situacao = 'nao_inventariado' AND saldo_milesimos < 0 AND ultimo_inventario_em IS NULL)
+               OR (:situacao = 'zerado' AND saldo_milesimos = 0)
+               OR (:situacao = 'positivo' AND saldo_milesimos > 0))
        ORDER BY p.nome, p.id
        LIMIT :limite OFFSET :deslocamento`,
     );

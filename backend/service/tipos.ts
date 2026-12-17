@@ -184,7 +184,8 @@ export interface MovimentoEstoque {
 }
 export type NovoMovimento = Omit<MovimentoEstoque, 'id' | 'criadoEm'>;
 
-export type SituacaoSaldo = 'negativo' | 'zerado' | 'positivo';
+/** nao_inventariado: saldo negativo de um item que nunca foi contado; negativo: só itens já contados. */
+export type SituacaoSaldo = 'negativo' | 'zerado' | 'positivo' | 'nao_inventariado';
 
 export interface FiltroSaldos {
   busca?: string;

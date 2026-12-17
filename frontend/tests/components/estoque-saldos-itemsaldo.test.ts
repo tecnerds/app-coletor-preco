@@ -31,8 +31,16 @@ describe('ItemSaldo', () => {
     expect((await montar({ saldo: '0.112', unidade: 'KG' })).text()).toContain('0,112 kg')
   })
 
-  it('saldo negativo fica em vermelho e o positivo não', async () => {
-    const negativo = await montar({ saldo: '-4.000' })
+  it('saldo negativo sem nenhuma contagem mostra Não inventariado, sem o número e sem vermelho', async () => {
+    const w = await montar({ saldo: '-30.000' })
+    expect(w.find('.saldo').text()).toBe('Não inventariado')
+    expect(w.text()).not.toContain('-30')
+    expect(w.text()).not.toContain('Sem inventário')
+    expect(w.find('.saldo').classes()).not.toContain('text-error')
+  })
+
+  it('saldo negativo já contado fica em vermelho e o positivo não', async () => {
+    const negativo = await montar({ saldo: '-4.000', ultimoInventarioEm: '2026-12-01T15:00:00.000Z' })
     expect(negativo.find('.saldo').classes()).toContain('text-error')
     expect(negativo.text()).toContain('-4 un')
     expect((await montar()).find('.saldo').classes()).not.toContain('text-error')

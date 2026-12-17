@@ -59,6 +59,21 @@ describe('página /estoque/:produtoId', () => {
     expect(estoque.obterSaldo).toHaveBeenCalledWith(expect.anything(), 3, 7)
   })
 
+  it('negativo sem nenhuma contagem: o cabeçalho diz Não inventariado', async () => {
+    vi.mocked(estoque.obterSaldo).mockResolvedValue({ ...produto, saldo: '-30.000' })
+    vi.mocked(estoque.obterExtrato).mockResolvedValue([item(2, { saldoAcumulado: '-30.000' })])
+    const cabecalho = (await montar()).find('.cabecalho-produto')
+    expect(cabecalho.text()).toContain('Não inventariado')
+    expect(cabecalho.text()).not.toContain('-30')
+    expect(cabecalho.find('.text-error').exists()).toBe(false)
+  })
+
+  it('negativo já contado: o cabeçalho mostra o número em vermelho', async () => {
+    vi.mocked(estoque.obterSaldo).mockResolvedValue({ ...produto, saldo: '-3.000', ultimoInventarioEm: '2026-12-01T15:00:00.000Z' })
+    vi.mocked(estoque.obterExtrato).mockResolvedValue([item(2, { saldoAcumulado: '-3.000' })])
+    expect((await montar()).find('.cabecalho-produto .text-error').text()).toBe('-3 un')
+  })
+
   it('sem EAN o cabeçalho mostra o código da loja', async () => {
     vi.mocked(estoque.obterSaldo).mockResolvedValue({ ...produto, ean: null })
     expect((await montar()).find('.cabecalho-produto').text()).toContain('Cód. 77')

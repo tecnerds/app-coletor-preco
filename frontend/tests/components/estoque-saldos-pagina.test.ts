@@ -120,16 +120,24 @@ describe('página /estoque', () => {
       )
     })
 
-    it('os chips filtram por Negativos, Zerados e voltam a Todos', async () => {
+    it('os chips filtram por Negativos, Zerados, Não inventariados e voltam a Todos', async () => {
       const wrapper = await montar()
       const chip = (t: string) => wrapper.findAllComponents({ name: 'VChip' }).find((c) => c.text() === t)!
-      expect(wrapper.findAllComponents({ name: 'VChip' }).map((c) => c.text())).toEqual(['Todos', 'Negativos', 'Zerados'])
+      expect(wrapper.findAllComponents({ name: 'VChip' }).map((c) => c.text())).toEqual([
+        'Todos',
+        'Negativos',
+        'Zerados',
+        'Não inventariados',
+      ])
       await chip('Negativos').trigger('click')
       await flushPromises()
       expect(estoque.listarSaldos).toHaveBeenLastCalledWith(expect.anything(), 3, { situacao: 'negativo', limite: 30, deslocamento: 0 })
       await chip('Zerados').trigger('click')
       await flushPromises()
       expect(estoque.listarSaldos).toHaveBeenLastCalledWith(expect.anything(), 3, { situacao: 'zerado', limite: 30, deslocamento: 0 })
+      await chip('Não inventariados').trigger('click')
+      await flushPromises()
+      expect(estoque.listarSaldos).toHaveBeenLastCalledWith(expect.anything(), 3, { situacao: 'nao_inventariado', limite: 30, deslocamento: 0 })
       await chip('Todos').trigger('click')
       await flushPromises()
       expect(estoque.listarSaldos).toHaveBeenLastCalledWith(expect.anything(), 3, { limite: 30, deslocamento: 0 })
