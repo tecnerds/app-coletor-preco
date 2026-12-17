@@ -65,7 +65,7 @@ frontend/
 ├── composables/          Estado e regras (useConsultaPreco, useRegistrarPreco, useIdentificacao, useCompletarCadastro, useEstoque...)
 ├── servicos/             Chamadas HTTP (recebem o $api); estoque.ts, movimentos.ts e importacao.ts no estoque, nfce.ts e caixa.ts nas NFC-e
 ├── plugins/              01.sessao.ts (cookies ↔ estado) · 02.api.ts ($api)
-├── middleware/           autenticacao.global.ts · loja-selecionada.ts
+├── middleware/           autenticacao.global.ts · loja-selecionada.ts · somente-admin.ts
 ├── utils/                Funções puras (ean, preco, quantidade, erros, camera, navegacao...)
 ├── types/                api.ts (coleta, produtos, lojas) · estoque.ts (contrato de estoque e importação)
 ├── server/               Só no nuxt dev: proxy /api → API (api/[...].ts + utils/proxy-api.ts)
@@ -95,18 +95,19 @@ frontend/
 | Rota | Layout | O que faz |
 |---|---|---|
 | `/login` | autenticacao | Entra com e-mail e senha. Aceita `?redirecionar=` e `?expirou=1` |
-| `/cadastro` | autenticacao | Cria conta e entra logo em seguida |
+| `/cadastro` | autenticacao | Cria a primeira conta, a do administrador, e entra em seguida. Sem link no login: com uma conta criada, a API recusa, e as outras são feitas em `/usuarios` |
 | `/loja` | default | Lista as lojas, filtra e escolhe a loja atual. "Nova loja" cria uma |
 | `/consultar` | default | **Preço** (tela inicial, exige loja escolhida): busca por nome, código da loja ou código de barras, mostra o preço da loja atual em destaque, com as outras lojas abaixo, e registra o preço. Aceita `?produto=ID` e `?ean=` para abrir um produto |
 | `/coletar` | | Redireciona para `/consultar` (com `?ean=`, abre o produto pelo código). Registrar preço passou para a tela Preço |
 | `/produtos` | | Redireciona para `/consultar` (a busca de produtos foi unificada com a de preço) |
 | `/produtos/[id]` | | Redireciona para `/consultar?produto=ID` |
-| `/historico` | default | **Minhas coletas**, aberta pelo Perfil: lista paginada das coletas ("Carregar mais"), com o switch "Só a loja atual". Tocar numa coleta abre o produto na tela Preço |
-| `/perfil` | default | Nome, e-mail, loja atual (com "Trocar" e, se não for própria, "Marcar como loja própria"), "Minhas coletas" e "Sair" |
-| `/estoque` | default | Saldos da loja própria atual, com busca e filtros (negativos, zerados). Botões para Entrada, Inventário e Importar vendas. Se a loja não for própria, só avisa e leva ao Perfil |
+| `/historico` | default | **Minhas coletas**, aberta pelo Perfil: os preços que a pessoa registrou na gôndola, paginados ("Carregar mais"), com o switch "Só a loja atual". O administrador tem também "De toda a equipe". Tocar numa coleta mostra a loja, o preço e a data dela (ver "Minhas coletas") |
+| `/perfil` | default | Nome, e-mail, loja atual (com "Trocar" e, se não for própria, "Marcar como loja própria"), "Minhas coletas", "Usuários" (só administrador) e "Sair" |
+| `/usuarios` | default | Só administrador: lista as contas, cria novas, ativa, desativa e muda o perfil |
+| `/estoque` | default | Saldos da loja própria atual, com busca e filtros (negativos, zerados, não inventariados). Item vendido sem nunca ter sido contado mostra "Não inventariado" no lugar do saldo negativo. Botões para Entrada, Inventário e Importar vendas. Se a loja não for própria, só avisa e leva ao Perfil |
 | `/estoque/[produtoId]` | default | Extrato do produto: movimentos com saldo acumulado ("Carregar mais") |
 | `/estoque/entrada` | default | Registra compra: busca o produto por EAN (bipar, digitar ou leitor USB) ou por nome, depois quantidade, custo e documento |
-| `/estoque/inventario` | default | Contagem contínua: bipar, informar a quantidade contada e salvar. Mostra o saldo do sistema e a diferença antes de salvar |
+| `/estoque/inventario` | default | Contagem contínua: bipar, informar a quantidade contada e salvar. Mostra o saldo do sistema e a diferença antes de salvar; na primeira contagem do item não há diferença a mostrar |
 | `/estoque/importar` | default | Importa vendas por duas origens (ver "Importar vendas"): arquivo JSON e pasta de XML da NFC-e. Prévia, confirmação e histórico de importações |
 | `/` | | Redireciona para a página inicial, `/consultar` (`PAGINA_INICIAL` em `utils/navegacao.ts`) |
 
@@ -133,6 +134,7 @@ produto aberto                          → foto (toque amplia) · marca e nome 
 
 - **Busca:**
   - Todas as palavras precisam estar no nome; maiúsculas e acentos não importam ("cafe pilao" acha "CAFÉ PILÃO").
+  - As abreviações do ERP são entendidas ("biscoito" acha "BISC. VILMA"). O dicionário é da API: ver "Busca por nome" em [`backend/README.md`](../backend/README.md).
   - O código da etiqueta vale com ou sem zeros à esquerda (`2482` acha `002482`).
   - O resultado exato vem primeiro.
   - A busca espera 300 ms depois da digitação.
@@ -154,7 +156,9 @@ produto aberto                          → foto (toque amplia) · marca e nome 
 - **Registrar preço** (`FolhaAcao` + `FormularioPreco` + `useRegistrarPreco`):
   - O botão fica logo abaixo do preço e abre uma folha de baixo no celular (diálogo no notebook) com o preço e "Em promoção".
   - Vale para qualquer produto, com ou sem EAN: a coleta vai por `produtoId` (`POST /coletas`, sem `coletadoEm`; a data é do servidor).
-  - Ao salvar, o preço da loja, a comparação entre lojas e o item da lista já mostram o valor novo, e aparece "Preço salvo".
+  - **Centavos automáticos** (`CampoPreco`, `mascararCentavos`): o campo usa só os dígitos, e os dois últimos são os centavos. `1500` vira `15,00`. O custo da entrada de estoque usa o mesmo campo.
+  - **Preço suspeito** (`ConfirmacaoPreco`): se a API achar o preço muito diferente do último (409 `preco_suspeito`), a folha mostra os dois valores, com "Corrigir" e "Está certo, salvar". A regra é da API.
+  - Ao salvar, o preço da loja, a comparação entre lojas e o item da lista já mostram o valor novo, e o aviso "Preço salvo" oferece **Desfazer**: a coleta é excluída e o preço anterior volta.
 - **Cadastrar produto** (`FolhaAcao` + `FormularioProduto` + `useCadastrarProduto`):
   - No código de barras não cadastrado, abre o formulário já com o código. Se outro repositor cadastrou antes (409), usa o produto que já existe.
   - Ao salvar, abre o produto e já pede o preço.
@@ -184,6 +188,13 @@ produto aberto                          → foto (toque amplia) · marca e nome 
     - "Digitar o código", no leitor, também volta para a busca.
   - **Notebook:** o campo abre em foco para o leitor USB. Depois do Enter ele é limpo para o próximo código.
 - **Respostas atrasadas:** `useConsultaPreco` as descarta, então ao bipar ou digitar em sequência só vale a última.
+
+### Minhas coletas (`/historico`)
+
+- Só os preços da gôndola; os do caixa ficam de fora.
+- Tocar numa coleta abre uma folha (`DetalheColeta`) com os dados **daquela coleta**:
+  - **Ver produto** abre a tela Preço. Se a coleta é de outra loja, o botão avisa antes: "Trocar para SuperBom e ver produto". A loja atual nunca muda sem aviso, para o próximo preço não ir para a loja errada.
+  - **Excluir**, com confirmação, aparece para quem registrou e para o administrador (`podeExcluir`, que vem da API).
 
 ### Importar vendas (`/estoque/importar`)
 
@@ -270,12 +281,13 @@ npm run dev:https
 ### Checklist no iPhone (Safari iOS)
 
 - [ ] **Câmera:** pede permissão; usa a traseira; lê EAN-13, EAN-8 e UPC; com permissão negada, leva ao campo manual; abrir e fechar o leitor várias vezes funciona.
-- [ ] **Teclado:** teclado decimal no preço e numérico no EAN; sem zoom automático; o botão "Salvar" não fica coberto.
+- [ ] **Teclado:** teclado numérico no preço e no EAN, e decimal nas quantidades; sem zoom automático; o botão "Salvar" não fica coberto.
 - [ ] **Safe-area:** a barra inferior não fica sob o indicador de início, e o topo não fica sob o notch.
 - [ ] **Uma mão:** escanear, ver o preço e registrar o preço (folha de baixo) com o polegar.
 - [ ] **Sessão expirada:** volta ao login com o aviso e, depois de entrar, retorna à rota original.
 - [ ] **PWA:** "Adicionar à Tela de Início" abre em modo standalone; é preciso entrar de novo; a câmera funciona nesse modo.
 - [ ] **Fluxo completo:** escanear → produto → Registrar preço → salvar → "Preço salvo" → escanear o próximo. Código não cadastrado → Cadastrar produto → já pede o preço.
+- [ ] **Preço:** digitar `1500` mostra `15,00`; um valor muito diferente do último pede confirmação; "Desfazer" no aviso traz o preço anterior de volta.
 - [ ] **Fotografar produto:** a câmera traseira abre; um produto com EAN impresso abre direto; um produto sem EAN mostra "É este produto?".
 - [ ] **Completar cadastro:** foto sobre superfície clara → "Sim, é este produto" → escanear → conferir checagens e caixas → Salvar → o EAN e a foto aparecem → "Desfazer" no aviso. Escolhendo o produto em "É este produto?", o assistente abre direto no código de barras.
 - [ ] **Foto de e-commerce:** o fundo fica branco e o produto inteiro aparece, sem bordas cortadas; se não ficou boa, desmarque "Foto para e-commerce" antes de salvar.

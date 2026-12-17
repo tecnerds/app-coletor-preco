@@ -169,15 +169,18 @@ testes/          testes de API e de infraestrutura
 | Método | Rota                                         | Descrição                               |
 | ------ | -------------------------------------------- | --------------------------------------- |
 | GET    | `/health`                                    | Status da API                           |
-| POST   | `/auth/cadastro`                             | Cadastra um usuário                     |
+| POST   | `/auth/cadastro`                             | Cria a primeira conta, a do administrador; depois dela responde 403 |
 | POST   | `/auth/login`                                | Devolve o `tokenAcesso`                 |
 | GET    | `/auth/perfil`                               | Dados do usuário logado                 |
+| GET    | `/usuarios`                                  | Lista as contas (só administrador)      |
+| POST   | `/usuarios`                                  | Cria uma conta (só administrador)       |
+| PATCH  | `/usuarios/:id`                              | Muda o `perfil` ou ativa e desativa a conta (só administrador) |
 | POST   | `/lojas`                                     | Cria uma loja                           |
 | GET    | `/lojas`                                     | Lista as lojas                          |
 | GET    | `/lojas/:id`                                 | Busca uma loja                          |
 | PATCH  | `/lojas/:id`                                 | Marca ou desmarca a loja como própria   |
 | POST   | `/produtos`                                  | Cria um produto                         |
-| GET    | `/produtos?busca=`                           | Pesquisa produtos pelo nome             |
+| GET    | `/produtos?busca=`                           | Pesquisa produtos pelo nome (ver "Busca por nome") ou pelo EAN |
 | GET    | `/produtos/ean/:ean`                         | Busca um produto pelo código de barras  |
 | GET    | `/produtos/ean/:ean/precos`                  | Produto e último preço em cada loja     |
 | GET    | `/produtos/:id`                              | Busca um produto                        |
@@ -190,10 +193,11 @@ testes/          testes de API e de infraestrutura
 | POST   | `/identificacoes/:id/confirmar`              | Grava o cadastro (só campos vazios)     |
 | POST   | `/identificacoes/:id/desfazer`               | Desfaz o que a confirmação gravou       |
 | GET    | `/imagens/:arquivo`                          | Arquivo da foto (público, com cache longo) |
-| POST   | `/coletas`                                   | Registra uma coleta de preço            |
-| GET    | `/coletas`                                   | Lista as coletas (com filtros)          |
+| POST   | `/coletas`                                   | Registra uma coleta de preço; 409 se o preço parecer errado (ver "Preço suspeito") |
+| GET    | `/coletas?produtoId=&lojaId=&minhas=&origem=` | Lista as coletas. `minhas=true` traz só as de quem pergunta; `origem` é `manual`, `importacao` ou `nfce` |
+| DELETE | `/coletas/:id`                               | Exclui um preço coletado na gôndola (quem registrou ou o administrador) |
 | GET    | `/lojas/:id/precos?busca=`                   | Consulta de preço na loja: nome, código da loja ou EAN, com o último preço nela |
-| GET    | `/lojas/:id/estoque`                         | Saldos da loja                          |
+| GET    | `/lojas/:id/estoque?busca=&situacao=`        | Saldos da loja; `situacao` é `negativo`, `zerado`, `positivo` ou `nao_inventariado` |
 | POST   | `/lojas/:id/estoque/entradas`                | Entrada de mercadoria                   |
 | POST   | `/lojas/:id/estoque/inventario`              | Contagem de inventário                  |
 | POST   | `/lojas/:id/estoque/ajustes`                 | Ajuste manual                           |
@@ -208,6 +212,43 @@ testes/          testes de API e de infraestrutura
 | GET    | `/lojas/:id/nfce/:chave`                     | Uma nota com itens e pagamentos         |
 | POST   | `/lojas/:id/nfce/conferencia`                | Confere o `.xls` do Gerenciador de XML (corpo cru, `application/vnd.ms-excel`, até 10 MB) com as notas importadas |
 | GET    | `/lojas/:id/produtos/:produtoId/caixa`       | Caixa do produto: última venda, vendidos em 7 dias, preço da gôndola e a divergência (`caixa_acima`, `caixa_abaixo` ou null) |
+
+### Contas e perfis
+
+- Há dois perfis: `repositor` e `admin`. O administrador faz tudo o que o repositor faz, cria e desativa contas e exclui coletas de qualquer pessoa.
+- **O cadastro é fechado.** `/auth/cadastro` só funciona com o banco sem nenhuma conta, e essa primeira conta é a do administrador. As outras são criadas em `POST /usuarios`.
+- Conta desativada perde o acesso na hora, mesmo com o token ainda válido: a API confere a conta no banco a cada requisição.
+- O último administrador ativo não pode ser desativado nem virar repositor.
+- As colunas `usuarios.perfil` e `usuarios.ativo` vêm da migração `006-admin-e-exclusao.sql`. Nos bancos que já existiam, **a conta mais antiga vira a do administrador**. Para conferir as contas antes ou trocar o administrador pela linha de comando, ver [`dockerfile.md`](../dockerfile.md).
+
+### Preço suspeito
+
+`POST /coletas` compara o preço novo com o que já se sabe do produto (`service/preco-suspeito.ts`):
+
+1. com o último preço **nesta loja**: é suspeito se a diferença passa de 40%;
+2. sem preço nesta loja, com o mais próximo entre os das outras lojas, com o mesmo limite;
+3. sem nenhum preço para comparar, é suspeito acima de R$ 500,00.
+
+O preço suspeito não é gravado. A resposta é 409, com `codigo: "preco_suspeito"` e, quando houver, a `referencia` (preço, loja e data). Para gravar assim mesmo, repita a chamada com `confirmado: true`.
+
+### Excluir uma coleta
+
+- Só preços da gôndola (`origem` = `manual`) podem ser excluídos. Os do caixa vêm das notas e das importações.
+- A coleta não é apagada: fica marcada em `excluida_em` e `excluida_por` e sai de todas as consultas, e o preço anterior volta a valer.
+- Não há edição. Para corrigir, exclua e registre de novo.
+
+### Busca por nome
+
+Vale em `/lojas/:id/precos`, `/lojas/:id/estoque` e `/produtos`:
+
+- todas as palavras precisam estar no nome, em qualquer ordem, sem diferenciar maiúsculas nem acentos;
+- as abreviações do ERP são entendidas: "macarrao todeschini" acha `M.TODESCHINI PENA 500G`, e "biscoito" acha `BISC. VILMA`. O nome como está no cadastro também vale ("bisc").
+
+O dicionário fica em `service/abreviacoes.ts`. Uma abreviação nova com um sentido só entra em `ABREVIACOES`; se o sentido muda conforme o lugar no nome (`M.` é macarrão no começo e molho em `M. TOMATE`), entra em `REGRAS_DE_CONTEXTO`. Abreviação desconhecida fica como está.
+
+### Saldo não inventariado
+
+Um item vendido pelo caixa sem nunca ter sido contado fica com saldo negativo, que não quer dizer falta de mercadoria. No filtro `situacao`, ele é `nao_inventariado`; `negativo` traz só os itens que já tiveram uma contagem.
 
 ### Foto do produto
 
