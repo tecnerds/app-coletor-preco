@@ -68,6 +68,8 @@ LICENSE
 README.md
 **/node_modules
 **/dist
+**/.nuxt
+**/.output
 **/dados
 **/.env
 **/.DS_Store

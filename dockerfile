@@ -1,28 +1,5 @@
-FROM node:26-bookworm-slim AS backend
-
-WORKDIR /app/backend
-
-COPY backend/package*.json .
-RUN npm i
-
-COPY backend/ ./
-RUN npm run build
-RUN mkdir -p dados && chown -R node:node /app/backend
-
-ENV NODE_ENV=production
-ENV PORTA=8000
-EXPOSE 8000
-
-USER node
-
-CMD ["npm", "run", "start"]
-
+# Gera os arquivos estáticos do frontend. Este estágio não roda em produção.
 FROM node:26-bookworm-slim AS frontend
-
-# O openssl gera o certificado autoassinado do HTTPS por IP (iniciar-servidor.sh).
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends openssl \
-  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app/frontend
 
@@ -32,11 +9,31 @@ RUN npm i
 COPY frontend/ .
 RUN npm run build
 
-ENV HOST=0.0.0.0
-ENV PORT=3001
-ENV NITRO_PORT=3001
-ENV NITRO_HOST=0.0.0.0
-EXPOSE 3001
+# Servidor único: a API em /api e o frontend na raiz.
+FROM node:26-bookworm-slim AS app
+
+# O openssl gera o certificado autoassinado do HTTPS por IP (iniciar-servidor.sh).
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends openssl \
+  && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app/backend
+
+COPY backend/package*.json .
+RUN npm i
+
+COPY backend/ ./
+RUN npm run build
+RUN mkdir -p dados certificado && chown -R node:node /app/backend
+
+# O backend procura o frontend gerado em ../frontend/.output/public.
+COPY --from=frontend /app/frontend/.output/public /app/frontend/.output/public
+
+ENV NODE_ENV=production
+ENV PORTA=8000
+EXPOSE 8000
+
+USER node
 
 # Com IP_HTTPS, sobe em HTTPS com certificado autoassinado para o IP; sem ele, em HTTP.
 CMD ["sh", "iniciar-servidor.sh"]
