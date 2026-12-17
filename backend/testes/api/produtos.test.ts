@@ -141,4 +141,17 @@ describe('/produtos', () => {
       expect((await consultar('abc')).status).toBe(422);
     });
   });
+
+  it('pesquisa como a tela Preço: várias palavras, sem acento, com as abreviações do ERP, e pelo EAN', async () => {
+    const criar = (ean: string, nome: string) => request(app).post('/produtos').set(autorizacao()).send({ ean, nome }).expect(201);
+    await criar('7896005800010', 'BISC. VILMA 360G MAISENA');
+    await criar('7896005800027', 'CAFÉ PILÃO 500G');
+    const nomes = async (busca: string) =>
+      (await request(app).get('/produtos').query({ busca }).set(autorizacao())).body.map((p: { nome: string }) => p.nome);
+
+    expect(await nomes('biscoito maisena')).toEqual(['BISC. VILMA 360G MAISENA']);
+    expect(await nomes('pilao cafe')).toEqual(['CAFÉ PILÃO 500G']);
+    expect(await nomes('7896005800027')).toEqual(['CAFÉ PILÃO 500G']);
+    expect(await nomes('')).toHaveLength(2);
+  });
 });

@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { normalizarParaBusca } from '../service/texto.js';
+import { nomeContemTermo, nomePorExtenso } from '../service/abreviacoes.js';
 import { aplicarMigracoes } from './migracoes.js';
 
 export type Banco = DatabaseSync;
@@ -16,10 +16,11 @@ export function abrirBanco(caminho: string): Banco {
     throw new Error(mensagemFalhaAoAbrir(caminho, erro), { cause: erro });
   }
   banco.exec('PRAGMA foreign_keys = ON;');
-  // O lower() do SQLite não trata acentos: a busca compara com a mesma normalização do serviço.
-  banco.function('normalizar_busca', { deterministic: true }, (texto) =>
-    typeof texto === 'string' ? normalizarParaBusca(texto) : texto,
+  // A busca por nome ignora acentos (o lower() do SQLite não trata) e entende as abreviações do ERP.
+  banco.function('nome_contem_termo', { deterministic: true }, (nome, termo) =>
+    nomeContemTermo(String(nome), String(termo)) ? 1 : 0,
   );
+  banco.function('nome_por_extenso', { deterministic: true }, (nome) => nomePorExtenso(String(nome)));
   aplicarMigracoes(banco);
   return banco;
 }

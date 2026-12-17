@@ -146,7 +146,6 @@ export class RepositorioColeta implements RepositorioColetaPorta {
       ),
       candidatos AS (
         SELECT p.*, c.codigo,
-               normalizar_busca(p.nome) AS nome_busca,
                p.id IN (SELECT produto_id FROM exatos) AS exato
         FROM produtos p
         LEFT JOIN codigos c ON c.produto_id = p.id
@@ -158,8 +157,8 @@ export class RepositorioColeta implements RepositorioColetaPorta {
       LEFT JOIN imagens_produto i ON i.produto_id = k.id
       WHERE k.exato
          OR (NOT :somenteExatos
-             AND NOT EXISTS (SELECT 1 FROM json_each(:termos) t WHERE instr(k.nome_busca, t.value) = 0))
-      ORDER BY k.exato DESC, instr(k.nome_busca, :primeiro) = 1 DESC, k.nome, k.id
+             AND NOT EXISTS (SELECT 1 FROM json_each(:termos) t WHERE NOT nome_contem_termo(k.nome, t.value)))
+      ORDER BY k.exato DESC, instr(nome_por_extenso(k.nome), :primeiro) = 1 DESC, k.nome, k.id
       LIMIT :limite`);
   }
 

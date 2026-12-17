@@ -1,6 +1,7 @@
 import type { StatementSync } from 'node:sqlite';
 import type { Banco } from '../infraestrutura/banco.js';
 import type { RepositorioMovimentoPorta } from '../service/portas/repositorios.js';
+import { termosDeBusca } from '../service/texto.js';
 import type {
   FiltroExtrato,
   FiltroSaldos,
@@ -62,7 +63,8 @@ export class RepositorioMovimento implements RepositorioMovimentoPorta {
       `SELECT COALESCE(SUM(quantidade_milesimos), 0) AS saldo
        FROM movimentos_estoque WHERE loja_id = ? AND produto_id = ?`,
     );
-    // Filtros opcionais com SQL fixo: parâmetro NULL desliga a condição. instr() evita curingas do LIKE.
+    // Filtros opcionais com SQL fixo: parâmetro NULL desliga a condição.
+    // A busca filtra os produtos numa subconsulta, para examinar cada nome uma vez, e não por movimento.
     this.sqlSaldos = banco.prepare(
       `SELECT p.id AS produto_id, p.nome, p.ean, p.unidade,
               (SELECT MIN(c.codigo) FROM codigos_produto_loja c
@@ -73,7 +75,10 @@ export class RepositorioMovimento implements RepositorioMovimentoPorta {
        FROM movimentos_estoque m
        JOIN produtos p ON p.id = m.produto_id
        WHERE m.loja_id = :lojaId
-         AND (:busca IS NULL OR instr(lower(p.nome), lower(:busca)) > 0 OR p.ean = :busca)
+         AND (:busca IS NULL OR p.id IN (
+               SELECT b.id FROM produtos b
+               WHERE b.ean = :busca
+                  OR NOT EXISTS (SELECT 1 FROM json_each(:termos) t WHERE NOT nome_contem_termo(b.nome, t.value))))
        GROUP BY p.id
        HAVING (:situacao IS NULL
                OR (:situacao = 'negativo' AND SUM(m.quantidade_milesimos) < 0)
@@ -116,9 +121,11 @@ export class RepositorioMovimento implements RepositorioMovimentoPorta {
   }
 
   saldos(lojaId: number, filtro: FiltroSaldos): SaldoProduto[] {
+    const busca = filtro.busca?.trim() || null;
     const linhas = this.sqlSaldos.all({
       lojaId,
-      busca: filtro.busca?.trim() || null,
+      busca,
+      termos: JSON.stringify(termosDeBusca(busca ?? '')),
       situacao: filtro.situacao ?? null,
       limite: filtro.limite,
       deslocamento: filtro.deslocamento,

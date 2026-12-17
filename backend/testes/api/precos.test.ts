@@ -128,4 +128,20 @@ describe('GET /lojas/:id/precos', () => {
 
     expect((await buscar('produto')).body).toHaveLength(50);
   });
+
+  it('entende as abreviações do ERP, e quem começa pela palavra buscada vem primeiro', async () => {
+    const criar = async (ean: string, nome: string) =>
+      request(app).post('/produtos').set(auth()).send({ ean, nome }).expect(201);
+    await criar('7896005800010', 'M.TODESCHINI ESPAGUETE 5 1KG');
+    await criar('7896005800027', 'ARROZ COM MACARRAO 500G');
+    await criar('7896005800034', 'MAC. PARAFUSO OVOS 500G');
+
+    expect(nomes(await buscar('macarrao todeschini'))).toEqual(['M.TODESCHINI ESPAGUETE 5 1KG']);
+    expect(nomes(await buscar('macarrão'))).toEqual([
+      'M.TODESCHINI ESPAGUETE 5 1KG',
+      'MAC. PARAFUSO OVOS 500G',
+      'ARROZ COM MACARRAO 500G',
+    ]);
+    expect(nomes(await buscar('mac. parafuso'))).toEqual(['MAC. PARAFUSO OVOS 500G']);
+  });
 });

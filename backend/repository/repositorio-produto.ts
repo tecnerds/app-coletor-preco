@@ -2,6 +2,7 @@ import type { StatementSync } from 'node:sqlite';
 import type { Banco } from '../infraestrutura/banco.js';
 import { ErroConflito } from '../service/erros.js';
 import type { RepositorioProdutoPorta } from '../service/portas/repositorios.js';
+import { termosDeBusca } from '../service/texto.js';
 import type { CadastroProduto, CamposCadastro, NovoProduto, ParCategoria, Produto } from '../service/tipos.js';
 import { ehViolacaoUnica } from './sqlite.js';
 
@@ -35,10 +36,12 @@ export class RepositorioProduto implements RepositorioProdutoPorta {
     );
     this.sqlBuscarPorId = banco.prepare('SELECT * FROM produtos WHERE id = ?');
     this.sqlBuscarPorEan = banco.prepare('SELECT * FROM produtos WHERE ean = ?');
-    // instr() em vez de LIKE: assim % e _ digitados pelo usuário não viram curingas. Também casa EAN exato.
+    // Todas as palavras digitadas precisam estar no nome; os termos chegam como array JSON (json_each).
+    // Também casa EAN exato.
     this.sqlPesquisarPorNome = banco.prepare(
       `SELECT * FROM produtos
-       WHERE instr(lower(nome), lower(:termo)) > 0 OR ean = :termo
+       WHERE ean = :ean
+          OR NOT EXISTS (SELECT 1 FROM json_each(:termos) t WHERE NOT nome_contem_termo(nome, t.value))
        ORDER BY nome, id LIMIT :limite`,
     );
     // SQL fixo: cada coluna só muda quando o seu indicador vem ligado.
@@ -79,7 +82,11 @@ export class RepositorioProduto implements RepositorioProdutoPorta {
   }
 
   pesquisarPorNome(termo: string): Produto[] {
-    const linhas = this.sqlPesquisarPorNome.all({ termo, limite: LIMITE_PESQUISA }) as unknown as LinhaProduto[];
+    const linhas = this.sqlPesquisarPorNome.all({
+      ean: termo,
+      termos: JSON.stringify(termosDeBusca(termo)),
+      limite: LIMITE_PESQUISA,
+    }) as unknown as LinhaProduto[];
     return linhas.map(paraProduto);
   }
 

@@ -163,6 +163,22 @@ describe('estoque', () => {
     expect((await get(`/lojas/${lojaId}/estoque?limite=999`)).status).toBe(422);
   });
 
+  it('busca nos saldos por várias palavras, sem acento, com as abreviações do ERP, e pelo EAN', async () => {
+    const criar = async (ean: string, nome: string) => {
+      const id = (await post('/produtos', { ean, nome })).body.id;
+      await post(`/lojas/${lojaId}/estoque/ajustes`, { produtoId: id, quantidade: '1', motivo: 'x' });
+    };
+    await criar('7896005800010', 'BISC. VILMA 360G MAISENA');
+    await criar('7896005800027', 'CAFÉ PILÃO 500G');
+    const nomes = async (busca: string) =>
+      (await get(`/lojas/${lojaId}/estoque?busca=${encodeURIComponent(busca)}`)).body.map((s: { nome: string }) => s.nome);
+
+    expect(await nomes('biscoito maisena')).toEqual(['BISC. VILMA 360G MAISENA']);
+    expect(await nomes('pilao cafe')).toEqual(['CAFÉ PILÃO 500G']);
+    expect(await nomes('7896005800027')).toEqual(['CAFÉ PILÃO 500G']);
+    expect(await nomes('  ')).toHaveLength(2);
+  });
+
   it('produto devolve ean e ncm, e POST /produtos continua exigindo EAN', async () => {
     expect((await get(`/produtos/${produtoId}`)).body).toMatchObject({ ean: '7891000100103', ncm: null });
     expect((await post('/produtos', { nome: 'Sem EAN' })).status).toBe(422);
