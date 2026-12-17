@@ -3,6 +3,11 @@ import { mdiCamera, mdiKeyboard } from '@mdi/js'
 import type { BarcodeFormat } from 'vue-qrcode-reader'
 import { cameraAoVivoDisponivel, mensagemErroCamera } from '~/utils/camera'
 
+const props = defineProps<{
+  /** O código que acabou de ser lido: com a câmera ainda nele, não é lido de novo sozinho. */
+  ignorar?: string
+}>()
+
 const emit = defineEmits<{
   detectado: [codigo: string]
   'usar-manual': []
@@ -31,13 +36,23 @@ const mensagemErro = ref('')
 const mensagemFoto = ref('')
 const caixaCaptura = ref<HTMLElement | null>(null)
 const modoFoto = computed(() => !aoVivo || !!mensagemErro.value)
+const repetido = ref(false)
 let jaDetectou = false
 
-function aoDetectar(codigos: { rawValue: string }[]) {
-  const codigo = codigos[0]?.rawValue
+function detectar(codigo: string | undefined) {
   if (jaDetectou || !codigo) return
   jaDetectou = true
   emit('detectado', codigo)
+}
+
+/**
+ * Na câmera ao vivo, o código repetido só é aberto a pedido. Não dá para só esperar um tempo: a biblioteca
+ * avisa uma vez por código, e a câmera parada nele não avisaria mais nada.
+ */
+function aoDetectar(codigos: { rawValue: string }[]) {
+  const novo = codigos.find((codigo) => codigo.rawValue !== props.ignorar)
+  if (novo) detectar(novo.rawValue)
+  else repetido.value = codigos.length > 0
 }
 
 function aoFotografar(codigos: { rawValue: string }[]) {
@@ -46,7 +61,7 @@ function aoFotografar(codigos: { rawValue: string }[]) {
     return
   }
   mensagemFoto.value = ''
-  aoDetectar(codigos)
+  detectar(codigos[0]?.rawValue)
 }
 
 function fotografar() {
@@ -66,6 +81,10 @@ function aoErrar(erro: unknown) {
       <div v-if="!modoFoto" class="leitor__video">
         <QrcodeStream :formats="formatos" :constraints="restricoes" @detect="aoDetectar" @error="aoErrar" />
         <div class="leitor__moldura" aria-hidden="true" />
+        <div v-if="repetido" class="leitor__repetido" role="status">
+          <span>Você acabou de ler este código.</span>
+          <v-btn variant="flat" color="white" size="small" @click="detectar(ignorar)">Abrir de novo</v-btn>
+        </div>
       </div>
       <template v-else>
         <p v-if="!mensagemErro" class="text-medium-emphasis mb-4">
@@ -107,6 +126,18 @@ function aoErrar(erro: unknown) {
   border: 3px solid rgba(255, 255, 255, 0.85);
   border-radius: 12px;
   pointer-events: none;
+}
+.leitor__repetido {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-size: 0.875rem;
 }
 /* Escondido só visualmente (sem display: none), para o click() do botão abrir a câmera do aparelho com segurança. */
 .leitor__captura {

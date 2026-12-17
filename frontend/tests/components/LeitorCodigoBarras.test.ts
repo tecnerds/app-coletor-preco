@@ -31,8 +31,8 @@ vi.mock('vue-qrcode-reader', async () => {
 })
 vi.mock('zxing-wasm/reader/zxing_reader.wasm?url', () => ({ default: '/_nuxt/zxing_reader.hash.wasm' }))
 
-async function montar() {
-  const wrapper = await mountSuspended(LeitorCodigoBarras)
+async function montar(props: { ignorar?: string } = {}) {
+  const wrapper = await mountSuspended(LeitorCodigoBarras, { props })
   // O componente da biblioteca é carregado de forma assíncrona (import dinâmico).
   await vi.waitFor(() => expect(wrapper.findComponent({ name: 'QrcodeStreamFalso' }).exists()).toBe(true))
   return wrapper
@@ -66,6 +66,29 @@ describe('LeitorCodigoBarras', () => {
     leitor(wrapper).vm.$emit('detect', [{ rawValue: '7891000100103' }, { rawValue: '999' }])
     leitor(wrapper).vm.$emit('detect', [{ rawValue: '7891000100103' }])
     expect(wrapper.emitted('detectado')).toEqual([['7891000100103']])
+  })
+
+  // A câmera reabre ainda apontada para o produto que acabou de ser coletado.
+  describe('código que acabou de ser lido', () => {
+    const ULTIMO = '7891000100103'
+
+    it('não é lido de novo sozinho: avisa e oferece abrir', async () => {
+      const wrapper = await montar({ ignorar: ULTIMO })
+      leitor(wrapper).vm.$emit('detect', [{ rawValue: ULTIMO }])
+      await flushPromises()
+      expect(wrapper.emitted('detectado')).toBeUndefined()
+      expect(wrapper.text()).toContain('Você acabou de ler este código')
+
+      await botao(wrapper, 'Abrir de novo')!.trigger('click')
+      expect(wrapper.emitted('detectado')).toEqual([[ULTIMO]])
+    })
+
+    it('outro código é lido normalmente, mesmo com os dois na imagem', async () => {
+      const wrapper = await montar({ ignorar: ULTIMO })
+      leitor(wrapper).vm.$emit('detect', [{ rawValue: ULTIMO }])
+      leitor(wrapper).vm.$emit('detect', [{ rawValue: ULTIMO }, { rawValue: '7896081234563' }])
+      expect(wrapper.emitted('detectado')).toEqual([['7896081234563']])
+    })
   })
 
   it.each([
@@ -130,6 +153,13 @@ describe('LeitorCodigoBarras', () => {
     it('foto com código emite detectado uma vez, com o primeiro código', async () => {
       const wrapper = await montarModoFoto()
       captura(wrapper).vm.$emit('detect', [{ rawValue: '7891000100103' }, { rawValue: '999' }])
+      captura(wrapper).vm.$emit('detect', [{ rawValue: '7891000100103' }])
+      expect(wrapper.emitted('detectado')).toEqual([['7891000100103']])
+    })
+
+    it('a foto é um gesto de quem usa: vale mesmo para o código que acabou de ser lido', async () => {
+      const wrapper = await montarModoFoto()
+      await wrapper.setProps({ ignorar: '7891000100103' })
       captura(wrapper).vm.$emit('detect', [{ rawValue: '7891000100103' }])
       expect(wrapper.emitted('detectado')).toEqual([['7891000100103']])
     })

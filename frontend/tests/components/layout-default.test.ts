@@ -54,7 +54,7 @@ describe('layout default', () => {
       useLojaAtual().definir({ id: 3, nome: 'Mercado Central', rede: null, propria: false })
       const wrapper = await montar(true)
       const botoes = wrapper.findComponent({ name: 'VBottomNavigation' }).findAllComponents({ name: 'VBtn' })
-      expect(botoes.map((b) => b.text())).toEqual(['Preço', 'Perfil'])
+      expect(botoes.map((b) => b.text())).toEqual(['Preço', 'Coleta', 'Perfil'])
     })
 
     it('a barra inferior e a barra de topo respeitam a safe-area', async () => {

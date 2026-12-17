@@ -7,17 +7,16 @@ registerEndpoint('/api/lojas', { method: 'GET', handler: () => [] })
 const rotaAtual = () => useRouter().currentRoute.value
 
 // A tela Preço abre o produto pela query (?ean= ou ?produto=): ver consultar.test.ts.
-describe('endereços antigos levam à tela Preço', () => {
+describe('endereços antigos', () => {
   beforeEach(() => {
     useTokenAcesso().value = 'tok'
     useLojaAtual().definir({ id: 1, nome: 'A', rede: null })
   })
 
-  it('/coletar vai para /consultar', async () => {
+  it('/coletar é a lista de coleta', async () => {
     await navigateTo('/coletar')
     await flushPromises()
-    expect(rotaAtual().path).toBe('/consultar')
-    expect(rotaAtual().query).toEqual({})
+    expect(rotaAtual().path).toBe('/coletar')
   })
 
   it('/coletar?ean= vai para /consultar com o código', async () => {

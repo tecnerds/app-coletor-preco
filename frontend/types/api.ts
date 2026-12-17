@@ -109,6 +109,40 @@ export interface PrecoNaLoja {
   imagem: string | null
 }
 
+/** Situação do produto na loja: em dia vale 7 dias, assim como "não achei nesta loja". */
+export type SituacaoColeta = 'pendente' | 'nao_encontrado' | 'em_dia'
+
+/** Item da lista de coleta, com o último preço nesta loja. */
+export interface ItemListaColeta extends PrecoNaLoja {
+  /** De onde veio o preço: só o da gôndola (manual) deixa o item em dia. */
+  origem: Coleta['origem'] | null
+  situacao: SituacaoColeta
+}
+
+export interface ResumoListaColeta {
+  total: number
+  emDia: number
+  naoEncontrados: number
+  pendentes: number
+}
+
+/** Resposta de GET /lojas/:id/lista-coleta: pendentes primeiro, do mais vendido ao menos vendido. */
+export interface ListaColeta {
+  itens: ItemListaColeta[]
+  resumo: ResumoListaColeta
+}
+
+export type TipoAjusteLista = 'incluir' | 'tirar'
+
+/** Ajuste do administrador na lista, que vale para todas as lojas. */
+export interface AjusteLista {
+  produtoId: number
+  produtoNome: string
+  tipo: TipoAjusteLista
+  ajustadoPor: string
+  ajustadoEm: string
+}
+
 /** Foto do produto: baixada do Open Food Facts ou tirada pelo app. */
 export interface ImagemProduto {
   /** Endereço na API, sem o prefixo /api (use enderecoImagem). */

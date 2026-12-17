@@ -4,8 +4,6 @@ import {
   mdiBarcodeScan,
   mdiClose,
   mdiMagnify,
-  mdiPackageVariantClosed,
-  mdiStorefront,
   mdiTagOffOutline,
   mdiTagSearchOutline,
   mdiWebcam,
@@ -14,15 +12,13 @@ import type { DadosProduto } from '~/composables/useCadastrarProduto'
 import type { DadosPreco } from '~/composables/useRegistrarPreco'
 import type { CadastroProduto, PrecoNaLoja, UltimoPreco } from '~/types/api'
 import { eanValido } from '~/utils/ean'
-import { enderecoImagem } from '~/utils/imagem'
-import { formatarPreco } from '~/utils/preco'
 
 definePageMeta({ middleware: 'loja-selecionada' })
 
 const { mobile } = useDisplay()
 const route = useRoute()
 const router = useRouter()
-const { loja, ehPropria } = useLojaAtual()
+const { ehPropria } = useLojaAtual()
 const {
   etapa,
   resultados,
@@ -294,13 +290,7 @@ async function aoUsarManual() {
 
 <template>
   <div class="pagina-preco">
-    <div class="d-flex align-center ga-1 mb-4">
-      <h1 class="text-h5 font-weight-bold me-auto">Preço</h1>
-      <v-chip :prepend-icon="mdiStorefront" class="loja-atual">
-        <span class="text-truncate">{{ loja?.nome }}</span>
-      </v-chip>
-      <v-btn variant="text" to="/loja">Trocar</v-btn>
-    </div>
+    <CabecalhoLoja titulo="Preço" />
 
     <div v-if="mobile" class="d-flex ga-2 mb-4">
       <v-btn
@@ -378,29 +368,14 @@ async function aoUsarManual() {
       <AlertaErro v-if="erroBusca" :mensagem="erroBusca" @tentar-novamente="pesquisar(busca ?? '')" />
       <v-progress-linear v-if="buscando" indeterminate class="mb-4" />
 
-      <v-list v-if="resultados.length > 0" lines="two" border rounded class="lista-produtos">
-        <v-list-item
+      <v-list v-if="resultados.length > 0" lines="two" border rounded>
+        <ItemProdutoLoja
           v-for="item in resultados"
           :key="item.produto.id"
-          :title="item.produto.nome"
-          :subtitle="subtituloItem(item)"
-          min-height="64"
+          :item="item"
+          :subtitulo="subtituloItem(item)"
           @click="abrir(item)"
-        >
-          <template #prepend>
-            <div class="miniatura me-3" :class="{ 'miniatura--vazia': !item.imagem }">
-              <v-img v-if="item.imagem" :src="enderecoImagem(item.imagem)" aspect-ratio="1" alt="" />
-              <v-icon v-else :icon="mdiPackageVariantClosed" class="text-medium-emphasis" />
-            </div>
-          </template>
-          <template #append>
-            <div class="text-end ms-2">
-              <div v-if="item.preco !== null" class="text-h6 font-weight-bold text-no-wrap">{{ formatarPreco(item.preco) }}</div>
-              <div v-else class="text-body-2 text-medium-emphasis text-no-wrap">sem preço</div>
-              <v-chip v-if="item.emPromocao" size="x-small" color="primary" variant="flat" label>Promoção</v-chip>
-            </div>
-          </template>
-        </v-list-item>
+        />
       </v-list>
       <EstadoVazio
         v-else-if="busca?.trim() && !buscando && !erroBusca"
@@ -611,42 +586,5 @@ async function aoUsarManual() {
     width: 100%;
     margin: 0;
   }
-}
-
-/* Miniatura da busca: a foto inteira, sem cortar, no mesmo fundo branco da foto de e-commerce. */
-.miniatura {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 56px;
-  height: 56px;
-  padding: 4px;
-  border-radius: 10px;
-  overflow: hidden;
-  background: #fff;
-  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-}
-.miniatura .v-img {
-  width: 100%;
-}
-.miniatura--vazia {
-  background: rgba(var(--v-theme-on-surface), 0.04);
-}
-/* Nomes parecidos ("ACUCAR CRISTAL 2KG" e "5KG") só se distinguem pelo fim: até duas linhas, sem cortar no "…". */
-.lista-produtos :deep(.v-list-item-title) {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  white-space: normal;
-  line-height: 1.35;
-  /* Sem hifenizar marcas ("CO-AGRO"); palavra que não cabe na linha quebra onde der. */
-  hyphens: manual;
-  overflow-wrap: anywhere;
-}
-/* Nome de loja comprido encolhe com "…" em vez de empurrar o Trocar para fora da tela. */
-.loja-atual {
-  min-width: 0;
-  max-width: 55%;
 }
 </style>
