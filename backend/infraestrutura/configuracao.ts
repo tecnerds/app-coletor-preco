@@ -1,5 +1,11 @@
 import { registrarLog } from './log.js';
 
+/** Caminhos do certificado e da chave (PEM) do HTTPS. */
+export interface ArquivosHttps {
+  certificado: string;
+  chave: string;
+}
+
 export interface Configuracao {
   porta: number;
   caminhoBanco: string;
@@ -17,6 +23,12 @@ export interface Configuracao {
   limiteDiarioIa: number;
   /** Chave do Photoroom (recorte de fundo da foto de e-commerce); null usa só o contorno da IA. */
   chavePhotoroom: string | null;
+  /** Pasta do frontend gerado (`npm run build` em frontend/), servido na raiz. */
+  pastaFrontend: string;
+  /** Em produção, a API não sobe sem o frontend gerado. */
+  frontendObrigatorio: boolean;
+  /** Certificado do HTTPS; null sobe em HTTP. */
+  https: ArquivosHttps | null;
 }
 
 const SEGREDO_DESENVOLVIMENTO = 'segredo-somente-para-desenvolvimento';
@@ -27,6 +39,7 @@ export const PASTA_FOTOS_IDENTIFICACAO_PADRAO = 'dados/fotos-identificacao';
 export const LIMITE_DIARIO_IMAGENS_PADRAO = 30;
 export const MODELO_IA_PADRAO = 'claude-opus-5-5';
 export const LIMITE_DIARIO_IA_PADRAO = 300;
+export const PASTA_FRONTEND_PADRAO = '../frontend/.output/public';
 
 export function lerConfiguracao(env: NodeJS.ProcessEnv = process.env): Configuracao {
   let segredoJwt = env.SEGREDO_JWT;
@@ -68,7 +81,18 @@ export function lerConfiguracao(env: NodeJS.ProcessEnv = process.env): Configura
     modeloIa: env.MODELO_IA || MODELO_IA_PADRAO,
     limiteDiarioIa: lerLimite('IA_LIMITE_DIARIO', env.IA_LIMITE_DIARIO, LIMITE_DIARIO_IA_PADRAO),
     chavePhotoroom,
+    pastaFrontend: env.PASTA_FRONTEND || PASTA_FRONTEND_PADRAO,
+    frontendObrigatorio: env.NODE_ENV === 'production',
+    https: lerHttps(env.CERTIFICADO_HTTPS, env.CHAVE_HTTPS),
   };
+}
+
+/** Os dois arquivos ou nenhum: com um só, subir em HTTP sem avisar derrubaria a câmera e o login. */
+function lerHttps(certificado: string | undefined, chave: string | undefined): ArquivosHttps | null {
+  if (!certificado && !chave) return null;
+  if (!certificado) throw new Error('CERTIFICADO_HTTPS é obrigatório quando CHAVE_HTTPS está definida');
+  if (!chave) throw new Error('CHAVE_HTTPS é obrigatória quando CERTIFICADO_HTTPS está definido');
+  return { certificado, chave };
 }
 
 /** Limite diário: inteiro não negativo; 0 desliga. */
