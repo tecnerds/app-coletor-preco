@@ -42,11 +42,11 @@ function chamarNuxt(urlApi: string, caminho: string, init?: RequestInit) {
 }
 
 describe('proxyApi', () => {
-  it('repassa a chamada para a API sem o prefixo /api', async () => {
+  it('repassa a chamada para a API com o mesmo caminho, que já começa com /api', async () => {
     const resposta = await chamarNuxt(await subirApiQueEcoa(), '/api/health?x=1')
 
     expect(resposta.status).toBe(200)
-    expect(await resposta.json()).toMatchObject({ metodo: 'GET', caminho: '/health?x=1' })
+    expect(await resposta.json()).toMatchObject({ metodo: 'GET', caminho: '/api/health?x=1' })
   })
 
   it('repassa método, Authorization e corpo', async () => {
@@ -58,7 +58,7 @@ describe('proxyApi', () => {
 
     expect(await resposta.json()).toEqual({
       metodo: 'POST',
-      caminho: '/lojas',
+      caminho: '/api/lojas',
       autorizacao: 'Bearer abc',
       corpo: '{"nome":"Loja 1"}',
     })

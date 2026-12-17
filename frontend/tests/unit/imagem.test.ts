@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { dimensoesReduzidas, enderecoImagem } from '../../utils/imagem'
 
 describe('enderecoImagem', () => {
-  it('passa pelo proxy /api do Nuxt', () => {
+  it('passa por /api', () => {
     expect(enderecoImagem('/imagens/123.jpg')).toBe('/api/imagens/123.jpg')
   })
 })
