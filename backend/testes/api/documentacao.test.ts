@@ -16,6 +16,8 @@ describe('documentação OpenAPI', () => {
     const respostaOpenApi = await request(app).get('/openapi.json').expect(200);
     const especificacao = respostaOpenApi.body;
     expect(especificacao.openapi).toBe('3.0.3');
+    // A API responde em /api; sem isso, o "Try it out" chamaria a raiz, que é do frontend.
+    expect(especificacao.servers).toEqual([{ url: '/api' }]);
     expect(Object.keys(especificacao.paths)).toEqual([
       '/auth/cadastro',
       '/auth/login',

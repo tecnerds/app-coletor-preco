@@ -82,6 +82,30 @@ describe('lerConfiguracao', () => {
     expect(() => lerConfiguracao({ PORTA: '3000', IA_LIMITE_DIARIO: '1,5' })).toThrow(/IA_LIMITE_DIARIO/);
   });
 
+  it('procura o frontend gerado ao lado do backend, ou em PASTA_FRONTEND', () => {
+    expect(lerConfiguracao({ PORTA: '3000' }).pastaFrontend).toBe('../frontend/.output/public');
+    expect(lerConfiguracao({ PORTA: '3000', PASTA_FRONTEND: '/srv/web' }).pastaFrontend).toBe('/srv/web');
+  });
+
+  it('só exige o frontend gerado em produção', () => {
+    expect(lerConfiguracao({ PORTA: '3000' }).frontendObrigatorio).toBe(false);
+    expect(
+      lerConfiguracao({ PORTA: '3000', NODE_ENV: 'production', SEGREDO_JWT: 'x' }).frontendObrigatorio,
+    ).toBe(true);
+  });
+
+  it('sobe em HTTP por padrão e em HTTPS com o certificado e a chave', () => {
+    expect(lerConfiguracao({ PORTA: '3000' }).https).toBeNull();
+    expect(
+      lerConfiguracao({ PORTA: '3000', CERTIFICADO_HTTPS: '/c/cert.pem', CHAVE_HTTPS: '/c/chave.pem' }).https,
+    ).toEqual({ certificado: '/c/cert.pem', chave: '/c/chave.pem' });
+  });
+
+  it('recusa HTTPS pela metade, para não subir em HTTP sem querer', () => {
+    expect(() => lerConfiguracao({ PORTA: '3000', CERTIFICADO_HTTPS: '/c/cert.pem' })).toThrow(/CHAVE_HTTPS/);
+    expect(() => lerConfiguracao({ PORTA: '3000', CHAVE_HTTPS: '/c/chave.pem' })).toThrow(/CERTIFICADO_HTTPS/);
+  });
+
   it('pode ser importado sem arquivo .env no diretório atual', async () => {
     const pastaOriginal = process.cwd();
     const pastaSemEnv = mkdtempSync(join(tmpdir(), 'sem-env-'));
