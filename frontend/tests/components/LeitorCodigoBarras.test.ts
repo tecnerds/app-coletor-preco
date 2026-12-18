@@ -16,7 +16,7 @@ vi.mock('vue-qrcode-reader', async () => {
   return {
     QrcodeStream: defineComponent({
       name: 'QrcodeStreamFalso',
-      props: ['formats', 'constraints'],
+      props: ['formats', 'constraints', 'track', 'torch'],
       emits: ['detect', 'error', 'camera-on'],
       setup: () => () => h('div', { class: 'qrcode-falso' }),
     }),
@@ -51,7 +51,53 @@ describe('LeitorCodigoBarras', () => {
   it('usa os formatos EAN/UPC e a câmera traseira', async () => {
     const wrapper = await montar()
     expect(leitor(wrapper).props('formats')).toEqual(['ean_13', 'ean_8', 'upc_a', 'upc_e'])
-    expect(leitor(wrapper).props('constraints')).toEqual({ facingMode: 'environment' })
+    expect(leitor(wrapper).props('constraints')).toMatchObject({ facingMode: 'environment' })
+  })
+
+  // Sem pedir resolução, o celular costuma dar um vídeo de 640×480, no qual as barras finas do EAN-13 borram.
+  it('pede a maior resolução que a câmera der (ideal, não exact)', async () => {
+    const wrapper = await montar()
+    expect(leitor(wrapper).props('constraints')).toEqual({
+      facingMode: 'environment',
+      width: { ideal: 1920 },
+      height: { ideal: 1080 },
+    })
+  })
+
+  // A biblioteca varre o vídeo com mais frequência quando recebe uma função track, o que ajuda a ler o EAN-13.
+  it('fornece uma função track para varrer o vídeo com mais frequência', async () => {
+    const wrapper = await montar()
+    expect(typeof leitor(wrapper).props('track')).toBe('function')
+  })
+
+  describe('lanterna', () => {
+    it('só oferece a luz quando a câmera tem lanterna', async () => {
+      const wrapper = await montar()
+      expect(botao(wrapper, 'Acender luz')).toBeUndefined()
+      leitor(wrapper).vm.$emit('camera-on', { torch: true })
+      await flushPromises()
+      expect(botao(wrapper, 'Acender luz')).toBeDefined()
+    })
+
+    it('não oferece a luz quando a câmera não tem lanterna', async () => {
+      const wrapper = await montar()
+      leitor(wrapper).vm.$emit('camera-on', {})
+      await flushPromises()
+      expect(botao(wrapper, 'Acender luz')).toBeUndefined()
+    })
+
+    it('acender e apagar alterna a lanterna da câmera', async () => {
+      const wrapper = await montar()
+      leitor(wrapper).vm.$emit('camera-on', { torch: true })
+      await flushPromises()
+      expect(leitor(wrapper).props('torch')).toBe(false)
+
+      await botao(wrapper, 'Acender luz')!.trigger('click')
+      expect(leitor(wrapper).props('torch')).toBe(true)
+
+      await botao(wrapper, 'Apagar luz')!.trigger('click')
+      expect(leitor(wrapper).props('torch')).toBe(false)
+    })
   })
 
   it('serve o wasm localmente em vez da CDN', async () => {

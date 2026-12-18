@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { mdiCamera, mdiKeyboard } from '@mdi/js'
-import type { BarcodeFormat } from 'vue-qrcode-reader'
+import { mdiCamera, mdiFlashlight, mdiFlashlightOff, mdiKeyboard } from '@mdi/js'
+import type { BarcodeFormat, DetectedBarcode } from 'vue-qrcode-reader'
 import { cameraAoVivoDisponivel, mensagemErroCamera } from '~/utils/camera'
 
 const props = defineProps<{
@@ -14,7 +14,34 @@ const emit = defineEmits<{
 }>()
 
 const formatos: BarcodeFormat[] = ['ean_13', 'ean_8', 'upc_a', 'upc_e']
-const restricoes = { facingMode: 'environment' }
+// Pede a maior resolução que a câmera der (ideal, nunca exact, para não falhar quando não houver):
+// o EAN-13 tem barras finas que borram num vídeo de 640×480, a resolução padrão de muitos celulares.
+const restricoes: MediaTrackConstraints = {
+  facingMode: 'environment',
+  width: { ideal: 1920 },
+  height: { ideal: 1080 },
+}
+
+const luz = ref(false)
+const temLanterna = ref(false)
+
+/**
+ * Desenha a mira no código localizado. Por existir, faz a biblioteca varrer o vídeo com mais
+ * frequência, o que ajuda a ler o EAN-13. Função pura: roda várias vezes por segundo e não toca em estado reativo.
+ */
+function destacar(codigos: DetectedBarcode[], ctx: CanvasRenderingContext2D) {
+  ctx.lineWidth = 3
+  ctx.strokeStyle = '#4ade80'
+  for (const codigo of codigos) {
+    const { x, y, width, height } = codigo.boundingBox
+    ctx.strokeRect(x, y, width, height)
+  }
+}
+
+// `torch` é uma capacidade fora da tipagem padrão (existe no Chrome/Android, não no lib.dom).
+function aoLigarCamera(capacidades: Partial<MediaTrackCapabilities>) {
+  temLanterna.value = (capacidades as { torch?: boolean }).torch === true
+}
 
 // Só no cliente e sob demanda. O wasm do zxing sai do próprio app (não da CDN padrão da biblioteca).
 async function carregarBiblioteca() {
@@ -79,8 +106,27 @@ function aoErrar(erro: unknown) {
     <v-alert v-if="mensagemErro" type="warning" variant="tonal" class="mb-4">{{ mensagemErro }}</v-alert>
     <ClientOnly>
       <div v-if="!modoFoto" class="leitor__video">
-        <QrcodeStream :formats="formatos" :constraints="restricoes" @detect="aoDetectar" @error="aoErrar" />
+        <QrcodeStream
+          :formats="formatos"
+          :constraints="restricoes"
+          :track="destacar"
+          :torch="luz"
+          @detect="aoDetectar"
+          @camera-on="aoLigarCamera"
+          @error="aoErrar"
+        />
         <div class="leitor__moldura" aria-hidden="true" />
+        <v-btn
+          v-if="temLanterna"
+          class="leitor__luz"
+          variant="flat"
+          size="small"
+          color="white"
+          :prepend-icon="luz ? mdiFlashlightOff : mdiFlashlight"
+          @click="luz = !luz"
+        >
+          {{ luz ? 'Apagar luz' : 'Acender luz' }}
+        </v-btn>
         <div v-if="repetido" class="leitor__repetido" role="status">
           <span>Você acabou de ler este código.</span>
           <v-btn variant="flat" color="white" size="small" @click="detectar(ignorar)">Abrir de novo</v-btn>
@@ -126,6 +172,11 @@ function aoErrar(erro: unknown) {
   border: 3px solid rgba(255, 255, 255, 0.85);
   border-radius: 12px;
   pointer-events: none;
+}
+.leitor__luz {
+  position: absolute;
+  top: 8px;
+  right: 8px;
 }
 .leitor__repetido {
   position: absolute;
